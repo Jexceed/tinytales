@@ -18,10 +18,12 @@ enum CallVisualMode: String, CaseIterable {
     }
 }
 extension AppModel {
-    var callVisualMode: CallVisualMode { connectingCall ? .connecting : .resolve(phone?.state, muted: phone?.muted == true) }
+    var callVisualMode: CallVisualMode {
+        if phone?.windingDown == true { return phone?.state == .speaking ? .speaking : .thinking }
+        return connectingCall ? .connecting : .resolve(phone?.state, muted: phone?.muted == true)
+    }
     var callVisualLevel: Double { callVisualMode == .speaking ? phone?.outputLevel ?? 0 : phone?.inputLevel ?? 0 }
-    var artworkActivity: String { phone?.artworkStatus ?? "" }
-    var callStatusTitle:String { !artworkActivity.isEmpty ? artworkActivity : phone?.inputNeedsCorrection == true ? "这句没听清" : phone?.verifyingInput == true && phone?.state != .speaking ? "正在听清这句话" : phone?.state == .speaking && phone?.muted != true ? "莉莉在讲，也在听" : callVisualMode.label }
+    var callStatusTitle: String { callBannerTitle }
 }
 struct DuplexLevels:View {
     var input:Double
@@ -88,10 +90,15 @@ struct CallActivityPanel: View {
             LilyCallBadge(mode:model.callVisualMode,level:model.callVisualLevel,size:56)
             VStack(alignment:.leading,spacing:6) {
                 Text(model.callStatusTitle).font(.system(size:21,weight:.bold,design:.rounded))
-                if let phone=model.phone,phone.state == .speaking,!phone.listeningHint.isEmpty {
+                if let hint = model.callCorrectionHint {
+                    Text(hint).font(.system(size:15,weight:.medium)).foregroundStyle(Color(red:0.76,green:0.33,blue:0.12)).lineLimit(2)
+                    if let preview = model.callTranscriptPreview {
+                        Text(preview).font(.system(size:15)).foregroundStyle(Color.ink).lineLimit(2)
+                    }
+                } else if let phone=model.phone,phone.state == .speaking,!phone.listeningHint.isEmpty {
                     Text(phone.listeningHint).font(.system(size:16)).foregroundStyle(Color.quiet)
-                } else if let phone=model.phone, !phone.inputTranscript.isEmpty {
-                    Text((phone.inputPreviewIsFinal ? "你说：" : "暂时听到：")+phone.inputTranscript).font(.system(size:16)).lineLimit(2)
+                } else if let preview = model.callTranscriptPreview {
+                    Text(preview).font(.system(size:16)).lineLimit(2)
                 } else if let phone=model.phone,!phone.listeningHint.isEmpty {
                     Text(phone.listeningHint).font(.system(size:16)).foregroundStyle(Color.quiet)
                 } else if model.callVisualMode == .listening || model.callVisualMode == .speaking {
@@ -99,8 +106,8 @@ struct CallActivityPanel: View {
                 }
             }
             Spacer()
-            if model.callVisualMode == .speaking {DuplexLevels(input:model.phone?.inputLevel ?? 0,output:model.phone?.outputLevel ?? 0,muted:model.phone?.muted == true)}
-            Button { model.phone?.toggleMute() } label: { Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash.fill" : "mic.fill").font(.system(size:17,weight:.medium)).padding(11).background(.white.opacity(0.8),in:Capsule()) }.buttonStyle(.plain).disabled(model.isCorrectingVoice)
+            if model.callVisualMode == .speaking {DuplexLevels(input:model.isCallListeningActive ? (model.phone?.inputLevel ?? 0) : 0,output:model.phone?.outputLevel ?? 0,muted:!model.isCallListeningActive)}
+            Button { model.phone?.toggleMute() } label: { Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash.fill" : "mic.fill").font(.system(size:17,weight:.medium)).padding(11).background(.white.opacity(0.8),in:Capsule()) }.buttonStyle(.plain).disabled(model.isCorrectingVoice || model.phone?.windingDown == true)
           }
           VoiceCallControls(model:model)
         }.padding(17).foregroundStyle(Color.ink).toyCard(model.callVisualMode.color.opacity(0.12),model.callVisualMode.color.opacity(0.5),radius:22)
@@ -122,7 +129,7 @@ struct VoiceCallControls:View {
                 Spacer(minLength:0)
             }.font(.system(size:compact ? 14 : 16,weight:.medium))
             if model.isCorrectingVoice {VoiceCorrectionEditor(model:model)}
-            else if compact,let phone=model.phone,let id=phone.latestVoiceInputID,let text=phone.latestVoiceInputText {
+            else if compact,let phone=model.phone,!phone.windingDown,let id=phone.latestVoiceInputID,let text=phone.latestVoiceInputText {
                 VStack(alignment:.leading,spacing:7) {
                     Text("刚才："+text).font(.system(size:14)).lineLimit(2)
                     HStack(spacing:16) {Button(VoiceFixLabels.retry) {model.retryVoiceInput(id)};Button(VoiceFixLabels.edit) {model.editVoiceInput(id)}}.font(.system(size:14,weight:.medium))
@@ -134,12 +141,22 @@ struct VoiceCallControls:View {
 struct VoiceCorrectionEditor:View {
     @ObservedObject var model:AppModel
     @FocusState private var focused:Bool
+    private var tooLong: Bool { model.correctionLength > AppModel.messageLimit }
     var body:some View {
         VStack(alignment:.leading,spacing:9) {
             Text("把刚才的话改一下").font(.system(size:15,weight:.semibold))
             TextField("你原本想说什么？",text:$model.voiceCorrectionText,axis:.vertical)
-                .textFieldStyle(.plain).font(.system(size:17)).lineLimit(2...5).padding(10).background(.white,in:RoundedRectangle(cornerRadius:10)).focused($focused)
-            HStack {Text("修改时暂停收音").font(.system(size:12)).foregroundStyle(Color.quiet);Spacer();Button("取消") {model.cancelVoiceCorrection()};Button("发送修改") {model.sendVoiceCorrection()}.buttonStyle(.borderedProminent).disabled(model.voiceCorrectionText.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || model.voiceCorrectionText.count>600)}
+                .textFieldStyle(.plain).font(.system(size:17)).lineLimit(2...5).padding(10)
+                .background(Color.card,in:RoundedRectangle(cornerRadius:10))
+                .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(Color.lilacEdge.opacity(0.45),lineWidth:1))
+                .focused($focused)
+                .onSubmit { model.sendVoiceCorrection() }
+            HStack {
+                Text(tooLong ? "已超过 600 字，请精简后再发送" : "修改时暂停收音").font(.system(size:12)).foregroundStyle(tooLong ? Color(red:0.76,green:0.33,blue:0.12) : Color.quiet)
+                Spacer()
+                Button("取消") {model.cancelVoiceCorrection()}.keyboardShortcut(.cancelAction)
+                Button("发送修改") {model.sendVoiceCorrection()}.buttonStyle(.borderedProminent).disabled(model.correctionLength == 0 || tooLong)
+            }
         }.onAppear{focused=true}
     }
 }

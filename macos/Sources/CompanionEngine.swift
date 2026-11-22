@@ -144,7 +144,7 @@ enum LilyPersona {
                 let calls = output.items.filter { $0["type"] as? String == "function_call" }
                 if calls.isEmpty {
                     guard let raw = output.text, let bytes = raw.data(using: .utf8), var reply = try? JSONDecoder().decode(PartnerReply.self, from: bytes), !reply.reply.isEmpty, reply.reply.count <= 1000, reply.suggestions.count <= 3, reply.suggestions.allSatisfy({ $0.count <= 30 }) else { throw PartnerError.message("这一段内容没有准备完整，请再试一次。") }
-                    if let id=toolkit.selectedScene, !reply.narrative, !Safety.matches(text,"[?？]|几[只个片颗]|多少|什么|谁|哪里|哪儿|怎么|是不是|有没有"), let scene=Scene.all.first(where:{$0.id==id}) {
+                    if let id=toolkit.selectedScene, !reply.narrative, !Safety.matches(text,"[?？]|几[只个片颗]|多少|什么|谁|哪里|哪儿|哪边|怎么|是不是|有没有|干嘛|干啥|颜色|为什么"), let scene=Scene.all.first(where:{$0.id==id}) {
                         reply.reply=scene.description
                         reply.suggestions=["编一个"+scene.word.hanzi+"的故事","聊聊"+scene.word.hanzi,"我想自己讲"]
                     }

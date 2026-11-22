@@ -251,14 +251,25 @@ struct LilyStageView: View {
     /// Diagnostics only (`--verify-launch --sample-lily-cheer`): start one cheer so the capture shows it.
     var cheerOnAppear = false
     @State private var cheer = LilyCheer()
+    @State private var cheerTicking = false
+    @State private var cheerCleanup: Task<Void, Never>?
     @State private var start = Date()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private func tap() { cheer.tap(at: Date()) }
+    private func tap() {
+        guard cheer.tap(at: Date()) else { return }
+        cheerTicking = true
+        cheerCleanup?.cancel()
+        cheerCleanup = Task {
+            try? await Task.sleep(nanoseconds: UInt64((LilyCheer.duration + 0.15) * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            cheerTicking = false
+        }
+    }
     var body: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1 / 30)) { timeline in
+        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1 / 30, paused: reduceMotion && !cheerTicking)) { timeline in
             let now = timeline.date
             let elapsed = now.timeIntervalSince(start)
-            let progress = cheer.progress(at: now)
+            let progress = cheerTicking ? cheer.progress(at: now) : nil
             let pose = LilyStage.pose(activity: activity, cheering: progress != nil, elapsed: elapsed, reduceMotion: reduceMotion)
             let lift = PlayfulMotion.floatOffset(elapsed: elapsed, reduceMotion: reduceMotion) + (activity == .idle ? PlayfulMotion.cheerHop(progress: progress, reduceMotion: reduceMotion) : 0)
             let haloScale = PlayfulMotion.haloScale(level: activity == .idle ? 0 : level, elapsed: elapsed, reduceMotion: reduceMotion)
@@ -288,6 +299,7 @@ struct LilyStageView: View {
         .contentShape(Circle())
         .onTapGesture(perform: tap)
         .onAppear { if cheerOnAppear { tap() } }
+        .onDisappear { cheerCleanup?.cancel(); cheerCleanup = nil; cheerTicking = false }
         .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
         .accessibilityElement()
         .accessibilityLabel("莉莉")
@@ -361,13 +373,32 @@ extension CallVisualMode {
 @MainActor enum ArtworkThumbnails {
     private static let cache = NSCache<NSString, NSImage>()
     static func image(at url: URL, pixels: Int = 120) -> NSImage? {
-        let key = "\(url.path)-\(pixels)" as NSString
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate?.timeIntervalSinceReferenceDate) ?? 0
+        let key = "\(url.path)-\(pixels)-\(modified)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: pixels, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary) else { return nil }
         let image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
         cache.setObject(image, forKey: key)
         return image
+    }
+}
+
+/// Decoded full-size message and gallery images cached across frequent SwiftUI re-renders.
+@MainActor enum CachedImages {
+    private static let cache: NSCache<NSString, NSImage> = {
+        let store = NSCache<NSString, NSImage>()
+        store.countLimit = 24
+        return store
+    }()
+    static func image(at url: URL) -> NSImage? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate?.timeIntervalSinceReferenceDate) ?? 0
+        let key = "\(url.path)-\(modified)" as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        guard let loaded = NSImage(contentsOf: url) else { return nil }
+        cache.setObject(loaded, forKey: key)
+        return loaded
     }
 }
 

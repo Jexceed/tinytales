@@ -417,6 +417,24 @@ import AppKit
             wire.emit(["type":"response.created","response":["id":"bad-handoff"]]);await settle()
             wire.emit(["type":"response.done","response":["id":"bad-handoff","status":"completed","output":[["id":"bad-handoff-item","type":"message","content":[["type":"output_text","text":"这件事必须先找爸爸妈妈同意，我才能给你讲故事。"]]]]]]);await settle()
             try require(replies.last==Safety.redirectReply && (try store.stories()).isEmpty,"unsolicited adult handoff was spoken or archived as a story")
+        }),
+        ("VR-016 recognition hints unify retry/edit wording and expose both cause and preview text when unclear",{
+            for file in ["RealtimeCall.swift","OpenAIClient.swift","CallActivity.swift","DesktopPet.swift","Views.swift"] {
+                let source=try String(contentsOf:URL(fileURLWithPath:"macos/Sources/"+file),encoding:.utf8)
+                try require(!source.contains("改成文字"),"\(file) still uses legacy 改成文字 wording")
+            }
+            let f=try ReliabilityFixture();defer{f.close()}
+            let app=AppModel(store:f.store,keyProvider:{"fixture"},callFactory:{_,_,_,_ in f.call});defer{app.cancel()}
+            app.toggleCall();await settle()
+            f.wire.emit(["type":"session.created"]);await settle();f.wire.emit(["type":"session.updated"]);await settle()
+            try await f.input("unclear","今天画上的故事");f.recognizer.fail(0)
+            try await waitFor({f.call.inputNeedsCorrection},seconds:1)
+            try require(app.callBannerTitle == "这句没听清" && app.callCorrectionHint?.contains("重说或修改") == true && app.callTranscriptPreview == "暂时听到：今天画上的故事","call panel hid failure hint or pending preview text")
+            let corrected = String(repeating:"星", count:600)
+            app.voiceCorrectionText = " " + corrected + "\n"
+            try require(app.correctionLength == 600, "correction editor counted surrounding whitespace")
+            app.sendVoiceCorrection()
+            try await waitFor({ app.messages.contains { $0.isUser && $0.text == corrected } }, seconds:1)
         })
     ]
 }

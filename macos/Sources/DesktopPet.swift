@@ -121,11 +121,12 @@ struct DesktopPetView: View {
         return .idle
     }
     private var title: String {
+        if model.phone?.windingDown == true { return "快结束啦" }
         if model.phone?.muted == true { return "已静音" }
+        if model.connectingCall { return "接通中…" }
         if model.phone?.state == .listening { return "我在听" }
         if model.phone?.state == .speaking || voice.speaking { return "我在讲" }
         if model.busy || voice.preparing || model.phone?.state == .thinking { return "想一想…" }
-        if model.phone?.state == .connecting { return "接通中…" }
         return controller.behaviorCaption
     }
     var body: some View {
@@ -133,13 +134,13 @@ struct DesktopPetView: View {
             PetCanvasHost(model: model, voice: voice, controller: controller).frame(width: 174, height: 174).help("单击聊天，双击打开对话；轻轻来回摸摸莉莉，或右键一起玩。").background { if visualMode != .idle { Circle().fill(visualMode.color.opacity(0.09)).overlay(Circle().stroke(visualMode.color.opacity(0.22),lineWidth:2)).frame(width:155,height:155) } }
             Group {
                 if let subtitle = model.petCallSubtitle {
-                    Text(subtitle.text).font(.system(size:14,weight:.medium,design:.rounded)).lineLimit(1).truncationMode(.tail).foregroundStyle(subtitle.isWarning ? Color(red:0.76,green:0.33,blue:0.12) : Color.ink).padding(.horizontal,8).padding(.trailing,model.canStopOnPet ? 28 : 0).help(subtitle.text)
+                    Text(subtitle.text).font(.system(size:14,weight:.medium,design:.rounded)).lineLimit(1).truncationMode(.tail).foregroundStyle(subtitle.isWarning ? Color(red:0.76,green:0.33,blue:0.12) : Color.ink).padding(.horizontal,8).padding(.trailing,model.canStopOnPet ? 30 : 0).help(subtitle.text)
                 } else if !model.artworkActivity.isEmpty {
-                    HStack(spacing:6) { ProgressView().controlSize(.small); Text(model.artworkActivity).font(.system(size:14,weight:.medium,design:.rounded)).foregroundStyle(Color.ink) }
+                    HStack(spacing:6) { ProgressView().controlSize(.small); Text(model.artworkActivity).font(.system(size:14,weight:.medium,design:.rounded)).foregroundStyle(Color.ink).lineLimit(1) }.padding(.horizontal,8).padding(.trailing,model.canStopOnPet ? 30 : 0)
                 } else if model.inCall && visualMode == .speaking {
-                    DuplexLevels(input:model.phone?.inputLevel ?? 0,output:model.phone?.outputLevel ?? 0,muted:model.phone?.muted == true).frame(height:25)
+                    DuplexLevels(input:model.isCallListeningActive ? (model.phone?.inputLevel ?? 0) : 0,output:model.phone?.outputLevel ?? 0,muted:!model.isCallListeningActive).frame(height:25).padding(.trailing,model.canStopOnPet ? 30 : 0)
                 } else if visualMode != .idle {
-                    ActivityWave(mode:visualMode,level:model.inCall ? model.callVisualLevel : 0.35).frame(width:100,height:25)
+                    ActivityWave(mode:visualMode,level:model.inCall ? model.callVisualLevel : 0.35).frame(width:100,height:25).padding(.trailing,model.canStopOnPet ? 30 : 0)
                 } else {Text(title).font(.system(size:17,weight:.semibold,design:.rounded)).foregroundStyle(Color.ink).padding(.horizontal,13).padding(.vertical,5).background(Color.lilac.opacity(0.97),in:Capsule())}
             }
                 .frame(width: 210,height:32)
@@ -163,13 +164,15 @@ struct PetQuickChat:View {
     var openHouse:()->Void
     @FocusState private var inputFocused:Bool
     var body:some View {
+        let visualMessage = model.latestAssistantVisualMessage
+        let draftLength = model.draftLength
         VStack(alignment:.leading,spacing:14) {
             HStack(spacing:9) {UnicornPicture().frame(width:30,height:34);Text("莉莉").font(.system(size:21,weight:.semibold,design:.rounded));Spacer();Button(action:openHouse) {Image(systemName:"arrow.up.left.and.arrow.down.right").font(.system(size:17)).padding(7)}.buttonStyle(.plain).help("打开对话")}
-            Text(model.busy ? "莉莉在想…" : model.messages.last(where:{!$0.isUser && !$0.isRetracted && $0.source != "welcome"})?.text ?? (model.entryOrigin == .voice ? "莉莉在这里。" : "你好，想聊些什么？"))
+            Text(model.quickChatDisplayText)
                 .font(.system(size:18)).lineSpacing(5).lineLimit(4).frame(maxWidth:.infinity,minHeight:62,alignment:.topLeading)
-            if let art = model.latestAssistantVisualMessage?.artwork, let image = NSImage(contentsOf:art.url) {
+            if let art = visualMessage?.artwork, let image = CachedImages.image(at:art.url) {
                 Button(action:openHouse) { Image(nsImage:image).resizable().scaledToFit().frame(maxHeight:160).clipShape(RoundedRectangle(cornerRadius:12)) }.buttonStyle(.plain).help("打开这幅画")
-            } else if let scene = model.quickChatScene, let url = scene.url, let image = NSImage(contentsOf:url) {
+            } else if let scene = model.quickChatScene, let url = scene.url, let image = CachedImages.image(at:url) {
                 Button(action:openHouse) {
                     VStack(alignment:.leading,spacing:6) {
                         Image(nsImage:image).resizable().scaledToFit().frame(maxHeight:148).clipShape(RoundedRectangle(cornerRadius:12))
@@ -177,35 +180,82 @@ struct PetQuickChat:View {
                     }
                 }.buttonStyle(.plain).help("打开这幅画")
             }
-            if let word = model.quickChatWord {
-                HStack(spacing:14) {
+            if let visualMessage, let word = visualMessage.word {
+                let readable = model.canReadWord(in: visualMessage)
+                let readingWord = model.readingTarget == .word(visualMessage.id) && (model.readingPreparing || model.readingSpeaking)
+                let card = HStack(spacing:14) {
                     VStack(alignment:.leading,spacing:3) {
                         Text(word.pinyin).font(.system(size:13)).foregroundStyle(Color.quiet)
                         Text(word.hanzi).font(.system(size:22,weight:.bold,design:.rounded))
                     }
                     Spacer()
-                    Text(word.english).font(.system(size:17,weight:.medium,design:.rounded))
-                }.padding(.horizontal,14).padding(.vertical,10).toyCard(.mint,Color.sage.opacity(0.28),radius:14)
+                    HStack(spacing:10) {
+                        Text(word.english).font(.system(size:17,weight:.medium,design:.rounded))
+                        if readable {
+                            Image(systemName:readingWord ? (model.readingPreparing ? "ellipsis" : "stop.fill") : "speaker.wave.2.fill")
+                                .font(.system(size:13,weight:.bold)).foregroundStyle(.white)
+                                .frame(width:28,height:28).background(Circle().fill(readingWord ? Color.sage : Color.mintEdge))
+                        }
+                    }
+                }.padding(.horizontal,14).padding(.vertical,10).toyCard(.mint,readingWord ? Color.sage.opacity(0.6) : Color.sage.opacity(0.28),radius:14)
+                    .contentShape(RoundedRectangle(cornerRadius:14))
+                if readable {
+                    Button { model.readWord(in:visualMessage.id) } label: { card }.buttonStyle(StoryButtonStyle())
+                        .help(readingWord ? "停止朗读" : "读一读").accessibilityLabel(readingWord ? "停止朗读，\(word.hanzi)" : "读一读，\(word.hanzi)")
+                } else { card }
             }
             if model.showsOpeningOptions {OpeningOptions(model:model,compact:true)}
-            if !model.error.isEmpty {Text(model.error).font(.system(size:14)).foregroundStyle(.orange).lineLimit(2)}
+            if !model.error.isEmpty {
+                HStack(alignment:.top,spacing:8) {
+                    Text(model.error).font(.system(size:14)).foregroundStyle(Color(red:0.76,green:0.33,blue:0.12)).lineLimit(2)
+                    Spacer(minLength:0)
+                    Button {model.error=""} label:{Image(systemName:"xmark").font(.system(size:12))}.buttonStyle(.plain).accessibilityLabel("关闭提示")
+                }
+            }
+            if !model.voiceNotice.isEmpty {
+                HStack(alignment:.top,spacing:8) {
+                    Text(model.voiceNotice).font(.system(size:13)).foregroundStyle(Color.quiet).lineLimit(2)
+                    Spacer(minLength:0)
+                    Button {model.dismissVoiceNotice()} label:{Image(systemName:"xmark").font(.system(size:12))}.buttonStyle(.plain).accessibilityLabel("关闭声音提示")
+                }
+            }
             HStack(spacing:10) {
                 TextField("写给莉莉…",text:$model.draft,axis:.vertical).textFieldStyle(.plain).font(.system(size:17)).lineLimit(1...3).focused($inputFocused).onSubmit{model.send()}.disabled(model.busy)
-                if !model.draft.isEmpty {Button {model.send()} label:{Image(systemName:"arrow.up.circle.fill").font(.system(size:29))}.buttonStyle(.plain).disabled(model.busy || model.holdingCallDraft).help(model.phone?.windingDown == true ? "通话结束后可发送" : model.connectingCall ? "接通后发送" : "发送")}
+                if (voice.speaking || voice.preparing) && !model.busy {
+                    Button { voice.stopSpeaking() } label: { Image(systemName:"speaker.slash.fill").font(.system(size:16,weight:.semibold)).foregroundStyle(Color.sage) }.buttonStyle(.plain).help("停止朗读").accessibilityLabel("停止朗读")
+                }
+                if model.busy {
+                    Button("停一下") { model.cancel() }.font(.system(size:14,weight:.semibold)).buttonStyle(.bordered)
+                } else if draftLength > 0 {
+                    Button {model.send()} label:{Image(systemName:"arrow.up.circle.fill").font(.system(size:29))}.buttonStyle(.plain).disabled(model.holdingCallDraft || draftLength > AppModel.messageLimit).help(model.phone?.windingDown == true ? "通话结束后可发送" : model.connectingCall ? "接通后发送" : "发送")
+                }
                 PhoneButton(model:model,compact:true)
             }.padding(12).toyCard(.white,.lilacEdge.opacity(0.5),radius:17)
+            if draftLength > AppModel.messageLimit { Text("已超过 \(AppModel.messageLimit) 字，请精简一下").font(.system(size:13)).foregroundStyle(Color.quiet) }
             if model.inCall {
                 HStack(spacing:12) {
-                    Text(model.phone?.inputTranscript.isEmpty == false ? (model.phone!.inputPreviewIsFinal ? "你说：" : "暂时听到：")+model.phone!.inputTranscript : model.phone?.listeningHint.isEmpty == false ? model.phone!.listeningHint : model.callStatusTitle).font(.system(size:15,weight:.medium)).foregroundStyle(model.callVisualMode.color).lineLimit(2)
+                    VStack(alignment:.leading,spacing:3) {
+                        if let hint = model.callCorrectionHint {
+                            Text(hint).font(.system(size:14,weight:.medium)).foregroundStyle(Color(red:0.76,green:0.33,blue:0.12)).lineLimit(2)
+                        }
+                        if let preview = model.callTranscriptPreview {
+                            Text(preview).font(.system(size:14,weight:.medium)).foregroundStyle(Color.ink).lineLimit(2)
+                        } else if model.callCorrectionHint == nil {
+                            Text(model.phone?.listeningHint.isEmpty == false ? model.phone!.listeningHint : model.callStatusTitle).font(.system(size:15,weight:.medium)).foregroundStyle(model.callVisualMode.color).lineLimit(2)
+                        }
+                    }
                     Spacer()
-                    Button {model.phone?.toggleMute()} label:{Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash" : "mic").font(.system(size:15))}.buttonStyle(.plain).disabled(model.isCorrectingVoice)
+                    Button {model.phone?.toggleMute()} label:{Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash" : "mic").font(.system(size:15))}.buttonStyle(.plain).disabled(model.isCorrectingVoice || model.phone?.windingDown == true)
                 }.padding(.horizontal,4).padding(.vertical,6)
                 VoiceCallControls(model:model,compact:true)
             }
         }.padding(18).frame(width:420).frame(minHeight:330,alignment:.topLeading).background(Color.paper).foregroundStyle(Color.ink)
             .onAppear {inputFocused = !model.inCall}
-            .onChange(of:model.inCall) {_,active in if active {inputFocused=false}}
+            .onChange(of:model.inCall) {_,active in if active {inputFocused=false}; DesktopPetController.shared.resizeQuickChat()}
             .onChange(of:model.draft) {_,text in if !text.isEmpty && !model.inCall {inputFocused=true}}
+            .onChange(of:draftLength > AppModel.messageLimit) {_,_ in DesktopPetController.shared.resizeQuickChat()}
+            .onChange(of:model.error) {_,_ in DesktopPetController.shared.resizeQuickChat()}
+            .onChange(of:model.voiceNotice) {_,_ in DesktopPetController.shared.resizeQuickChat()}
             .onChange(of:model.latestAssistantVisualMessage?.artwork?.id) {_,_ in DesktopPetController.shared.resizeQuickChat()}
             .onChange(of:model.latestAssistantVisualMessage?.sceneID) {_,_ in DesktopPetController.shared.resizeQuickChat()}
             .onChange(of:model.latestAssistantVisualMessage?.word) {_,_ in DesktopPetController.shared.resizeQuickChat()}

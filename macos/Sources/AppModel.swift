@@ -37,6 +37,9 @@ import Combine
     @Published var memories: [Memory] = []
     @Published var settings = PartnerSettings()
     @Published var draft = ""
+    static let messageLimit = 600
+    var draftLength: Int { draft.trimmingCharacters(in: .whitespacesAndNewlines).count }
+    var correctionLength: Int { voiceCorrectionText.trimmingCharacters(in: .whitespacesAndNewlines).count }
     @Published var choosingStory = false
     @Published var browsing = false
     @Published private(set) var entryOrigin = ConversationEntry.text
@@ -52,7 +55,13 @@ import Combine
     @Published var operations = 0
     @Published private(set) var phone: RealtimeCall?
     @Published private var startingCall = false
+    enum ReadingTarget: Equatable { case message(UUID), word(UUID) }
+    @Published private(set) var readingTarget: ReadingTarget?
+    @Published private(set) var readingPreparing = false
+    @Published private(set) var readingSpeaking = false
+    @Published var voiceNotice = ""
     let voice = NativeVoice()
+    private var voiceObservers: Set<AnyCancellable> = []
     private var teacherSpeech:TeacherSpeechClient?
     let store: LocalStore
     private var conversationRuntimes:[String:ConversationRuntime]=[:]
@@ -102,6 +111,7 @@ import Combine
     }
     var petCallSubtitle: (text: String, isWarning: Bool)? {
         guard inCall, let phone else { return nil }
+        if phone.windingDown { return (callBannerTitle, false) }
         if phone.inputNeedsCorrection {
             return (phone.listeningHint.isEmpty ? "这句没听清，再说一次吧" : phone.listeningHint, true)
         }
@@ -117,11 +127,35 @@ import Combine
     var latestAssistantVisualMessage: ChatMessage? {
         messages.last(where: { !$0.isUser && !$0.isRetracted && $0.source != "welcome" })
     }
+    var quickChatDisplayText: String {
+        if let streaming = latestAssistantVisualMessage, streaming.isStreaming, !streaming.text.isEmpty {
+            return streaming.text
+        }
+        if busy { return activity.isEmpty ? "莉莉在想…" : activity }
+        return latestAssistantVisualMessage?.text ?? (entryOrigin == .voice ? "莉莉在这里。" : "你好，想聊些什么？")
+    }
     var quickChatScene: Scene? {
         guard let id = latestAssistantVisualMessage?.sceneID else { return nil }
         return Scene.all.first { $0.id == id }
     }
     var quickChatWord: WordCard? { latestAssistantVisualMessage?.word }
+    func dismissVoiceNotice() { voice.voiceNotice = "" }
+    private func startReading(_ text: String, target: ReadingTarget) {
+        voice.speak(text)
+        readingTarget = voice.preparing || voice.speaking ? target : nil
+    }
+    private func toggleReading(_ text: String, target: ReadingTarget) {
+        if readingTarget == target {
+            voice.stopSpeaking()
+        } else {
+            startReading(text, target:target)
+        }
+    }
+    func toggleReadMessage(in messageID: UUID) {
+        guard !inCall, let message = messages.first(where: { $0.id == messageID }),
+              !message.isUser, !message.isStreaming, !message.isRetracted else { return }
+        toggleReading(message.text, target:.message(messageID))
+    }
     var activeSuggestions: [String] {
         guard !busy, !inCall, let last = messages.last, !last.isUser, !last.isStreaming, !last.isRetracted else { return [] }
         return last.suggestions
@@ -134,9 +168,38 @@ import Combine
     var inCall: Bool { startingCall || phone?.active == true }
     var connectingCall: Bool { startingCall || phone?.state == .connecting }
     var holdingCallDraft: Bool { connectingCall || phone?.windingDown == true }
+    var artworkActivity: String { phone?.artworkStatus ?? "" }
+    var isCallListeningActive: Bool {
+        guard let phone else { return false }
+        return phone.active && !phone.muted && !phone.windingDown
+    }
+    var callBannerTitle: String {
+        if phone?.windingDown == true { return "这一段快结束啦" }
+        if !artworkActivity.isEmpty { return artworkActivity }
+        if phone?.inputNeedsCorrection == true { return "这句没听清" }
+        if phone?.verifyingInput == true && phone?.state != .speaking { return "正在听清这句话" }
+        if connectingCall { return "正在接通" }
+        if phone?.state == .speaking { return isCallListeningActive ? "莉莉在讲，也在听" : "莉莉正在讲" }
+        if phone?.muted == true { return "麦克风已静音" }
+        switch phone?.state {
+        case .connecting: return "正在接通"
+        case .listening: return "你说，莉莉在听"
+        case .thinking: return "莉莉在想"
+        default: return "打电话"
+        }
+    }
+    var callCorrectionHint: String? {
+        guard let phone, phone.inputNeedsCorrection else { return nil }
+        return phone.listeningHint.isEmpty ? "这句没听清，可以重说或修改。" : phone.listeningHint
+    }
+    var callTranscriptPreview: String? {
+        guard let phone, !phone.inputTranscript.isEmpty else { return nil }
+        return (phone.inputPreviewIsFinal ? "你说：" : "暂时听到：") + phone.inputTranscript
+    }
     var callCaption: String {
         if connectingCall { return "正在接通…" }
         guard let phone, phone.active else { return "打个电话，直接聊聊" }
+        if phone.windingDown { return callBannerTitle }
         if phone.muted { return "麦克风已静音" }
         switch phone.state { case .connecting: return "正在接通…"; case .listening: return "已接通，想说什么就说吧"; case .thinking: return "莉莉正在想一想…"; case .speaking: return "莉莉正在说，你也可以接话"; case .ended: return "通话已结束" }
     }
@@ -145,6 +208,19 @@ import Combine
         self.now=now
         self.replySpeaker=replySpeaker
         self.loadArtworkIndex=loadArtworkIndex
+        voice.$preparing.sink { [weak self] preparing in
+            guard let self else { return }
+            self.readingPreparing = preparing
+            if !preparing && !self.voice.speaking { self.readingTarget = nil }
+        }.store(in: &voiceObservers)
+        voice.$speaking.sink { [weak self] speaking in
+            guard let self else { return }
+            self.readingSpeaking = speaking
+            if !speaking && !self.voice.preparing { self.readingTarget = nil }
+        }.store(in: &voiceObservers)
+        voice.$voiceNotice.sink { [weak self] notice in
+            self?.voiceNotice = notice
+        }.store(in: &voiceObservers)
         authorizedKey = keyProvider()
         cloudAvailable = connectionKey != nil
         refresh(); newConversation()
@@ -198,7 +274,7 @@ import Combine
     }
     func readWord(in messageID:UUID) {
         guard let message=messages.first(where:{ $0.id==messageID }), canReadWord(in:message), let word=message.word else { return }
-        voice.speak(word.readAloudText)
+        toggleReading(word.readAloudText, target:.word(messageID))
     }
     func beginArtworkCelebration(_ art:StoryArtwork, reduceMotion:Bool) -> Date? {
         celebrations.begin(id:art.id,savedAt:ArtworkArchive.savedAt(art),now:Date(),reduceMotion:reduceMotion)
@@ -206,6 +282,7 @@ import Combine
     private var history: [[String: Any]] {
         let eligible = messages.compactMap { message -> [String:Any]? in
             guard message.contextApproved, message.source != "welcome", !message.isRetracted,
+                  isConversationStarted || message.source != "callGreeting",
                   !(message.isUser && Safety.shouldProtectUserInput(message.text)) else { return nil }
             let text = message.isInterrupted ? message.heardText ?? "" : message.isStreaming ? "" : message.text
             guard !text.isEmpty, text != "…" else { return nil }
@@ -266,14 +343,16 @@ import Combine
         let context=runtime(for:selectedConversationID)
         guard context.engine == nil,let key=connectionKey else{return}
         let story=context.session.current,picture=context.session.currentPictureID
-        context.engine=CompanionEngine(store:store,model:modelFactory(key),session:context.session)
+        context.engine=CompanionEngine(store:store,model:modelFactory(key),session:context.session,now:now)
         context.session.current=story;context.session.currentPictureID=picture
         context.engine?.seedHistory(history)
     }
     private func nameConversation(from text:String) {
-        let clean=text.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard ConversationLabels.isPlaceholder(conversationTitle), !clean.isEmpty, !Safety.isPrivate(clean), !Safety.isRisk(clean), !Safety.shouldProtectUserInput(clean) else{return}
-        conversationTitle=OpeningPrompt.allCases.first{$0.text == clean}?.title ?? String(clean.components(separatedBy:.newlines).first!.prefix(20))
+        guard ConversationLabels.isPlaceholder(conversationTitle),
+              let derived=ConversationLabels.messageTitle(from:text) else{return}
+        let genericSystemTitles:Set<String>=["", "莉莉", "新对话", "语音对话", "故事对话"]
+        if !genericSystemTitles.contains(conversationTitle) && ConversationLabels.isPlaceholder(derived) {return}
+        conversationTitle=derived
     }
     func recordUserMessageSent(_ text:String,isVoice:Bool=false) {
         guard !text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
@@ -437,7 +516,7 @@ import Combine
     func send(_ given: String? = nil) {
         let text = (given ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !busy, !text.isEmpty else { return }
-        guard text.count <= 600 else { error = "这一段有点长，请分成几句慢慢说。"; return }
+        guard text.count <= Self.messageLimit else { error = "这一段有点长，请分成几句慢慢说。"; return }
         if holdingCallDraft {
             if draft.isEmpty { draft = text }
             return
@@ -509,7 +588,8 @@ import Combine
                 }
                 context.streamingID=nil;context.work=nil;self.refresh()
                 if self.selectedConversationID == id && !self.inCall && self.settings.speaks {
-                    if let speaker=self.replySpeaker {speaker(result.reply.reply)} else {self.voice.speak(result.reply.reply)}
+                    if let speaker=self.replySpeaker { speaker(result.reply.reply) }
+                    else if let message=self.messages.last { self.startReading(message.text, target:.message(message.id)) }
                 }
             } catch {
                 guard let self,let context,self.conversationRuntimes[id] === context,context.requestID == requestID else{return}
@@ -522,14 +602,27 @@ import Combine
                         if snapshot.draft.isEmpty && (self.selectedConversationID == id || !Safety.shouldProtectUserInput(text)) {snapshot.draft=text}
                     }
                 }
+                self.refresh()
             }
         }
     }
+    private func updateCallReply(_ item: String, text: String, from call: RealtimeCall) -> Int {
+        let greeting = call.isGreetingTurn
+        if greeting && !isConversationStarted {
+            messages.removeAll { $0.source == "callGreeting" && $0.externalID != item }
+        }
+        if let index = messages.firstIndex(where:{ !$0.isUser && $0.externalID == item }) {
+            messages[index].text = text
+            return index
+        }
+        messages.append(ChatMessage(isUser:false, text:text, source:greeting ? "callGreeting" : "cloud", externalID:item))
+        return messages.count - 1
+    }
     func toggleCall() {
         if inCall { startingCall = false; callWork?.cancel(); phone?.hangUp(); return }
+        guard let key = connectionKey else { error = "先连接故事伙伴，之后点一次电话就能持续交流。"; showParent = true; return }
         voiceConversationStates=[:]
         enterVoiceConversation()
-        guard let key = connectionKey else { error = "先连接故事伙伴，之后点一次电话就能持续交流。"; showParent = true; return }
         cancelRequest(in:selectedConversationID);configureEngine();voice.shutdown();error=""
         let intentClient=OpenAIClient(key:key)
         intentClient.onVoiceIntentRequest={ [store] in try await MainActor.run{try store.recordCloudOperation()} }
@@ -555,10 +648,10 @@ import Combine
             if let index = self.messages.firstIndex(where: { $0.externalID == item }) { self.messages[index].text = text }
             else { self.messages.append(ChatMessage(isUser: true, text: text, externalID: item)) }
         }
-        call.onAssistantDraft = { [weak self] item, text in
-            guard let self else { return }
-            if let index = self.messages.firstIndex(where: { $0.externalID == item }) { self.messages[index].text = text }
-            else { var message = ChatMessage(isUser: false, text: text, externalID: item); message.isStreaming = true; self.messages.append(message) }
+        call.onAssistantDraft = { [weak self, weak call] item, text in
+            guard let self, let call, self.phone === call else { return }
+            let index = self.updateCallReply(item, text:text, from:call)
+            self.messages[index].isStreaming = true
         }
         call.onAssistantInterrupted = { [weak self] item in
             guard let self, let index = self.messages.firstIndex(where: { $0.externalID == item }) else { return }; self.messages[index].isStreaming = false;self.messages[index].isInterrupted=true
@@ -578,12 +671,11 @@ import Combine
             }
             self.syncConversationStory();self.refresh()
         }
-        call.onAssistantText = { [weak self] item, text, scene, word, actions in
-            guard let self else { return }
-            if let index = self.messages.firstIndex(where: { $0.externalID == item }) {
-                self.messages[index].text = text; self.messages[index].activities = actions
-                self.messages[index].sceneID = scene; self.messages[index].word = word; self.messages[index].isStreaming = false
-            } else { self.messages.append(ChatMessage(isUser: false, text: text, activities: actions, sceneID: scene, word: word, externalID: item)) }
+        call.onAssistantText = { [weak self, weak call] item, text, scene, word, actions in
+            guard let self, let call, self.phone === call else { return }
+            let index = self.updateCallReply(item, text:text, from:call)
+            self.messages[index].activities = actions
+            self.messages[index].sceneID = scene; self.messages[index].word = word; self.messages[index].isStreaming = false
             self.syncConversationStory();self.refresh()
         }
         call.onArtwork = { [weak self] item, artwork in
@@ -626,10 +718,10 @@ import Combine
         voiceControlWork=Task {await phone.cancelPendingInput()}
     }
     func canCorrectVoice(_ message:ChatMessage)->Bool {
-        inCall && message.isUser && !message.isRetracted && message.externalID != nil && message.externalID==phone?.latestVoiceInputID
+        inCall && phone?.windingDown != true && message.isUser && !message.isRetracted && message.externalID != nil && message.externalID==phone?.latestVoiceInputID
     }
     func retryVoiceInput(_ messageID:String?=nil) {
-        guard let phone,inCall else{return}
+        guard let phone,inCall,!phone.windingDown else{return}
         let latest=messageID != nil && messageID==phone.latestVoiceInputID
         voiceControlWork?.cancel()
         voiceControlWork=Task {
@@ -638,7 +730,7 @@ import Combine
         }
     }
     func editVoiceInput(_ messageID:String?=nil) {
-        guard let phone,inCall else{return}
+        guard let phone,inCall,!phone.windingDown else{return}
         let latest=messageID != nil && messageID==phone.latestVoiceInputID
         let text=latest ? phone.latestVoiceInputText ?? "" : phone.inputTranscript
         let captured=generation
@@ -655,7 +747,7 @@ import Combine
                     return
                 }
             } else {await phone.stopCurrentTurn()}
-            guard !Task.isCancelled,let self,self.generation==captured,self.phone === phone,phone.active else{return}
+            guard !Task.isCancelled,let self,self.generation==captured,self.phone === phone,phone.active,!phone.windingDown else{return}
             self.voiceCorrectionText=text;self.isCorrectingVoice=true
         }
     }
@@ -665,7 +757,7 @@ import Combine
     }
     func sendVoiceCorrection() {
         let text=voiceCorrectionText.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !text.isEmpty,text.count<=600,inCall else{return}
+        guard !text.isEmpty,text.count<=Self.messageLimit,inCall else{return}
         let savedDraft=draft
         cancelVoiceCorrection()
         if holdingCallDraft { draft=text; return }
@@ -681,14 +773,14 @@ import Combine
             refresh()
         } catch { self.error = error.localizedDescription }
     }
-    func updateMemory(_ memory: Memory) {
+    @discardableResult func updateMemory(_ memory: Memory) -> Bool {
         do {
-            let prior = memories.first { $0.id == memory.id }
-            let isSimpleApproval = prior?.status == "pending" && memory.status == "approved" && prior?.text == memory.text && prior?.kind == memory.kind
+            let revision = store.revision
             try store.editMemory(memory)
-            if !isSimpleApproval { newConversation(forgettingHistory:true) }
+            if store.revision != revision { newConversation(forgettingHistory:true) }
             refresh()
-        } catch { self.error = error.localizedDescription }
+            return true
+        } catch { self.error = error.localizedDescription; return false }
     }
     func removeMemory(_ memory: Memory) { do { try store.delete("memories", id: memory.id); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
     func deleteStory(_ story: Story) { do { try store.delete("stories", id: story.id); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }

@@ -26,6 +26,27 @@ struct StoryArtwork: Codable, Equatable {
     var storyText: String
     var caption: String = ""
     var fileExtension = "png"
+    var displayTitle: String {
+        let cleaned = Self.cleanTitle(title)
+        return cleaned.isEmpty ? "对话里的画" : cleaned
+    }
+    static func cleanTitle(_ raw: String) -> String {
+        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        while value.first == "《", value.last == "》" {
+            let inner = value.dropFirst().dropLast()
+            var depth = 0
+            for character in inner {
+                if character == "《" { depth += 1 }
+                if character == "》" {
+                    guard depth > 0 else { return value }
+                    depth -= 1
+                }
+            }
+            guard depth == 0 else { return value }
+            value = inner.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return value
+    }
     var storyHash: String { SHA256.hash(data:Data(storyText.utf8)).map { String(format:"%02x",$0) }.joined() }
     func url(in directory: URL) -> URL { directory.appendingPathComponent(id + (fileExtension == "jpg" ? ".jpg" : ".png")) }
     var url: URL { url(in:ArtworkArchive.directory) }
@@ -172,17 +193,23 @@ enum StoryIntent {
               ClassicalKnowledge.exactMatches(trimmed).isEmpty,
               !Safety.matches(trimmed, "现实|真的原因|科学|为什么|怎么读|怎么拼|什么意思|用英语|英文怎么|照片|背.{0,6}(?:古诗|诗)|讲.{0,6}成语|我今天在(?:学校|幼儿园|家里)") else { return false }
         let words = VoiceTurns.normalized(trimmed)
-        if ["继续","继续吧","然后呢","后来呢","往下讲","接下来呢"].contains(words) { return true }
+        if ["继续","继续吧","然后呢","后来呢","接着呢","往下讲","往下说说","接下来呢","再讲一点","再讲一段","后来怎么样了","然后发生了什么"].contains(words) { return true }
         if Safety.matches(words,"^(?:请|你)?(?:接着讲|接着编|继续讲|继续编|改叫|改成)|^(?:我希望|我想让)(?:它|这[颗只条座个]|主角)") { return true }
         let choice = ["我们一起让","我们就让","我们让","我想让","我想把","我选","让","叫","给","请","把"].first { words.hasPrefix($0) }
         if words.hasPrefix("我") && choice == nil { return false }
         let subject = choice.map { String(words.dropFirst($0.count)) } ?? words
-        guard choice != nil || Safety.matches(subject,"去|要|拿|用|把|给|想|决定|找|带|走|跑|改叫|改成|不是") else { return false }
+        guard choice != nil || Safety.matches(subject,"去|要|拿|用|把|给|想|决定|找|带|走|跑|看|打开|爬|坐|改叫|改成|不是") else { return false }
         if let first=subject.first, "它他她".contains(first) { return true }
         let context = previous.title + previous.summary
-        // Match the proposed subject against the book, not a common verb later in the sentence.
+        let actions = ["先去看看","先看看","先去","先找","先看","去看看","看看","带着","带上","打开","走进","坐上","爬上","去","找","看","带","拿","用"]
+        if let action = actions.first(where: { subject.hasPrefix($0) }) {
+            let target = subject.dropFirst(action.count).replacingOccurrences(of:"(?:看一看|看看|找找|玩玩)?[吧呀啦]?$", with:"", options:.regularExpression)
+            let ordinary = ["今天","明天","昨天","现在","这里","那里","一下","一点","一个","大家","爸爸","妈妈","家里","学校","医院","看牙","睡觉","吃饭"]
+            return target.count >= 2 && !ordinary.contains(where:target.hasPrefix) && context.contains(target)
+        }
+        // A character-led choice starts with the subject already named in the story.
         let prefix = String(subject.prefix(2))
-        return prefix.count == 2 && context.contains(prefix)
+        return prefix.count == 2 && !["今天","明天","昨天","现在"].contains(prefix) && context.contains(prefix)
     }
 }
 @MainActor final class StorySession {

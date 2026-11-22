@@ -151,7 +151,7 @@ import AppKit
             if testMode,args.contains("--sample-drawing") { Task {try? await Task.sleep(nanoseconds:300_000_000);try? await model.phone?.sendText("画一辆红色小火车")} }
             if testMode,args.contains("--sample-voice-ended") {
                 model.enterVoiceConversation()
-                model.messages.append(ChatMessage(isUser:false,text:"我在呢，想说什么就说吧。",externalID:"preview-greeting"))
+                model.messages.append(ChatMessage(isUser:false,text:"我在呢，想说什么就说吧。",source:"callGreeting",externalID:"preview-greeting"))
             }
             if testMode, args.contains("--sample-story-choice") { model.openStory(ContentLibrary.books[0]) }
             if testMode, args.contains("--sample-long-chat") {
@@ -208,7 +208,7 @@ import AppKit
             .defaultSize(width: 1060, height: 720)
             .windowResizability(.contentMinSize)
             .commands {
-                CommandGroup(replacing: .newItem) { Button("新的一段对话") { model.newConversation(); AppDelegate.openMainWindow?() }.keyboardShortcut("n", modifiers: .command) }
+                CommandGroup(replacing: .newItem) { Button("新的一段对话") { model.newConversation(); AppDelegate.openMainWindow?() }.keyboardShortcut("n", modifiers: .command).disabled(model.inCall) }
                 CommandGroup(replacing: .appSettings) { Button("故事屋设置…") { model.requestParent = true }.keyboardShortcut(",", modifiers: .command) }
                 CommandMenu("桌宠") {
                     Button(model.settings.desktopPetEnabled ? "隐藏桌宠" : "显示桌宠") { var s = model.settings; s.desktopPetEnabled.toggle(); model.updateSettings(s) }.keyboardShortcut("p", modifiers: [.command, .shift])
@@ -216,7 +216,7 @@ import AppKit
                 }
                 CommandMenu("通话") {
                     Button(model.inCall ? "挂断电话" : "和莉莉通话") { model.toggleCall() }.keyboardShortcut("l", modifiers: [.command, .shift])
-                    Button(model.phone?.muted == true ? "取消麦克风静音" : "麦克风静音") { model.phone?.toggleMute() }.disabled(!model.inCall)
+                    Button(model.phone?.muted == true ? "取消麦克风静音" : "麦克风静音") { model.phone?.toggleMute() }.disabled(!model.inCall || model.isCorrectingVoice || model.phone?.windingDown == true)
                 }
             }
     }

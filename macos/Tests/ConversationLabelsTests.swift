@@ -95,6 +95,18 @@ import Foundation
             try expect(ConversationLabels.timestamp(ConversationLabels.date("broken"),now:now,calendar:calendar) == "时间未记录","invalid date became the current date")
             let damaged=Story(title:"旧故事",summary:"小兔在花园。",updatedAt:"broken")
             try expect(damaged.conversationUpdatedAt == nil,"archive invented a timestamp")
+        }),
+        ("CL-006 pure greeting titles upgrade on the first real topic and long titles add an ellipsis", {
+            let store=try fixture();defer{remove(store)}
+            let app=AppModel(store:store,keyProvider:{nil})
+            app.recordUserMessageSent("你好呀")
+            try expect(app.conversationTitle == "你好呀","greeting did not name an initial greeting-only chat")
+            app.recordUserMessageSent("好的")
+            try expect(app.conversationTitle == "你好呀","another filler replaced the initial greeting")
+            app.recordUserMessageSent("月亮为什么会在晚上发光呢，我想听听真正的原因")
+            try expect(app.conversationTitle.hasPrefix("月亮为什么") && app.conversationTitle.hasSuffix("…"),"substantive topic did not upgrade greeting title or missed ellipsis")
+            app.recordUserMessageSent("接着聊聊太阳")
+            try expect(app.conversationTitle.hasPrefix("月亮为什么"),"later message overwrote an already substantive title")
         })
     ]
 }

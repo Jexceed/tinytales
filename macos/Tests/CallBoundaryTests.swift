@@ -213,6 +213,31 @@ import Foundation
         try await waitFor({!app.inCall},seconds:2)
         try require(!wire.sent.contains{$0["type"] as? String=="response.create"} && app.draft == "一起聊聊小猫吧" && !app.isConversationStarted,"farewell swallowed a draft or created a new turn")
     }))
+    cases.append(("VT-027 farewell winding-down state honestly reports session ending and turns off listening indicators", {
+        let wire=TestWire(), speech=FakeTeacherSpeech(), audio=SilentCallAudio()
+        wire.delayedTypes.insert("input_audio_buffer.append")
+        let store=try phoneFixture()
+        let app=AppModel(store:store,keyProvider:{"fixture"},callFactory:{ store,_,_,session in
+            RealtimeCall(store:store,wire:wire,audio:audio,permission:{true},voice:"teacher",session:session,inputCommitDelay:0,teacherSpeech:speech,sessionDurationNanoseconds:250_000_000)
+        })
+        defer { app.cancel(); speech.finish(); try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent()) }
+        app.toggleCall(); await settle()
+        wire.emit(["type":"session.created"]); await settle(); wire.emit(["type":"session.updated"]); await settle()
+        if let greeting=speech.requests.first { greeting.chunk(Data(repeating:0,count:960)); speech.finish(); await settle() }
+        audio.onMicrophone?(Data(repeating:0,count:960*40))
+        try await waitFor({ wire.audioSends == 1 }, seconds: 1)
+        try await waitFor({ app.phone?.windingDown == true }, seconds: 2)
+        try require(app.callBannerTitle == "这一段快结束啦" && !app.isCallListeningActive, "farewell still claimed to be listening")
+        try await waitFor({ speech.requests.last?.text.contains("休息一下") == true }, seconds: 2)
+        let appends = wire.sent.filter { $0["type"] as? String == "input_audio_buffer.append" }.count
+        audio.onMicrophone?(Data(repeating:0,count:960))
+        try await Task.sleep(nanoseconds: 150_000_000)
+        try require(wire.sent.filter { $0["type"] as? String == "input_audio_buffer.append" }.count == appends, "queued microphone frames kept uploading during farewell")
+        app.phone?.toggleMute()
+        try require(app.phone?.muted == false && app.phone?.windingDown == true, "an indirect mute action interrupted the farewell")
+        speech.requests.last?.chunk(Data(repeating:0,count:960)); speech.finish()
+        try await waitFor({ !app.inCall }, seconds: 2)
+    }))
     return cases
 }
 

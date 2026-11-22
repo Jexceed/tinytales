@@ -45,6 +45,7 @@ final class RecordingBuffer {
     private var playback: CheckedContinuation<Void, Error>?
     private var speechGeneration = UUID()
     private let synthesizer = AVSpeechSynthesizer()
+    private var currentUtterance: AVSpeechUtterance?
     private var engine: AVAudioEngine?
     private let buffer = RecordingBuffer()
     private var timer: Task<Void, Never>?
@@ -63,8 +64,10 @@ final class RecordingBuffer {
             if local?.ready != true { backendStatus = "本地 F5 可用，正在等待预热" }
             if warm { do { try local?.start() } catch { backendStatus = "本地 F5 未能启动，使用系统优质声音" } }
         } else { local?.shutdown(); local = nil; backendStatus = backend == "local-f5" ? "本机未找到 F5 模型，使用系统优质声音" : "macOS 系统优质声音" }
-        if backend != "system" && backend != "local-f5" && cloudSpeech != nil { backendStatus = "莉莉的亲和声音" }
-        if backend=="auto",VoiceStyle.speaker(style) != nil {backendStatus=VoiceStyle.title(style)+" · 中文声音"}
+        if backend != "system" && backend != "local-f5" && cloudSpeech != nil { backendStatus = VoiceStyle.title(style) + " · 云端声音" }
+        if backend=="auto",VoiceStyle.speaker(style) != nil {
+            backendStatus = teacherSpeech != nil ? VoiceStyle.title(style)+" · 本机中文声音" : VoiceStyle.title(style)+" · 本机中文声音未就绪"
+        }
     }
     func speak(_ text: String) {
         stopSpeaking()
@@ -81,8 +84,9 @@ final class RecordingBuffer {
                     try await play(RealtimeNarrator.wave(pcm),generation:captured)
                     if captured==speechGeneration {preparing=false;speaking=false}
                 }catch{
-                    guard captured==speechGeneration,!(error is CancellationError) else{return}
-                    preparing=false;speaking=false;voiceNotice=error.localizedDescription
+                    guard captured==speechGeneration else{return}
+                    preparing=false;speaking=false
+                    if !(error is CancellationError) { voiceNotice=error.localizedDescription }
                 }
             }
             return
@@ -106,8 +110,9 @@ final class RecordingBuffer {
                     }
                     if captured == speechGeneration { speaking = false; preparing = false }
                 } catch {
-                    guard captured == speechGeneration, !(error is CancellationError) else { return }
-                    preparing = false; speaking = false; voiceNotice = error.localizedDescription
+                    guard captured == speechGeneration else { return }
+                    if error is CancellationError { preparing = false; speaking = false; return }
+                    voiceNotice = error.localizedDescription
                     systemSpeak(text)
                 }
             }
@@ -117,7 +122,7 @@ final class RecordingBuffer {
     }
     private func play(_ data:Data,generation:UUID) async throws {
         try Task.checkCancellation();guard generation==speechGeneration else{throw CancellationError()}
-        preparing=false;speaking=true
+        speaking=true;preparing=false
         let audio=try AVAudioPlayer(data:data);audio.delegate=self;player=audio
         try await withCheckedThrowingContinuation { (continuation:CheckedContinuation<Void,Error>) in
             playback=continuation
@@ -129,18 +134,26 @@ final class RecordingBuffer {
         let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "zh-CN" }.sorted { $0.quality.rawValue > $1.quality.rawValue }
         utterance.voice = voices.first ?? AVSpeechSynthesisVoice(language: "zh-CN")
         utterance.rate = 0.43; utterance.pitchMultiplier = 1.04
-        speaking = true; synthesizer.speak(utterance)
+        currentUtterance = utterance
+        speaking = true; preparing = false
+        synthesizer.speak(utterance)
     }
     func stopSpeaking() {
         speechGeneration = UUID(); speechTask?.cancel(); speechTask = nil; local?.cancelPending()
         player?.stop(); player = nil; playback?.resume(throwing: CancellationError()); playback = nil
+        currentUtterance = nil
         synthesizer.stopSpeaking(at: .immediate); speaking = false; preparing = false
     }
     func shutdown() { stopSpeaking(); cancelRecording(); local?.shutdown() }
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in guard self.player === player else { return }; self.playback?.resume(returning: ()); self.playback = nil } }
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) { Task { @MainActor in guard self.player === player else { return }; self.playback?.resume(throwing: PartnerError.message("本地声音播放暂时中断。")); self.playback = nil } }
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { Task { @MainActor in if !self.synthesizer.isSpeaking { self.speaking = false } } }
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { Task { @MainActor in if !self.synthesizer.isSpeaking { self.speaking = false } } }
+    private func finishSystemSpeech(_ utterance: AVSpeechUtterance) {
+        guard utterance === currentUtterance else { return }
+        currentUtterance = nil
+        speaking = false
+    }
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { Task { @MainActor in self.finishSystemSpeech(utterance) } }
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { Task { @MainActor in self.finishSystemSpeech(utterance) } }
     func startRecording(onReady: @escaping (Data) -> Void) async throws {
         cancelRecording(); stopSpeaking()
         let allowed = await MicrophoneAuthorization.shared.obtain()

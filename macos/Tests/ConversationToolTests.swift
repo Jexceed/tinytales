@@ -139,6 +139,55 @@ import Foundation
             candidate.text = "喜欢绿色小火车"
             app.updateMemory(candidate)
             try expect(store.revision > revBefore && !app.isConversationStarted, "editing memory text failed to reset stale conversation context")
+        }),
+        ("TL-011 action-led story choices continue active bookmarks, inspirations rotate, and no-op memory edits preserve conversations", {
+            let story = Story(title: "小熊树屋", summary: "小熊绒绒坐在树屋里，窗外的小萤火虫正提着小灯。")
+            try expect(StoryIntent.continuesActiveStory("去树屋看看", previous: story), "action-led story location choice missed")
+            try expect(StoryIntent.continuesActiveStory("找小萤火虫", previous: story), "action-led story character choice missed")
+            try expect(StoryIntent.continuesActiveStory("后来怎么样了", previous: story), "colloquial continuation missed")
+            try expect(!StoryIntent.continuesActiveStory("去看牙", previous: story) && !StoryIntent.continuesActiveStory("明天去学校", previous: story), "personal outing leaked into story continuation")
+            let first = ContentLibrary.inspirationReference(for: "不知道聊什么")
+            let second = ContentLibrary.inspirationReference(for: "不知道聊什么")
+            try expect(!first.isEmpty && !second.isEmpty && first != second, "repeated inspiration requests stayed stuck on one book")
+            try expect(ContentLibrary.asksForInspiration("讲点什么好呢"), "natural inspiration prompt missed")
+            let store = try fixture(); defer { remove(store) }
+            let model = ControlledConversationModel()
+            var settings = try store.settings(); settings.speaks = false; try store.setSettings(settings)
+            let app = AppModel(store: store, keyProvider: { "fixture" }, modelFactory: { _ in model })
+            defer { app.newConversation(forgettingHistory: true); model.releaseAll() }
+            let approved = Memory(kind: "interest", text: " 喜欢蓝色小火车 ", evidence: "我喜欢蓝色小火车", status: "approved")
+            try store.remember(approved); app.refresh()
+            app.send("聊聊海獭"); let activeID = app.selectedConversationID
+            try await backgroundWait { model.requests.count == 1 }
+            let rev = store.revision
+            var unchanged = approved
+            unchanged.text = approved.text.trimmingCharacters(in:.whitespacesAndNewlines)
+            try expect(app.updateMemory(unchanged) && store.revision == rev && app.selectedConversationID == activeID, "saving an unchanged memory wiped the active conversation")
+            var blank = approved; blank.text = "   "
+            try expect(!app.updateMemory(blank) && store.revision == rev && !app.error.isEmpty, "blank memory edit was accepted")
+            let other = Memory(kind: "interest", text: "喜欢纸飞机 ", evidence: "我喜欢纸飞机", status: "approved")
+            try store.remember(other)
+            var duplicate = approved
+            duplicate.text = "喜欢纸飞机"
+            app.draft = "接着聊海獭"
+            try expect(!app.updateMemory(duplicate) && app.error.contains("已经"), "duplicate edit reported success")
+            try expect(store.revision == rev && app.busy && app.selectedConversationID == activeID && app.draft == "接着聊海獭", "failed edit discarded the live reply or draft")
+            try expect(try store.memories().contains(approved), "duplicate edit replaced the original memory")
+            model.finish(0, "海獭浮上水面。")
+            try await backgroundWait { !app.busy }
+        }),
+        ("TL-011 an everyday action that shares a verb with the story leaves the bookmark intact", {
+            let store = try fixture(); defer { remove(store) }
+            let story = Story(title: "小熊的树屋", summary: "小熊走进花园，准备去看树屋里的萤火虫。远处有一家医院。")
+            let session = StorySession()
+            session.current = story
+            try store.saveStory(story)
+            for text in ["去看牙", "走进医院"] {
+                let tools = try PartnerTools(store: store, text: text, activeStory: story.id, session: session)
+                tools.prepareCheckpoint(PartnerReply(reply: "可以聊一聊你的安排。", suggestions: []))
+                try tools.commit(expectedRevision: store.revision)
+                try expect(session.current == story && (try store.stories()) == [story], "shared verb wrote an everyday plan into the story: " + text)
+            }
         })
     ]
 }

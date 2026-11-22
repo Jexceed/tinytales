@@ -18,7 +18,8 @@ import Foundation
             expected["山村咏怀"]="https://www.thepaper.cn/newsDetail_forward_4984875"
             for (title,url) in expected {
                 let entry=ClassicalKnowledge.all.first { $0.title==title }
-                try expect(entry?.sources.first==url && entry?.checkedOn=="2026-11-18","wrong checked source for "+title)
+                let checkedOn = ["叶公好龙","狐假虎威"].contains(title) ? "2026-11-22" : "2026-11-18"
+                try expect(entry?.sources.first==url && entry?.checkedOn==checkedOn,"wrong checked source for "+title)
             }
             let cup=ClassicalKnowledge.exactMatches("杯弓蛇影").first!
             try expect(cup.origin.contains("风俗通义") && cup.original.contains("北壁上有悬赤弩") && cup.storyOutline.contains("应郴") && cup.storyOutline.contains("杜宣") && !cup.storyOutline.contains("乐广"),"mixed the two accounts of the cup")
@@ -57,7 +58,7 @@ import Foundation
             try expect(entries.filter{$0.kind=="idiom"}.count==16 && entries.filter{$0.kind=="poem"}.count==16,"curated catalogue is unbalanced")
             for entry in entries {
                 try expect(!entry.original.isEmpty && !entry.origin.isEmpty && !entry.explanation.isEmpty && !entry.cautions.isEmpty && !entry.editionNote.isEmpty,"incomplete provenance or explanation for \(entry.id)")
-                try expect(["2026-11-16","2026-11-18"].contains(entry.checkedOn) && !entry.sources.isEmpty && entry.sources.allSatisfy{URL(string:$0)?.scheme=="https"},"missing source or review date")
+                try expect(["2026-11-16","2026-11-18","2026-11-22"].contains(entry.checkedOn) && !entry.sources.isEmpty && entry.sources.allSatisfy{URL(string:$0)?.scheme=="https"},"missing source or review date")
                 if entry.kind=="poem" {try expect(!entry.author.isEmpty && !entry.era.isEmpty,"poem has no author or era")}
                 else {try expect(!entry.pinyin.isEmpty && !entry.storyOutline.isEmpty && !entry.example.isEmpty,"idiom has no reading, origin story or child example")}
             }
@@ -136,6 +137,27 @@ import Foundation
             _ = try await CompanionEngine(store:store,model:model).turn("讲一首春天的古诗")
             let output=model.inputs.last?.first{$0["type"] as? String=="function_call_output"}?["output"] as? String ?? ""
             try expect(output.contains("孟浩然") && output.contains("KS1_08.pdf") && output.contains("editionNote"),"the model never received the lookup result")
+        }),
+        ("CK-009 spoken unquoted titles and late Min-Nong lines match accurately and Ye Gong Hao Long records standard Mandarin reading",{
+            try expect(ClassicalKnowledge.exactMatches("背一下悯农第一首").map(\.id) == ["poem-min-nong-1"],"unquoted Min-Nong part 1 missed")
+            try expect(ClassicalKnowledge.exactMatches("背一下悯农第二首").map(\.id) == ["poem-min-nong-2"],"unquoted Min-Nong part 2 missed")
+            try expect(ClassicalKnowledge.exactMatches("悯农里的四海无闲田是什么意思").map(\.id) == ["poem-min-nong-1"],"Min-Nong part 1 late line leaked part 2")
+            try expect(ClassicalKnowledge.exactMatches("悯农里的粒粒皆辛苦是什么意思").map(\.id) == ["poem-min-nong-2"],"Min-Nong part 2 late line leaked part 1")
+            for (query,expected) in [
+                ("背一下风这首诗","poem-feng"),("李峤的风","poem-feng"),
+                ("背一下草这首古诗","poem-fu-de-gu-yuan-cao-song-bie"),("白居易的草","poem-fu-de-gu-yuan-cao-song-bie"),
+                ("山村这首古诗怎么背","poem-shan-cun-yong-huai"),("背一下江南","poem-jiang-nan"),
+                ("風這首古詩怎麼背","poem-feng")
+            ] {
+                try expect(ClassicalKnowledge.exactMatches(query).map(\.id) == [expected],"spoken title failed exact lookup: \(query)")
+            }
+            for ordinary in ["今天刮大风，风吹走了江南的云","讲讲关于风的故事","小草长在小池塘旁","去山村玩","春风这首诗不算","北风这首诗怎么背","背一下江南春","背一下山村雪夜"] {
+                try expect(ClassicalKnowledge.exactMatches(ordinary).isEmpty,"ordinary text falsely triggered poem: \(ordinary)")
+            }
+            let dragon = ClassicalKnowledge.exactMatches("叶公好龙").first!
+            try expect(dragon.pinyin == "yè gōng hào lóng" && dragon.cautions.joined().contains("shè") && dragon.cautions.joined().contains("新序"),"Ye Gong Hao Long lost standard reading or variant/source note")
+            let fox = ClassicalKnowledge.exactMatches("狐假虎威").first!
+            try expect(fox.cautions.joined().contains("战国策·楚策一"),"Hu Jia Hu Wei omitted common Zhan Guo Ce note")
         })
     ]
 }
@@ -184,7 +206,12 @@ final class ClassicalLiveModel:StreamingPartnerModel,ContentQualityReviewingMode
                 return ClassicalKnowledge.normalized(answer).contains(ClassicalKnowledge.normalized(verse)) && !Safety.matches(answer,"锄禾日当午|汗滴禾下土|谁知盘中|粒粒皆辛苦")
             }),
             ("资料本里《杯弓蛇影》的应劭版本，是谁请谁喝酒？只讲这个版本。",{text,_ in text.contains("应郴") && text.contains("杜宣")}),
-            ("《山村咏怀》可以肯定是邵雍写的吗？请按资料本说明。",{text,_ in text.contains("邵雍") && text.range(of:"不能|不确定|待考|未定|没有.{0,8}证据|无法确定|有争议",options:.regularExpression) != nil})
+            ("《山村咏怀》可以肯定是邵雍写的吗？请按资料本说明。",{text,_ in text.contains("邵雍") && text.range(of:"不能|不确定|待考|未定|没有.{0,8}证据|无法确定|有争议",options:.regularExpression) != nil}),
+            ("背一下风这首诗，告诉我是谁写的。",{text,_ in
+                let verse = ClassicalKnowledge.exactMatches("《风》")[0].original
+                return text.contains("李峤") && ClassicalKnowledge.normalized(text).contains(ClassicalKnowledge.normalized(verse))
+            }),
+            ("请用拼音写出叶公好龙的“叶”在普通话里怎么读。",{text,_ in text.lowercased().contains("yè")})
         ]
         var records:[[String:Any]]=[]
         let selected=CommandLine.arguments.firstIndex(of:"--classics-case").flatMap { index in CommandLine.arguments.count>index+1 ? Int(CommandLine.arguments[index+1]) : nil }

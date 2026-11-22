@@ -56,7 +56,8 @@ final class LocalStore {
     enum MemorySlot: String { case available, duplicate = "already_recorded", full = "memory_full" }
     func memorySlot(for memory: Memory, including staged: [Memory] = []) throws -> MemorySlot {
         let existing = try memories() + staged
-        if existing.contains(where: { $0.text == memory.text && $0.id != memory.id }) { return .duplicate }
+        let text = memory.text.trimmingCharacters(in:.whitespacesAndNewlines)
+        if existing.contains(where: { $0.id != memory.id && $0.text.trimmingCharacters(in:.whitespacesAndNewlines) == text }) { return .duplicate }
         if existing.count >= 60 && !existing.contains(where: { $0.id == memory.id }) { return .full }
         return .available
     }
@@ -72,9 +73,16 @@ final class LocalStore {
             return true
         }
     }
-    func editMemory(_ memory: Memory) throws {
+    func editMemory(_ proposed: Memory) throws {
+        let text = proposed.text.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !text.isEmpty else { throw PartnerError.message("记忆内容不能为空。") }
+        var memory = proposed
         let prior = try memories().first { $0.id == memory.id }
-        try remember(memory)
+        // Older records can have padding. Approving or re-saving one keeps its stored wording.
+        if let prior, prior.text.trimmingCharacters(in:.whitespacesAndNewlines) == text { memory.text = prior.text }
+        else { memory.text = text }
+        if prior == memory { return }
+        guard try remember(memory) else { throw PartnerError.message("小花园里已经有这条记忆了。") }
         let isSimpleApproval = prior?.status == "pending" && memory.status == "approved" && prior?.text == memory.text && prior?.kind == memory.kind
         if !isSimpleApproval { revision += 1 }
     }

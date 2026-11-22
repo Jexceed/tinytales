@@ -109,8 +109,8 @@ enum PlayfulGreeting {
     static func title(hour: Int, voice: Bool) -> String {
         if voice { return "莉莉在这里" }
         switch hour {
-        case 5..<11: return "早上好，我是莉莉！"
-        case 11..<18: return "下午好，我是莉莉！"
+        case 5..<12: return "早上好，我是莉莉！"
+        case 12..<18: return "下午好，我是莉莉！"
         default: return "晚上好，我是莉莉！"
         }
     }
@@ -223,6 +223,9 @@ extension WordCard {
 enum PlayfulLayout {
     static let compactWelcomeHeight: Double = 500
     static let talkButtonHeight: Double = 68
+    static func isCompactWelcome(paneHeight: Double, hasConversationMessages: Bool) -> Bool {
+        paneHeight < compactWelcomeHeight || hasConversationMessages
+    }
     static func stageSize(voice: Bool, compact: Bool) -> Double {
         compact ? (voice ? 150 : 110) : (voice ? 190 : 150)
     }

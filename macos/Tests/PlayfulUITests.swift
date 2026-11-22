@@ -328,6 +328,80 @@ private final class ThumbnailLoadProbe: @unchecked Sendable {
                 let source=try String(contentsOf:URL(fileURLWithPath:"macos/Sources/"+file),encoding:.utf8)
                 try expect(!source.contains("\"改文字\""),"\(file) still shows the old 改文字 label")
             }
+        }),
+        ("UI-019 morning 11:00 greeting, unconfigured call guard and compact greeting layout", {
+            try expect(PlayfulGreeting.title(hour:11,voice:false).hasPrefix("早上好") && PlayfulGreeting.title(hour:12,voice:false).hasPrefix("下午好"),"11 AM was still greeted as afternoon")
+            try expect(PlayfulLayout.isCompactWelcome(paneHeight:640,hasConversationMessages:true) && !PlayfulLayout.isCompactWelcome(paneHeight:640,hasConversationMessages:false),"post-greeting welcome did not switch to compact layout")
+            let store=try fixture();defer{remove(store)}
+            let disconnected=AppModel(store:store,keyProvider:{nil})
+            disconnected.newConversation()
+            disconnected.toggleCall()
+            try expect(disconnected.showParent && disconnected.entryOrigin == .text && disconnected.showsOpeningOptions,"unconfigured call click permanently wiped welcome opening cards")
+        }),
+        ("UI-020 message and word card reading toggle cleanly, surface voice notices, and report accurate voice status", {
+            let store=try fixture();defer{remove(store)}
+            var settings=try store.settings();settings.speaks=false;settings.voiceStyle="shimmer";try store.setSettings(settings)
+            let app=AppModel(store:store,keyProvider:{"fixture"})
+            defer { app.voice.stopSpeaking() }
+            try expect(app.voice.backendStatus.contains("活泼伙伴") && app.voice.backendStatus.contains("云端声音"),"cloud voice status hid selected voice name")
+            let missingVoice=NativeVoice()
+            missingVoice.teacherSpeech=nil
+            missingVoice.configure(backend:"auto",style:"teacher")
+            try expect(missingVoice.backendStatus.contains("未就绪"),"missing local teacher voice falsely reported ready")
+            let card=ChatMessage(isUser:false,text:"小兔子撑起橙色雨伞。",word:WordCard(hanzi:"雨伞",pinyin:"yǔ sǎn",english:"umbrella"))
+            app.messages.append(card)
+            var spoken:[String]=[]
+            var hold: CheckedContinuation<Data,Error>?
+            app.voice.cloudSpeech={ text in
+                spoken.append(text)
+                return try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { hold=$0 }
+                } onCancel: { Task { @MainActor in hold?.resume(throwing:CancellationError()); hold=nil } }
+            }
+            app.toggleReadMessage(in:card.id)
+            try await backgroundWait { app.readingTarget == .message(card.id) && app.readingPreparing && spoken == [card.text] }
+            app.toggleReadMessage(in:card.id)
+            try await backgroundWait { app.readingTarget == nil && !app.readingPreparing }
+            try expect(spoken == [card.text],"tapping 再听 twice restarted synthesis instead of stopping")
+            app.readWord(in:card.id)
+            try await backgroundWait { app.readingTarget == .word(card.id) && app.readingPreparing && spoken == [card.text,"雨伞"] }
+            app.readWord(in:card.id)
+            try await backgroundWait { app.readingTarget == nil && !app.readingPreparing }
+            try expect(spoken == [card.text,"雨伞"],"tapping a word card twice restarted synthesis instead of stopping")
+            app.voice.voiceNotice="中文声音还没准备好"
+            try await backgroundWait { app.voiceNotice == "中文声音还没准备好" }
+            app.dismissVoiceNotice()
+            try expect(app.voiceNotice.isEmpty && app.voice.voiceNotice.isEmpty,"voiceNotice did not clear on dismissal")
+        }),
+        ("UI-020 tapping an automatically read reply stops its first synthesis and keeps later replies independent", {
+            let store = try fixture(); defer { remove(store) }
+            var settings = try store.settings(); settings.speaks = true; settings.voiceStyle = "shimmer"
+            try store.setSettings(settings)
+            let model = ControlledConversationModel()
+            let app = AppModel(store:store,keyProvider:{"fixture"},modelFactory:{ _ in model })
+            defer { app.cancel(); model.releaseAll() }
+            var spoken: [String] = []
+            app.voice.cloudSpeech = { text in
+                spoken.append(text)
+                try await Task.sleep(nanoseconds: 30_000_000_000)
+                throw CancellationError()
+            }
+            for index in 0..<2 {
+                let input = index == 0 ? String(repeating:"星", count:600) : "团团今天去了哪里"
+                app.draft = " " + input + "\n"
+                try expect(app.draftLength == input.count, "padding counted toward the composer limit")
+                app.send()
+                try await backgroundWait { model.requests.count == index + 1 }
+                try expect(app.messages.last(where:\.isUser)?.text == input, "the composer and submission counted different text")
+                let reply = index == 0 ? "团团去了小河边。" : "团团回家啦。"
+                if index == 1 { try await model.emit(index, "团团") }
+                model.finish(index, reply)
+                try await backgroundWait { spoken.count == index + 1 }
+                guard let message = app.messages.last else { throw PartnerError.message("TEST: reply missing") }
+                try expect(app.readingTarget == .message(message.id) && app.readingPreparing, "automatic speech was missing from its message button")
+                app.toggleReadMessage(in:message.id)
+                try expect(app.readingTarget == nil && !app.voice.preparing && spoken.count == index + 1, "tap restarted automatic reading")
+            }
         })
     ]
 }

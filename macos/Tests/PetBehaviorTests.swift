@@ -264,6 +264,28 @@ import AppKit
             try store.setSettings(settings)
             let hiddenPet = AppModel(store: store, keyProvider: { "fixture" })
             try expect(hiddenPet.shouldOpenMainWindowOnLaunch, "disabled desktop pet left launch with neither pet nor main window")
+        }),
+        ("PB-010 pet quick chat displays live activity or streaming text and shares guarded word-card reading", {
+            let store = try fixture(); defer { remove(store) }
+            var settings = try store.settings(); settings.speaks = false; settings.voiceStyle = "shimmer"; try store.setSettings(settings)
+            let model = ControlledConversationModel()
+            let app = AppModel(store: store, keyProvider: { "fixture" }, modelFactory: { _ in model })
+            defer { app.cancel(); model.releaseAll() }
+            let card = WordCard(hanzi: "雨伞", pinyin: "yǔ sǎn", english: "umbrella")
+            let msg = ChatMessage(isUser: false, text: "小刺猬和小兔共用一把雨伞。", sceneID: "world-friends", word: card)
+            app.messages.append(msg)
+            var spoken: [String] = []
+            app.voice.cloudSpeech = { text in spoken.append(text); throw CancellationError() }
+            try expect(app.latestAssistantVisualMessage?.id == msg.id && app.canReadWord(in: msg), "quick chat word card was not readable when idle")
+            app.readWord(in: msg.id)
+            try await backgroundWait { spoken == ["雨伞"] }
+            app.voice.stopSpeaking()
+            app.send("聊聊雨伞的故事")
+            try await backgroundWait { model.requests.count == 1 }
+            app.activity = "莉莉在画画…"
+            try expect(app.quickChatDisplayText == "莉莉在画画…" && !app.canReadWord(in: msg), "quick chat hid live drawing activity or kept word card active during generation")
+            app.cancel()
+            try expect(!app.busy && app.quickChatDisplayText == msg.text, "quick chat stop did not restore the previous reply")
         })
     ]
 }

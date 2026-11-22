@@ -92,19 +92,19 @@ enum ClassicalKnowledge {
               "借着别人的力量吓唬大家，其实并不是自己真的有那份本领。假在这里是借用的意思。",
               "老虎捉到狐狸，狐狸请老虎跟在自己身后走一趟。百兽看见老虎都吓得跑开，老虎却以为大家怕的是狐狸。",
               "自己还没学会搭高塔，却拿哥哥搭好的作品去吓唬别的小朋友，并不是自己的真本事。",
-              ["诚实","本领","狐狸","老虎","动物"],32,["假在这里读 jiǎ，意思是借用，不是真假的假。","寓言用来理解道理，不鼓励欺骗或仗势欺负伙伴。"],checkedOn:"2026-11-18"),
+              ["诚实","本领","狐狸","老虎","动物"],32,["假在这里读 jiǎ，意思是借用，不是真假的假。","《战国策·楚策一》也记有江乙给楚宣王讲狐狸和老虎的故事。","寓言用来理解道理，不鼓励欺骗或仗势欺负伙伴。"],extraSources:["https://dict.idioms.moe.edu.tw/idiomView.jsp?ID=28256&la=0&webMd=2"],checkedOn:"2026-11-22"),
         idiom("idiom-dui-niu-tan-qin","对牛弹琴",[],"duì niú tán qín",
               "公明仪为牛弹〈清角〉之操，伏食如故。","汉·牟融《理惑论》",
               "说话或做事没有看清对方能不能听懂、需不需要，就像给正在吃草的牛弹古琴一样。牛并不是听不见声音，而是听不懂琴曲的意思。",
               "公明仪对着吃草的牛弹奏高雅琴曲，牛依然低头吃草；后来换成像蚊蝇和小牛叫的曲调，牛才摇起尾巴竖耳去听。",
               "给刚学说话的小宝宝讲复杂的棋谱，他听不明白；换成简单的小儿歌就合适多了。",
               ["沟通","音乐","观察","牛","动物"],47,["原典说明要根据对象调整表达方式，不是用来骂别人笨。","牛能听见声音，只是不理解清角之操的曲意。"],checkedOn:"2026-11-18"),
-        idiom("idiom-ye-gong-hao-long","叶公好龙",[],"shè gōng hào lóng",
+        idiom("idiom-ye-gong-hao-long","叶公好龙",[],"yè gōng hào lóng",
               "叶公好龙，室中雕文尽以为龙。","《庄子》逸文，见《太平御览》卷三八九",
               "嘴上说非常喜欢某样事物，等真正面对它时却害怕逃开了。说明嘴上喜欢和真正了解、喜爱不一样。",
               "叶公家里到处画着、刻着龙的图案。天上的真龙听说后特意降落到他家探望，叶公一见真龙反而吓得转身就跑。",
               "一直说最喜欢露营听虫鸣，真到了安静的草地看到小甲虫却远远躲开，可以先从认识图片慢慢熟悉。",
-              ["诚实","真正了解","龙","画画"],486,["此条拼音依所引《成语典》，叶公的叶标为 shè。","好在这里读 hào，意思是喜爱。"],checkedOn:"2026-11-18"),
+              ["诚实","真正了解","龙","画画"],486,["这里按《汉典》词条读 yè gōng hào lóng。《成语典》把古地名“叶”读作 shè。","好在这里读 hào，意思是喜爱。汉代刘向的《新序·杂事五》也记有这个故事。"],extraSources:["https://www.zdic.net/hans/%E5%8F%B6%E5%85%AC%E5%A5%BD%E9%BE%99"],checkedOn:"2026-11-22"),
         idiom("idiom-bei-gong-she-ying","杯弓蛇影",[],"bēi gōng shé yǐng",
               "时北壁上有悬赤弩，照于杯，形如蛇。","汉·应劭《风俗通义·怪神》",
               "把墙上弓箭的倒影误当成杯子里的蛇，自己吓自己。遇到奇怪的事先仔细观察原因，就不用白白害怕了。",
@@ -199,15 +199,25 @@ enum ClassicalKnowledge {
         }
         return matched.isEmpty ? proposed : matched.map { "《" + $0 + "》" }.joined(separator:"、")
     }
+    private static func matchesShortPoemTitle(_ title: String, author: String, in query: String) -> Bool {
+        let phrase = query.applyingTransform(StringTransform("Traditional-Simplified"), reverse:false) ?? query
+        let name = NSRegularExpression.escapedPattern(for:title)
+        let attribution = NSRegularExpression.escapedPattern(for:title == "山村" ? "邵雍" : author)
+        let recital = "(?:古诗|唐诗|背诵|朗读|背一下|背一首|念一下|请背|\(attribution)(?:写)?的?)"
+        let boundary = #"[\s，,。？！!?、：:》〉]"#
+        if phrase.range(of:recital + "[《〈]?" + name + "(?=$|" + boundary + "|这首|怎么背|的原文|什么意思)", options:.regularExpression) != nil { return true }
+        let lead = "(?:^|" + boundary + "|想听|讲讲|说说|喜欢)"
+        return phrase.range(of:lead + name + "(?:这首(?:古诗|唐诗|诗)|怎么背|的原文)", options:.regularExpression) != nil
+    }
     private static func exact(_ entry:ClassicalEntry,in query:String)->Bool {
-        let value=normalized(query)
-        if entry.id=="poem-min-nong-2",value.range(of:"悯农(?:其一|第一首)|春种一粒粟|秋收万颗子",options:.regularExpression) != nil {return false}
-        if entry.id=="poem-min-nong-1",value.range(of:"悯农(?:其二|第二首)|锄禾日当午|谁知盘中餐",options:.regularExpression) != nil {return false}
+        let value=normalized(query).replacingOccurrences(of:"第一首",with:"其一").replacingOccurrences(of:"第二首",with:"其二")
+        if entry.id=="poem-min-nong-2",value.range(of:"悯农其一|春种一粒粟|秋收万颗子|四海无闲田|农夫犹饿死",options:.regularExpression) != nil {return false}
+        if entry.id=="poem-min-nong-1",value.range(of:"悯农其二|锄禾日当午|汗滴禾下土|谁知盘中餐|粒粒皆辛苦",options:.regularExpression) != nil {return false}
         if ([entry.title]+entry.aliases).contains(where:{ title in
-            if title.count==1 {return value==title || query.contains("《"+title+"》") || query.range(of:"(?:古诗|背诵|朗读)[《〈]?"+title+"(?:[》〉，。？！ ]|$)",options:.regularExpression) != nil}
+            if title.count == 1 || title == "江南" || title == "山村" {
+                return (value == title && title != "山村") || matchesShortPoemTitle(title,author:entry.author,in:query)
+            }
             if title=="小池",value.replacingOccurrences(of:"小池塘",with:"").contains(title)==false {return false}
-            if title=="江南" {return value=="江南" || query.contains("《江南》") || query.range(of:"(?:古诗|背诵|朗读|汉乐府).{0,6}江南|江南.{0,6}(?:古诗|诗|怎么背|什么意思)",options:.regularExpression) != nil}
-            if title=="山村" {return query.contains("《山村》") || query.range(of:"(?:古诗|背诵|朗读|邵雍).{0,6}山村",options:.regularExpression) != nil}
             return value.contains(normalized(title))
         }) {return true}
         // A whole short line is enough; a single common word is not a citation.

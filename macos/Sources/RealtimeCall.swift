@@ -131,6 +131,8 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
     private let audio: CallAudio
     private let permission: () async -> Bool
     private var greeting = true
+    private var greetingTurnID: UUID?
+    var isGreetingTurn: Bool { greetingTurnID == turnID }
     private var history: [[String: Any]] = []
     private var toolkit: PartnerTools?
     private var toolWork: Task<PartnerToolResult, Error>?
@@ -141,6 +143,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
     private var responseID: String?
     private var responseRunning = false
     private var lastUserText = ""
+    private var turnReference = ""
     private var toolCount = 0
     private var toolRounds = 0
     private var receivedTranscripts = Set<String>()
@@ -236,7 +239,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         booksAtTurnStart.removeAll()
         resetReviewedOutput()
         inputSubmissionID = nil; streamedResponseID = nil; streamedParagraphCount = 0; lastSpeechStoppedAt = nil
-        wire.close(); audio.stop(); toolkit = nil; artworkStatus = ""
+        wire.close(); audio.stop(); toolkit = nil; artworkStatus = ""; turnReference = ""; greetingTurnID = nil
         toolWork?.cancel(); toolWork = nil; artworkNarration = false
         currentAudioID = nil; responseID = nil; responseRunning = false; state = .ended; muted = false; inputLevel = 0; outputLevel = 0
         receivedTranscripts.removeAll(); responseTranscripts.removeAll()
@@ -257,7 +260,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         if notify && wasActive { onEnd?() }
     }
     func toggleMute() {
-        guard active else { return }; muted.toggle(); audio.muted = muted; if muted { inputLevel = 0 }
+        guard active, !windingDown else { return }; muted.toggle(); audio.muted = muted; if muted { inputLevel = 0 }
         if muted {
             cancelLocalPrompt(); inputSubmissionID=nil
             pendingInputResponse?.cancel();pendingInputResponse=nil
@@ -302,7 +305,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
             guard let self else{return}
             defer{if self.generation==id {self.microphoneSender=nil}}
             do {
-                while !Task.isCancelled && self.generation==id && self.active && !self.muted && !self.microphoneQueue.isEmpty {
+                while !Task.isCancelled && self.generation==id && self.active && !self.muted && !self.windingDown && !self.microphoneQueue.isEmpty {
                     let packet=self.microphoneQueue.removeFirst()
                     try await self.wire.send(["type":"input_audio_buffer.append","audio":packet.base64EncodedString()])
                     if self.generation==id {self.audioTimeline.append(packet)}
@@ -328,13 +331,9 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         responsePermits.append(turnID)
         var response:[String:Any]=["metadata":["tinytales_turn":turnID.uuidString]]
         if let instructions {response["instructions"]=VoiceStyle.delivery+"\n"+instructions}
-        else {
-            let reference=(try ClassicalKnowledge.reference(for:lastUserText))+ContentLibrary.inspirationReference(for:lastUserText)
-            if !reference.isEmpty {
-                // Response instructions override session instructions, so retain
-                // the persona and call rules. References last for this response only.
-                response["instructions"]=(try session()["instructions"] as? String ?? "")+reference
-            }
+        else if !turnReference.isEmpty {
+            // Tool continuations for this turn get the same references and persona.
+            response["instructions"]=(try session()["instructions"] as? String ?? "")+turnReference
         }
         if let confirmation {
             response["instructions"]=(response["instructions"] as? String ?? VoiceStyle.delivery)+"\n只读这句篇目确认，然后等用户回答："+confirmation
@@ -511,6 +510,8 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         }
         guard active,generation==connection else{return}
         windingDown=true
+        microphoneQueue.removeAll()
+        microphoneRemainder.removeAll()
         _=reserveInputTurn()
         let abandoned=invalidatePendingInput()
         await interrupt(sendCancel:true)
@@ -639,7 +640,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         guard let finalRecognizer,active,!muted,inputTurns.isPending(item),recognitionVersions[item]==nil else{return}
         guard let start=inputAudioStarts[item],let end=inputAudioEnds[item],
               let pcm=audioTimeline.audio(startMS:max(inputAcceptanceFloorMS,max(0,start-120)),endMS:end) else {
-            if reportMissingAudio {await failPendingRecognition("这句声音没有完整收到，可以重新说或改成文字。")}
+            if reportMissingAudio {await failPendingRecognition("这句声音没有完整收到，可以重说或修改。")}
             return
         }
         let version=UUID(),connection=generation
@@ -653,7 +654,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
                 await self?.finishFinalRecognition(item,text:text,connection:connection,version:version)
             } catch {
                 guard !Task.isCancelled,let self,self.generation==connection,self.recognitionVersions[item]==version else{return}
-                await self.failPendingRecognition("这句还没听清，可以重新说或改成文字。")
+                await self.failPendingRecognition("这句还没听清，可以重说或修改。")
             }
         }
         recognitionDeadlines[item]=Task {[weak self] in
@@ -666,7 +667,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
                 await self.acceptFinalRecognition(item,text:text,connection:connection,version:version);return
             }
             self.onProtocolEvent?("input_final_recognition_timeout")
-            await self.failPendingRecognition("这句听得有些久，可以重新说或改成文字。")
+            await self.failPendingRecognition("这句听得有些久，可以重说或修改。")
         }
     }
     private func finishFinalRecognition(_ item:String,text:String,connection:UUID,version:UUID) async {
@@ -683,7 +684,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         }
         guard let start=inputAudioStarts[item],let end=inputAudioEnds[item],
               let pcm=audioTimeline.audio(startMS:max(inputAcceptanceFloorMS,max(0,start-120)),endMS:end) else {
-            await failPendingRecognition("这句声音没有完整收到，可以重新说或改成文字。");return
+            await failPendingRecognition("这句声音没有完整收到，可以重说或修改。");return
         }
         recognitionReviewing.insert(item)
         let context=SpeechRecognitionContext(earlierInTurn:inputTurns.earlierInTurn(before:item),liveText:live,firstPassText:final)
@@ -693,13 +694,13 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
                 let confirmed=try await recognizer.transcribeFinal(RealtimeNarrator.wave(pcm),context:context)
                 guard !Task.isCancelled,let self,self.active,self.generation==connection,self.recognitionVersions[item]==version else{return}
                 guard SpeechRecognitionContext.equivalent(confirmed,live) || SpeechRecognitionContext.equivalent(confirmed,final) else {
-                    await self.failPendingRecognition("这句有几个字还没听准，可以重新说或改成文字。");return
+                    await self.failPendingRecognition("这句有几个字还没听准，可以重说或修改。");return
                 }
                 self.onProtocolEvent?("input_recognition_conflict_resolved")
                 await self.acceptFinalRecognition(item,text:confirmed,connection:connection,version:version)
             } catch {
                 guard !Task.isCancelled,let self,self.generation==connection,self.recognitionVersions[item]==version else{return}
-                await self.failPendingRecognition("这句有几个字还没听准，可以重新说或改成文字。")
+                await self.failPendingRecognition("这句有几个字还没听准，可以重说或修改。")
             }
         }
     }
@@ -807,7 +808,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         await stopCurrentTurn(controlToken:controlToken,preserveHeardContext:false)
         guard active,generation==connection else{return nil}
         await deleteInputItems(input.serverItemIDs+Array(input.assistantItemIDs),connection:connection)
-        if turnID==controlToken {listeningHint="刚才那句已撤回，可以重新说或改成文字。"}
+        if turnID==controlToken {listeningHint="刚才那句已撤回，可以重说或修改。"}
         return input.text
     }
     private func waitForContextRepair() async {
@@ -825,7 +826,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
             guard let self,!Task.isCancelled,self.generation==id,self.active,self.inputTurns.isPending(item) else{return}
             self.transcriptionTimers[item]=nil
             self.onProtocolEvent?("input_transcription_timeout")
-            if self.finalRecognizer != nil {await self.failPendingRecognition("这句还没听清，可以重新说或改成文字。");return}
+            if self.finalRecognizer != nil {await self.failPendingRecognition("这句还没听清，可以重说或修改。");return}
             await self.discardInput(item,hint:self.inputContexts[item]?.overlapsOutput == true ? nil : "这句没听清，再说一次吧。")
             try? await self.respondToReadyInput()
         }
@@ -869,7 +870,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
                     guard !Task.isCancelled,self.generation==id,self.active,!self.muted else{return}
                     if ProcessInfo.processInfo.systemUptime-heldAt>4 {
                         self.pendingInputResponse=nil
-                        await self.failPendingRecognition("还在听你说，这句声音暂时没接完整，可以重新说或改成文字。");return
+                        await self.failPendingRecognition("还在听你说，这句声音暂时没接完整，可以重说或修改。");return
                     }
                     try await Task.sleep(nanoseconds:50_000_000)
                 }
@@ -1084,6 +1085,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         lastUserText = text; toolCount = 0; toolRounds = 0; artworkStatus = ""
         booksAtTurnStart=Dictionary(uniqueKeysWithValues:try store.stories().map { ($0.id,$0) })
         toolkit = try PartnerTools(store: store, text: text, activeStory: activeStory, session: storySession, history: history, illustrator: illustrator)
+        turnReference = (try ClassicalKnowledge.reference(for:text)) + ContentLibrary.inspirationReference(for:text)
         history = Array((history + [["role":"user", "content":text]]).suffix(12))
         let connection = generation, turn = turnID
         toolkit?.onActivity = { [weak self] value in
@@ -1141,6 +1143,7 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
                 let hadStartupSpeech = !startupAudio.isEmpty && LocalSpeechContinuation.containsSpeech(startupAudio)
                 if !startupAudio.isEmpty {let buffered=startupAudio;startupAudio=Data();enqueueMicrophone(buffered)}
                 if greeting {
+                    if !hadStartupSpeech { greetingTurnID = turnID }
                     if hadStartupSpeech {
                         onProtocolEvent?("greeting_skipped_for_user_speech")
                     } else if VoiceStyle.speaker(voice) != nil, teacherSpeech != nil {

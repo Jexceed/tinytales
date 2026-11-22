@@ -198,7 +198,7 @@ extension OpenAIClient:FinalSpeechRecognizing {
         body.append(wav);body.append(Data("\r\n--\(boundary)--\r\n".utf8))
         let result=try await send("audio/transcriptions",body:body,contentType:"multipart/form-data; boundary=\(boundary)")
         try Task.checkCancellation()
-        guard let text=result["text"] as? String,text.count<=1200 else{throw PartnerError.message("这段声音没有完整听清，可以重说或改成文字。")}
+        guard let text=result["text"] as? String,text.count<=1200 else{throw PartnerError.message("这段声音没有完整听清，可以重说或修改。")}
         return text.trimmingCharacters(in:.whitespacesAndNewlines)
     }
 }
@@ -277,7 +277,7 @@ extension OpenAIClient {
         artworkDiagnostics["planningSeconds"] = Date().timeIntervalSince(began)
         guard let plan=selectedPlan else { throw PartnerError.message("你想画什么呀？告诉莉莉一个主角就可以。") }
         guard let scene = plan["scene"] as? String, !scene.isEmpty, scene.count <= 2500,
-              let title = plan["title"] as? String, !title.isEmpty, title.count <= 35,
+              let title = (plan["title"] as? String).map(StoryArtwork.cleanTitle), !title.isEmpty, title.count <= 35,
               let source = plan["source"] as? String, !source.isEmpty, source.count <= 1800,
               !Safety.containsContactDetails(source) else { throw PartnerError.message("这幅画还没选好，再试一次吧。") }
         let story = Story(id: plan["sameStory"] as? Bool == true ? (request.story?.id ?? UUID().uuidString) : UUID().uuidString, title: title, summary: source)

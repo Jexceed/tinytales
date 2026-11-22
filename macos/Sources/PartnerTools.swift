@@ -179,7 +179,7 @@ struct PartnerToolResult {
             // A verified image is published directly, without reviewing a final dialogue draft.
             do { try ArtworkArchive.save(art,data:data) }
             catch { ArtworkArchive.remove(art); throw error }
-            activities = ["画出了《\(art.title)》"]
+            activities = ["画出了《\(art.displayTitle)》"]
             return []
         }
         var addedMemory = false

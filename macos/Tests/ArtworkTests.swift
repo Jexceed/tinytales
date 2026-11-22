@@ -209,6 +209,36 @@ let trainArtworkPlan: [String: Any] = ["ready":true,"sameStory":false,"title":"�
             do {_ = try await task.value;throw PartnerError.message("TEST: ignored cancellation")}
             catch {try expect(error is CancellationError,"slow render cancellation failed")}
             try expect(renderStarted,"did not enter renderer")
+        }),
+        ("AI-010 gallery descriptions match actual bundled art, colloquial picture questions keep model replies, and titles strip duplicate brackets", {
+            let forest = Scene.all.first { $0.id == "world-forest" }!
+            let friends = Scene.all.first { $0.id == "world-friends" }!
+            let rain = Scene.all.first { $0.id == "rain" }!
+            try expect(forest.description.contains("坐") && forest.description.contains("小石桥") && !forest.description.contains("小木桥"),"world-forest description contradicted the bundled illustration")
+            try expect(friends.description.contains("小刺猬撑着") && friends.description.contains("小木屋") && !friends.description.contains("树屋"),"world-friends description contradicted the bundled illustration")
+            try expect(rain.description.contains("草地") && !rain.description.contains("森林"),"rain description invented a forest")
+            let store = try fixture(); defer { remove(store) }
+            let model = FakeIllustrator([modern("小兔正笑着靠在小刺猬身边躲雨。",narrative:false)])
+            let engine = CompanionEngine(store:store,model:model,image:{ _ in Data([1]) })
+            let reply = try await engine.turn("打开图库里的《朋友共用一把伞》，告诉我小兔在干嘛。")
+            try expect(reply.sceneID == "world-friends" && reply.reply.reply == "小兔正笑着靠在小刺猬身边躲雨。","colloquial picture question was overwritten by canned description")
+            let art = StoryArtwork(storyID:"s1",title:"《红色小火车》",storyText:"小火车过桥。")
+            try expect(art.displayTitle == "红色小火车" && StoryArtwork.cleanTitle("《《小船》》") == "小船","duplicate book-title brackets survived")
+            let pair = "《纸船》和《小桥》"
+            try expect(StoryArtwork.cleanTitle("《" + pair + "》") == pair, "stripping a title broke the brackets of two separate works")
+            var paths: [String] = []
+            let client = OpenAIClient(key:"fixture", testTransport:{ path, _ in
+                paths.append(path)
+                var plan = trainArtworkPlan
+                plan["title"] = "《 》"
+                return try artworkResponse(plan)
+            })
+            do {
+                _ = try await client.illustrate(IllustrationRequest(text:"画一辆小火车",story:nil))
+                throw PartnerError.message("TEST: empty picture title accepted")
+            } catch {
+                try expect(paths == ["responses"] && error.localizedDescription.contains("没选好"), "empty title reached the image generator")
+            }
         })
     ]
 }

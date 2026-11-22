@@ -163,6 +163,55 @@ import Foundation
             let response = wire.sent.last { $0["type"] as? String == "response.create" }?["response"] as? [String: Any]
             let instructions = response?["instructions"] as? String ?? ""
             try require(instructions.contains("<curated_inspirations>") && instructions.contains(LilyPersona.description), "phone did not inject ContentLibrary inspirations or dropped persona")
+        }),
+        ("TL-011 phone tool rounds keep their book choices and a new request rotates them", {
+            let store = try phoneFixture(), wire = TestWire()
+            let call = RealtimeCall(store: store, wire: wire, audio: SilentCallAudio())
+            defer { call.hangUp(); try? FileManager.default.removeItem(at: store.url.deletingLastPathComponent()) }
+            @MainActor func inspiration() -> String? {
+                let response = wire.sent.last { $0["type"] as? String == "response.create" }?["response"] as? [String: Any]
+                return (response?["instructions"] as? String)?.components(separatedBy: "<curated_inspirations>").dropFirst().first
+            }
+            try await call.connect(history: [], microphone: false, greet: false)
+            wire.emit(["type":"session.created"]); await settle(); wire.emit(["type":"session.updated"]); await settle()
+            let request = "我不知道聊什么"
+            try await call.sendText(request)
+            guard let first = inspiration() else { throw PartnerError.message("TEST: missing initial phone inspiration") }
+            wire.emit(["type":"response.created", "response":["id":"inspire"]]); await settle()
+            wire.emit(["type":"response.done", "response":["id":"inspire", "status":"completed", "output":[["type":"function_call", "name":"recall_memories", "call_id":"inspiration-memory", "arguments":"{}"]]]])
+            try await waitFor({ wire.sent.filter { $0["type"] as? String == "response.create" }.count == 2 }, seconds: 2)
+            try require(inspiration() == first, "tool continuation replaced the reference books inside a single turn")
+            try await call.sendText(request)
+            try require(inspiration() != nil && inspiration() != first, "asking again reused the same reference books")
+        }),
+        ("UI-019 reconnect replaces only the previous greeting when the new local or cloud greeting arrives", {
+            for style in ["teacher", "shimmer"] {
+                let store = try phoneFixture(), wire = TestWire(), speech = FakeTeacherSpeech()
+                let app = AppModel(store:store,keyProvider:{"fixture"},callFactory:{ store,_,_,session in
+                    RealtimeCall(store:store,wire:wire,audio:SilentCallAudio(),permission:{true},voice:style,session:session,teacherSpeech:speech)
+                })
+                defer { app.cancel(); speech.finish(); try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent()) }
+                let note = ChatMessage(isUser:false,text:Safety.privateReply)
+                app.messages.append(note)
+                app.draft = "等会儿想聊小熊"
+                for attempt in 1...2 {
+                    let old = app.messages.filter { $0.source == "callGreeting" }.map(\.id)
+                    app.toggleCall()
+                    try await waitFor({ wire.connections == attempt },seconds:1)
+                    try require(app.messages.filter { $0.source == "callGreeting" }.map(\.id) == old, "dialling cleared the last greeting before a replacement")
+                    wire.emit(["type":"session.created"]); await settle(); wire.emit(["type":"session.updated"]); await settle()
+                    if style == "shimmer" {
+                        let id = "greeting-\(attempt)"
+                        wire.emit(["type":"response.created","response":["id":id]]); await settle()
+                        wire.emit(["type":"response.output_audio_transcript.delta","response_id":id,"item_id":id,"delta":"我在这里。"]); await settle()
+                        wire.emit(["type":"response.done","response":["id":id,"status":"completed","output":[["type":"message","id":id,"content":[["type":"audio","transcript":"我在这里。"]]]]]])
+                    }
+                    try await waitFor({ app.messages.contains { $0.source == "callGreeting" && !old.contains($0.id) && !$0.isStreaming } },seconds:2)
+                    try require(app.messages.filter { $0.source == "callGreeting" }.count == 1 && app.messages.contains { $0.id == note.id }, "greeting duplicated or erased a local notice")
+                    app.toggleCall(); await settle()
+                    try require(!app.isConversationStarted && app.draft == "等会儿想聊小熊", "greeting created a conversation or cleared the draft")
+                }
+            }
         })
     ]
 }

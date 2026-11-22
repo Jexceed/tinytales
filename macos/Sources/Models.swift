@@ -76,14 +76,14 @@ struct Scene: Identifiable, Equatable {
     var url: URL? { Bundle.main.resourceURL?.appendingPathComponent("Scenes/\(id).png") }
     var visionURL: URL? { Bundle.main.resourceURL?.appendingPathComponent("Scenes/\(id)-vision.png") }
     static let all = [
-        Scene(id: "rain", title: "一把伞的旅行", description: "下雨的森林里，小兔子撑着一把橙色的伞，旁边站着小刺猬，地上有水洼和植物。", word: WordCard(hanzi: "雨伞", pinyin: "yǔ sǎn", english: "umbrella")),
+        Scene(id: "rain", title: "一把伞的旅行", description: "下雨的草地上，小兔子撑着一把橙色的伞，旁边站着小刺猬，地上有水洼和小草。", word: WordCard(hanzi: "雨伞", pinyin: "yǔ sǎn", english: "umbrella")),
         Scene(id: "moon", title: "月亮来做客", description: "夜晚的草地上，小狐狸拿着灯，旁边有一架靠近月亮的梯子，天空有星星。", word: WordCard(hanzi: "月亮", pinyin: "yuè liang", english: "moon")),
         Scene(id: "seed", title: "一颗种子的愿望", description: "穿绿色衣服的小熊站在一株小苗旁，手里拿着小铲子。小苗长在棕色花盆里，蓝色洒水壶放在右边的草地上。天上有太阳，周围有小草。", word: WordCard(hanzi: "种子", pinyin: "zhǒng zi", english: "seed"))
     ] + [
-        Scene(id:"world-forest",title:"森林里的小种子",description:"一只薄荷绿色小恐龙捧着发光的种子，站在树荫下的森林小路旁，周围有花、树和小木桥。",word:WordCard(hanzi:"种子",pinyin:"zhǒng zi",english:"seed")),
+        Scene(id:"world-forest",title:"森林里的小种子",description:"一只薄荷绿色小恐龙捧着发光的种子，坐在树荫下长着苔藓的石头上，旁边是森林小路和花朵，远处有一座小石桥和小瀑布。",word:WordCard(hanzi:"种子",pinyin:"zhǒng zi",english:"seed")),
         Scene(id:"world-stars",title:"小兔和月亮",description:"白色小兔坐在云上，望着发光的弯月；周围有星星，远处有童话城堡。",word:WordCard(hanzi:"月亮",pinyin:"yuè liang",english:"moon")),
         Scene(id:"world-ocean",title:"海獭的童话海湾",description:"一幅童话海底插画：棕色海獭在水中望着海龟，周围有珊瑚、气泡、鱼和打开的贝壳。图中海獭在海底是想象场景，现实海獭要到水面用肺换气。",word:WordCard(hanzi:"海獭",pinyin:"hǎi tǎ",english:"otter")),
-        Scene(id:"world-friends",title:"朋友共用一把伞",description:"雨天，小刺猬和白色小兔站在一把橙色伞下，靠在一起；地上有水洼，旁边有花和树屋。",word:WordCard(hanzi:"分享",pinyin:"fēn xiǎng",english:"share")),
+        Scene(id:"world-friends",title:"朋友共用一把伞",description:"雨天，小刺猬撑着一把橙色雨伞，白色小兔靠在它身边；地上有水洼，旁边有花和一间温暖的小木屋。",word:WordCard(hanzi:"分享",pinyin:"fēn xiǎng",english:"share")),
         Scene(id:"world-magic",title:"莉莉的云朵书店",description:"彩虹独角兽在云朵上翻开紫色书，远处有彩虹桥和童话城堡，天空有暖色云霞。",word:WordCard(hanzi:"彩虹",pinyin:"cǎi hóng",english:"rainbow")),
         Scene(id:"world-cozy",title:"树屋里的晚安书",description:"小熊披着紫色毯子，坐在树屋门边读绿色的书；旁边挂着温暖的小灯，窗外是晚霞和花园。",word:WordCard(hanzi:"书签",pinyin:"shū qiān",english:"bookmark"))
     ]

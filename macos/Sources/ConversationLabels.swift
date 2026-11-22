@@ -3,10 +3,21 @@ import Foundation
 /// Content-derived labels only; raw conversation text stays in memory.
 enum ConversationLabels {
     static func isPlaceholder(_ title:String) -> Bool {
-        let normalized=title.components(separatedBy:.whitespacesAndNewlines.union(.punctuationCharacters)).joined()
+        let normalized=title.components(separatedBy:.whitespacesAndNewlines.union(.punctuationCharacters)).joined().lowercased()
         let acknowledgement=normalized.replacingOccurrences(of:#"[呀啊哦呢啦]+$"#,with:"",options:.regularExpression)
         return ["", "莉莉", "新对话", "语音对话", "故事对话", "新的小冒险", "新的小小冒险", "小小冒险", "小冒险", "新的冒险", "新故事", "新的故事", "小故事", "一个小故事", "故事", "我们开始吧", "故事开始了", "让我们开始吧", "我们来讲一个小故事吧"].contains(normalized)
-            || ["嗯", "好", "好的", "当然", "当然可以", "没问题", "可以"].contains(acknowledgement)
+            || ["嗯", "好", "好的", "当然", "当然可以", "没问题", "可以", "你好", "您好", "嗨", "哈喽", "早", "早上好", "上午好", "下午好", "晚上好", "在吗", "莉莉你好", "你好莉莉", "hi", "hello"].contains(acknowledgement)
+    }
+
+    static func messageTitle(from text:String) -> String? {
+        let clean=text.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !clean.isEmpty, !Safety.isPrivate(clean), !Safety.isRisk(clean), !Safety.shouldProtectUserInput(clean) else{return nil}
+        if let preset=OpeningPrompt.allCases.first(where:{$0.text == clean}) {return preset.title}
+        let line=clean.components(separatedBy:.newlines).first?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
+        guard !line.isEmpty else{return nil}
+        guard line.count > 20 else{return line}
+        let excerpt=String(line.prefix(20)).trimmingCharacters(in:.whitespacesAndNewlines.union(.punctuationCharacters))
+        return (excerpt.isEmpty ? String(line.prefix(20)) : excerpt) + "…"
     }
 
     static func storyTitle(_ candidates:[String], summary:String) -> String {
