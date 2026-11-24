@@ -193,17 +193,17 @@ import SQLite3
             app.selectConversation(a)
             try expect(app.messages.last?.text == "小猫找到一朵紫色小花。","failed deletion lost the result")
         }),
-        ("BG-006 clearing data invalidates every task and ordinary chats never persist raw messages", {
+        ("BG-006 clearing data invalidates every task and late replies cannot recreate history", {
             for external in [false,true] {
                 let (store,model,app)=try setup();defer{cleanup(store,model,app)}
                 app.send("今天想聊七色的纸风车");try await backgroundWait{model.requests.count == 1}
                 app.newConversation();app.send("今天想聊会旋转的陀螺");try await backgroundWait{model.requests.count == 2}
-                try expect(!String(decoding:try store.export(),as:UTF8.self).contains("七色的纸风车"),"background caching persisted raw dialogue")
+                try expect(try store.conversations().count == 2,"accepted background inputs were not saved before clear")
                 if external {try store.clear()} else {app.clearData()}
                 model.finish(0,"旧风车故事。",title:"风车",state:"小兔转动一架风车。")
                 model.finish(1,"旧陀螺故事。",title:"陀螺",state:"小猫转动一只陀螺。")
                 try await backgroundWait{app.conversations.isEmpty && !app.busy}
-                try expect(try store.stories().isEmpty,"invalidated task repopulated the database")
+                try expect(try store.stories().isEmpty && store.conversations().isEmpty,"invalidated task repopulated the database")
             }
         })
     ]

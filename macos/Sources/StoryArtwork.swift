@@ -22,6 +22,7 @@ struct IllustrationRequest {
 struct StoryArtwork: Codable, Equatable {
     var id = UUID().uuidString
     var storyID: String
+    var conversationID: String?
     var title: String
     var storyText: String
     var caption: String = ""
@@ -52,10 +53,11 @@ struct StoryArtwork: Codable, Equatable {
     var url: URL { url(in:ArtworkArchive.directory) }
 }
 extension StoryArtwork {
-    enum CodingKeys: String, CodingKey { case id, storyID, title, storyText, caption, fileExtension }
+    enum CodingKeys: String, CodingKey { case id, storyID, conversationID, title, storyText, caption, fileExtension }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id); storyID = try c.decode(String.self, forKey: .storyID)
+        conversationID = try c.decodeIfPresent(String.self, forKey: .conversationID)
         title = try c.decode(String.self, forKey: .title); storyText = try c.decode(String.self, forKey: .storyText)
         caption = try c.decodeIfPresent(String.self, forKey: .caption) ?? ""
         fileExtension = try c.decodeIfPresent(String.self, forKey: .fileExtension) ?? "png"
@@ -86,9 +88,12 @@ enum ArtworkArchive {
         if removedImage || removedRecord { writes.withLock { $0 &+= 1 } }
     }
     static func clear(storyID: String? = nil, keepingIDs: Set<String> = []) {
+        remove(keepingIDs:keepingIDs) { storyID == nil || $0.storyID == storyID }
+    }
+    static func remove(keepingIDs: Set<String>, matching: (StoryArtwork) -> Bool) {
         guard directory.path == directory.resolvingSymlinksInPath().path else { return }
         for file in (try? FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil)) ?? [] where file.pathExtension == "json" {
-            guard let data=try? Data(contentsOf:file),let art=try? JSONDecoder().decode(StoryArtwork.self,from:data),!keepingIDs.contains(art.id),storyID == nil || art.storyID == storyID else {continue}
+            guard let data=try? Data(contentsOf:file),let art=try? JSONDecoder().decode(StoryArtwork.self,from:data),!keepingIDs.contains(art.id),matching(art) else {continue}
             remove(art)
         }
     }
@@ -112,11 +117,19 @@ struct ArtworkThumbnailIndex: Sendable {
             self.appRevision = ArtworkArchive.revision
         }
     }
-    private struct Entry: Sendable {
+    struct Entry: Sendable {
+        let artwork: StoryArtwork
         let url: URL
         let modified: Date
+
+        var message: ChatMessage {
+            ChatMessage(id:UUID(uuidString:artwork.id)!, createdAt:modified, isUser:false,
+                        text:artwork.caption.isEmpty ? artwork.storyText : artwork.caption,
+                        source:"archivedArtwork", contextApproved:false, artwork:artwork)
+        }
     }
     private var entries: [String:[Entry]] = [:]
+    private(set) var byID: [String:Entry] = [:]
 
     static func load(from directory: URL) -> Self {
         var index = Self()
@@ -133,7 +146,9 @@ struct ArtworkThumbnailIndex: Sendable {
             let url = art.url(in:directory)
             guard let image = try? url.resourceValues(forKeys:keys), image.isRegularFile == true,
                   image.isSymbolicLink != true, let date = image.contentModificationDate else { continue }
-            index.entries[art.storyID,default:[]].append(Entry(url:url, modified:date))
+            let entry = Entry(artwork:art, url:url, modified:date)
+            index.entries[art.storyID,default:[]].append(entry)
+            index.byID[art.id] = entry
         }
         for id in index.entries.keys {
             index.entries[id]?.sort { $0.modified == $1.modified ? $0.url.lastPathComponent < $1.url.lastPathComponent : $0.modified > $1.modified }
@@ -142,6 +157,16 @@ struct ArtworkThumbnailIndex: Sendable {
     }
     func cover(for storyID:String, savedBy cutoff:Date = .distantFuture) -> URL? {
         entries[storyID]?.first { $0.modified <= cutoff && FileManager.default.fileExists(atPath:$0.url.path) }?.url
+    }
+    func legacyPictures(for storyID: String, savedBy cutoff: Date = .distantFuture) -> [Entry] {
+        (entries[storyID] ?? []).reversed().filter {
+            $0.artwork.conversationID == nil && $0.modified <= cutoff && FileManager.default.fileExists(atPath:$0.url.path)
+        }
+    }
+    func pictures(ownedBy conversationID: String, savedBy cutoff: Date) -> [Entry] {
+        byID.values.filter {
+            $0.artwork.conversationID == conversationID && $0.modified <= cutoff && FileManager.default.fileExists(atPath:$0.url.path)
+        }.sorted { $0.modified == $1.modified ? $0.artwork.id < $1.artwork.id : $0.modified < $1.modified }
     }
 }
 enum PictureRequest: Equatable {
@@ -213,6 +238,8 @@ enum StoryIntent {
     }
 }
 @MainActor final class StorySession {
+    let conversationID: String?
+    init(conversationID: String? = nil) { self.conversationID = conversationID }
     var current: Story?
     var currentPictureID:String?
     func reset() { current = nil;currentPictureID=nil }

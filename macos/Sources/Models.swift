@@ -88,10 +88,9 @@ struct Scene: Identifiable, Equatable {
         Scene(id:"world-cozy",title:"树屋里的晚安书",description:"小熊披着紫色毯子，坐在树屋门边读绿色的书；旁边挂着温暖的小灯，窗外是晚霞和花园。",word:WordCard(hanzi:"书签",pinyin:"shū qiān",english:"bookmark"))
     ]
 }
-struct ChatMessage: Identifiable {
-    let id = UUID()
-    /// Runtime-only; lets the main window pop in fresh bubbles without replaying old ones.
-    let createdAt = Date()
+struct ChatMessage: Identifiable, Codable {
+    var id = UUID()
+    var createdAt = Date()
     var isUser: Bool
     var text: String
     var activities: [String] = []
@@ -106,6 +105,45 @@ struct ChatMessage: Identifiable {
     var heardText: String?
     var artwork: StoryArtwork?
     var suggestions:[String] = []
+
+    static func submittedText(_ text: String) -> Self {
+        Self(isUser:true, text:text, source:"localSubmission", contextApproved:false)
+    }
+    var awaitsInputReview: Bool { isUser && source == "localSubmission" && !contextApproved }
+
+    var speakerLabel: String {
+        if isUser { return source == "legacyNote" ? "我的补记" : "我说" }
+        switch source {
+        case "archive": return "旧版故事摘要"
+        case "archivedArtwork": return "以前画的图"
+        default: return "莉莉说"
+        }
+    }
+
+    // Wire identifiers and unfinished UI state only belong to the live call.
+    enum CodingKeys: String, CodingKey {
+        case id, createdAt, isUser, text, activities, sceneID, word, source
+        case isInterrupted, contextApproved, heardText, artwork, suggestions
+    }
+
+    var forLocalHistory: Self? {
+        guard source != "welcome", !isRetracted else { return nil }
+        var saved = self
+        if isInterrupted || isStreaming {
+            guard !isUser else { return nil }
+            if let heardText, !heardText.isEmpty { saved.text = heardText }
+            else if isStreaming || (artwork == nil && sceneID == nil && word == nil) { return nil }
+            saved.isInterrupted = true
+            saved.isStreaming = false
+        }
+        guard !saved.text.isEmpty, saved.text != "…", !Safety.containsContactDetails(saved.text) else { return nil }
+        if isUser {
+            let localOnly = awaitsInputReview || source == "legacyNote"
+            guard !Safety.isPrivate(saved.text),
+                  contextApproved || (localOnly && !Safety.isRisk(saved.text)) else { return nil }
+        }
+        return saved
+    }
 }
 struct PartnerReply: Codable {
     var reply: String
@@ -194,7 +232,26 @@ struct ConversationItem:Identifiable {
     var navigationID:String {rowID ?? id}
     var statusLabel:String {isGenerating ? "正在生成" : hasError ? "回复失败" : hasUnreadReply ? "有新回复" : ""}
 }
-/// Runtime state only. Raw conversations and drafts are never written to SQLite.
+/// Durable sidebar metadata; the transcript is loaded only when its row is opened.
+struct SavedConversation: Codable {
+    var id: String
+    var navigationID: String
+    var title: String
+    var entry: ConversationEntry
+    var sortDate: Date?
+    var updatedAt: Date?
+    var linkedStoryID: String?
+    var associatedStoryIDs: Set<String>
+    var pictureID: String?
+    var artworkIDs: [String]
+    var galleryID: String?
+
+    var row: ConversationItem {
+        ConversationItem(id:id, title:title, storyID:linkedStoryID, rowID:navigationID, updatedAt:updatedAt)
+    }
+}
+
+/// Includes transient state such as the draft and active request, for in-process navigation.
 struct ConversationSnapshot {
     var id:String
     var title:String

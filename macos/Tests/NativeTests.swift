@@ -257,7 +257,7 @@ func spriteAtlasFixture() throws -> URL {
                 try expect(app.draft == "小钟会怎样响呢" && app.storySession.current?.id == story.id && fake.inputs.count == 1,"cached story context was not restored or selection made an API request")
                 try expect(app.conversations.filter{$0.id == app.selectedConversationID}.count == 1,"multiple selected rows")
             }),
-            ("new conversation preserves an existing runtime chat without persisting its raw transcript", {
+            ("new conversation preserves runtime state and the memory export excludes chats", {
                 let store=try fixture();defer{remove(store)}
                 let app=AppModel(store:store,keyProvider:{"fixture"})
                 let phrase="这句话只属于当前运行内存里的对话"
@@ -846,6 +846,7 @@ func spriteAtlasFixture() throws -> URL {
         cases += petBehaviorTestCases()
         cases += artworkTestCases()
         cases += conversationDeletionTestCases()
+        cases += conversationHistoryTestCases()
         cases += conversationLabelsTestCases()
         cases += backgroundConversationTestCases()
         cases += classicalKnowledgeTestCases()

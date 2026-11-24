@@ -149,7 +149,7 @@ struct PartnerToolResult {
         let generated = try await illustrator(request)
         try Task.checkCancellation()
         guard let story = generated.source ?? request.story else { throw PartnerError.message("你想画什么呀？告诉莉莉一个主角就可以。") }
-        selectedArtwork = StoryArtwork(storyID:story.id,title:story.title,storyText:story.summary,caption:generated.caption,fileExtension:generated.fileExtension)
+        selectedArtwork = StoryArtwork(storyID:story.id,conversationID:session.conversationID,title:story.title,storyText:story.summary,caption:generated.caption,fileExtension:generated.fileExtension)
         artworkData = generated.data; artworkCaption = generated.caption
         return PartnerToolResult(output:["title":story.title,"source_story":story.summary,"verified_caption":generated.caption,"story_id":story.id],image:generated.data)
     }

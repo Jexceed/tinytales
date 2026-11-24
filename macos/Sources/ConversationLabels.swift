@@ -1,6 +1,6 @@
 import Foundation
 
-/// Content-derived labels only; raw conversation text stays in memory.
+/// Sidebar labels are extracted locally from the conversation or its story bookmark.
 enum ConversationLabels {
     static func isPlaceholder(_ title:String) -> Bool {
         let normalized=title.components(separatedBy:.whitespacesAndNewlines.union(.punctuationCharacters)).joined().lowercased()

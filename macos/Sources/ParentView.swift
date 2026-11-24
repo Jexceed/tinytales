@@ -24,7 +24,7 @@ struct ParentView: View {
             }
         }.padding(28).frame(width: 780, height: 650).background(Color.paper).foregroundStyle(Color.ink)
         .onAppear { if !model.cloudAvailable { tab = 2 } }
-        .alert("清空本机记忆与故事？", isPresented: $confirmClear) { Button("先留着", role: .cancel) {}; Button("确认清空", role: .destructive) { model.clearData() } } message: { Text("这会结束当前对话。今日调用计数和连接配置会保留。") }
+        .alert("清空本机对话、配图、记忆和故事？", isPresented: $confirmClear) { Button("先留着", role: .cancel) {}; Button("确认清空", role: .destructive) { model.clearData() } } message: { Text("这会结束当前对话。今日调用计数和连接配置会保留。") }
         .alert("删除已保存的连接？", isPresented: $confirmForgetKey) { Button("取消", role: .cancel) {}; Button("确认删除", role: .destructive) { do { try model.forgetKey(); changingKey = false; keyMessage = "已删除本机连接。" } catch { keyMessage = error.localizedDescription } } } message: { Text("删除后需要重新填写密钥才能和莉莉聊天或打电话。") }
     }
     private var memoryTab: some View {
@@ -81,8 +81,8 @@ struct ParentView: View {
             if changingKey { Button("删除已保存的连接…", role: .destructive) { confirmForgetKey = true }.font(.system(size: 16)) }
             Divider().padding(.vertical, 4)
             Text("本机数据").font(.system(size: 23, weight: .bold, design: .rounded))
-            Text("记忆、虚构故事摘要和设置保存在应用支持目录。原始聊天只在当前进程的有时限会话中，录音只在内存中处理，不写入录音文件。").font(.system(size: 15)).lineSpacing(6).foregroundStyle(Color.quiet)
-            HStack { Button("导出本机数据…") { model.exportData() }; Button("清空记忆与故事…", role: .destructive) { confirmClear = true } }
+            Text("这台 Mac 会保存发出的文字、确认的语音转写、莉莉的回复和配图。可以在侧栏逐条删除对话。录音只在内存中处理。").font(.system(size: 15)).lineSpacing(6).foregroundStyle(Color.quiet)
+            HStack { Button("导出记忆、故事摘要与设置…") { model.exportData() }; Button("清空本机对话与资料…", role: .destructive) { confirmClear = true } }
             Text("本机删除不等于删除云端留存。配置保存在本机，普通对话不需要重复确认。").font(.system(size: 14)).lineSpacing(5).foregroundStyle(Color.quiet)
         }
     }

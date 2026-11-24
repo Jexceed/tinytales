@@ -80,7 +80,6 @@ struct MainView:View {
     @State private var deletionCandidate:ConversationItem?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var paneHeight:CGFloat = 600
-    private var conversation:[ChatMessage] {model.messages.filter{$0.source != "welcome"}}
     var body:some View {
         HStack(spacing:0) {
             sidebar
@@ -98,7 +97,8 @@ struct MainView:View {
             .onAppear {DesktopPetController.shared.registerOpener {openWindow(id:"main")}}
     }
     private var conversationPane:some View {
-        VStack(spacing:0) {
+        let conversation = model.conversationMessages
+        return VStack(spacing:0) {
             header
             Divider().overlay(Color.lilacEdge.opacity(0.15))
             ScrollViewReader {proxy in
@@ -242,7 +242,7 @@ struct MainView:View {
             if model.isConversationStarted {
                 VStack(alignment:.leading,spacing:3) {
                     Text(model.conversationTitle).font(.system(size:20,weight:.semibold,design:.rounded)).lineLimit(1)
-                    Text("莉莉 · AI伙伴").font(.system(size:12,weight:.medium)).foregroundStyle(Color.quiet)
+                    Text(model.legacyInputNotice ?? "莉莉 · AI伙伴").font(.system(size:13,weight:.medium)).foregroundStyle(Color.quiet)
                 }
             } else {
                 Text("莉莉").font(.system(size:22,weight:.semibold,design:.rounded))
@@ -405,7 +405,7 @@ struct MessageView: View {
                 HStack(spacing: 8) {
                     if message.isUser { ChildAvatar(size: 34) }
                     else { LilyAvatar(size: 34) }
-                    Text(message.isUser ? "我说" : message.source == "archive" ? "上次讲到" : "莉莉说").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(message.isUser ? Color(red: 0.70, green: 0.38, blue: 0.16) : Color.sage)
+                    Text(message.speakerLabel).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(message.isUser ? Color(red: 0.70, green: 0.38, blue: 0.16) : Color.sage)
                     Spacer()
                     if message.isRetracted {Text("已撤回").font(.system(size:13)).foregroundStyle(Color.quiet)}
                     else if message.isInterrupted {Text("已停止").font(.system(size:13)).foregroundStyle(Color.quiet)}

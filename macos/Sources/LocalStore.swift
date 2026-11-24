@@ -19,6 +19,7 @@ final class LocalStore {
         try FileManager.default.createDirectory(at: self.url.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         guard sqlite3_open(self.url.path, &database) == SQLITE_OK else { throw PartnerError.message("小屋的数据暂时打不开。") }
         try execute("PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS usage (id TEXT PRIMARY KEY, json TEXT NOT NULL);")
+        try execute("CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, json TEXT NOT NULL, messages TEXT NOT NULL)")
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.url.path)
     }
     deinit { sqlite3_close(database) }
@@ -35,7 +36,7 @@ final class LocalStore {
         guard sqlite3_step(statement) == SQLITE_DONE else { throw PartnerError.message("本机数据没有保存成功。") }
     }
     private func read<T: Decodable>(_ table: String, as: T.Type) throws -> [T] {
-        guard ["memories", "stories", "settings", "usage"].contains(table) else { return [] }
+        guard ["memories", "stories", "settings", "usage", "conversations"].contains(table) else { return [] }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, "SELECT json FROM \(table)", -1, &statement, nil) == SQLITE_OK else { throw PartnerError.message("本机数据暂时无法读取。") }
         defer { sqlite3_finalize(statement) }
@@ -46,6 +47,28 @@ final class LocalStore {
         return result
     }
     func memories() throws -> [Memory] { try read("memories", as: Memory.self).sorted { $0.createdAt > $1.createdAt } }
+    func conversations() throws -> [SavedConversation] { try read("conversations", as:SavedConversation.self) }
+    func messages(in id: String) throws -> [ChatMessage] {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(database, "SELECT messages FROM conversations WHERE id=?", -1, &statement, nil) == SQLITE_OK else { throw PartnerError.message("这段对话暂时打不开。") }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_text(statement, 1, id, -1, transient)
+        let step = sqlite3_step(statement)
+        if step == SQLITE_DONE { return [] }
+        guard step == SQLITE_ROW, let json = sqlite3_column_text(statement, 0) else { throw PartnerError.message("这段对话暂时打不开。") }
+        return try JSONDecoder().decode([ChatMessage].self, from:Data(String(cString:json).utf8))
+    }
+    func saveConversation(_ record: SavedConversation, messages: [ChatMessage]) throws {
+        var statement: OpaquePointer?
+        let sql = "INSERT INTO conversations (id,json,messages) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json,messages=excluded.messages"
+        guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else { throw PartnerError.message("这段对话暂时无法保存。") }
+        defer { sqlite3_finalize(statement) }
+        let encoder = JSONEncoder()
+        sqlite3_bind_text(statement, 1, record.id, -1, transient)
+        sqlite3_bind_text(statement, 2, String(decoding:try encoder.encode(record),as:UTF8.self), -1, transient)
+        sqlite3_bind_text(statement, 3, String(decoding:try encoder.encode(messages),as:UTF8.self), -1, transient)
+        guard sqlite3_step(statement) == SQLITE_DONE else { throw PartnerError.message("这段对话暂时无法保存。") }
+    }
     func stories() throws -> [Story] { try read("stories", as: Story.self).sorted { $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt > $1.updatedAt } }
     func settings() throws -> PartnerSettings { try read("settings", as: PartnerSettings.self).first ?? PartnerSettings() }
     func setSettings(_ settings: PartnerSettings) throws {
@@ -91,7 +114,7 @@ final class LocalStore {
         guard !story.title.isEmpty, story.title.count <= 35, !story.summary.isEmpty, story.summary.count <= 5000, !Safety.isPrivate(story.title + story.summary), !Safety.isRisk(story.title + story.summary) else { throw PartnerError.message("故事摘要中有不适合保存的内容。") }
         let before = try stories().first { $0.id == story.id }
         try write("stories", id: story.id, value: story)
-        for s in try stories().dropFirst(20) { try delete("stories", id: s.id, invalidate: false) }
+        for s in try stories().dropFirst(20) { try delete("stories", id: s.id, invalidate: false, removingArtwork:false) }
         return StoryWrite(before:before, after:story)
     }
     func undoStoryWrites(_ writes: [String:StoryWrite]) throws {
@@ -112,9 +135,17 @@ final class LocalStore {
         if table == "stories" && removingArtwork { ArtworkArchive.clear(storyID:id) }
         if invalidate { revision += 1 }
     }
-    func deleteConversationStories(_ ids: Set<String>, preservingArtworkIDs: Set<String> = []) throws {
-        guard !ids.isEmpty else { return }
+    func removeTranscript(_ id: String) throws {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(database, "DELETE FROM conversations WHERE id=?", -1, &statement, nil) == SQLITE_OK else { throw PartnerError.message("对话记录暂时无法删除。") }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_text(statement, 1, id, -1, transient)
+        guard sqlite3_step(statement) == SQLITE_DONE else { throw PartnerError.message("对话记录暂时无法删除。") }
+    }
+    func deleteConversationStories(_ ids: Set<String>, conversationID: String? = nil, artworkIDs: Set<String> = [],
+                                  legacyBookID: String? = nil, preservingArtworkIDs: Set<String> = []) throws {
         try transaction {
+            if let conversationID { try removeTranscript(conversationID) }
             for id in ids.sorted() {
                 var statement: OpaquePointer?
                 guard sqlite3_prepare_v2(database,"DELETE FROM stories WHERE id=?",-1,&statement,nil) == SQLITE_OK else { throw PartnerError.message("删除没有完成，请再试一次。") }
@@ -124,9 +155,18 @@ final class LocalStore {
             }
         }
         deletedStoryIDs.formUnion(ids)
-        for id in ids { ArtworkArchive.clear(storyID:id,keepingIDs:preservingArtworkIDs) }
+        ArtworkArchive.remove(keepingIDs:preservingArtworkIDs) { art in
+            if artworkIDs.contains(art.id) { return true }
+            if let owner = art.conversationID { return owner == conversationID }
+            return ids.contains(art.storyID) || art.storyID == legacyBookID
+        }
     }
-    func clear() throws { try execute("DELETE FROM memories; DELETE FROM stories; PRAGMA wal_checkpoint(TRUNCATE); VACUUM;"); ArtworkArchive.clear(); revision += 1 }
+    func clear() throws {
+        try transaction { try execute("DELETE FROM memories; DELETE FROM stories; DELETE FROM conversations") }
+        ArtworkArchive.clear()
+        revision += 1
+        try? execute("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;")
+    }
     func transaction(_ block: () throws -> Void) throws {
         try execute("BEGIN IMMEDIATE")
         do { try block(); try execute("COMMIT") } catch { try? execute("ROLLBACK"); throw error }

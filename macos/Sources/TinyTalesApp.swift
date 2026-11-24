@@ -77,7 +77,10 @@ import AppKit
                 exit(0)
             }
             let testMode = args.contains("--verify-launch") || args.contains("--verify-audio") || args.contains("--verify-local-tts") || args.contains("--verify-echo") || args.contains("--verify-teacher-voice")
-            let fixtureDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-view-\(UUID().uuidString)")
+            let reopenFixture = args.firstIndex(of:"--reopen-input-fixture").flatMap { index in
+                args.contains("--verify-launch") && args.indices.contains(index+1) ? UUID(uuidString:args[index+1]) : nil
+            }
+            let fixtureDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-view-\((reopenFixture ?? UUID()).uuidString)")
             if testMode {ArtworkArchive.directory=fixtureDirectory.appendingPathComponent("artwork",isDirectory:true)}
             let store = try LocalStore(url: testMode ? fixtureDirectory.appendingPathComponent("view.sqlite") : nil)
             let previewCall:((LocalStore,String,String,StorySession)->RealtimeCall)?
@@ -87,9 +90,12 @@ import AppKit
             } else {previewCall=nil}
             let backgroundPreview=testMode && args.contains("--sample-background-conversations") ? BackgroundConversationPreview(quick:args.contains("--sample-background-return")) : nil
             let model = testMode ? AppModel(store: store, keyProvider: { "ui-fixture-no-network" },modelFactory:{key in
-                if let backgroundPreview {return backgroundPreview};return OpenAIClient(key:key)
+                if let backgroundPreview {return backgroundPreview}
+                if args.contains("--sample-sent-message") {return BackgroundConversationPreview(quick:true)}
+                return OpenAIClient(key:key)
             },callFactory:previewCall,replySpeaker:{_ in}) : AppModel(store: store)
             if testMode { model.newConversation() }
+            if reopenFixture != nil, let row=model.conversations.first { model.selectConversation(row.id) }
             if let _=backgroundPreview {
                 var settings=try store.settings();settings.speaks=false;try store.setSettings(settings);model.refresh()
                 let archive=Story(id:"background-preview-archive",title:"花园里的小猫",summary:"小猫在花园里发现一朵紫色的小花。")
@@ -141,9 +147,8 @@ import AppKit
                 model.chooseOpening(.story);model.selectConversation("archive:"+story.id);model.newConversation()
             }
             if testMode,args.contains("--sample-sent-message") {
-                model.recordUserMessageSent("今天发现了蝴蝶")
-                model.messages.append(ChatMessage(isUser:true,text:"今天发现了蝴蝶"))
-                model.messages.append(ChatMessage(isUser:false,text:"它停在哪里呀？我想听听你看到的样子。"))
+                model.draft="今天发现了蝴蝶"
+                model.send()
             }
             if testMode,args.contains("--sample-selected-story"),let story=model.stories.first(where:{$0.title=="彩虹桥的小钟"}) {model.selectConversation("archive:"+story.id)}
             if testMode,args.contains("--sample-switched-story"),let story=model.stories.first(where:{$0.title=="小熊送苹果"}) {model.selectConversation("archive:"+story.id)}
@@ -235,7 +240,10 @@ private final class BackgroundConversationPreview:StreamingPartnerModel {
         let question=input.filter{$0["role"] as? String == "user"}.compactMap{$0["content"] as? String}.last ?? ""
         let picture=question.contains("朋友共用一把伞")
         try await Task.sleep(nanoseconds:picture && !quick ? 3_000_000_000 : 50_000_000)
-        let text=picture ? "小刺猬和小兔一起躲在橙色雨伞下面。" : "月亮自己不会发光，我们看到的是它反射的太阳光。"
+        let text: String
+        if question=="今天发现了蝴蝶" {text="它停在哪里呀？我想听听你看到的样子。"}
+        else if picture {text="小刺猬和小兔一起躲在橙色雨伞下面。"}
+        else {text="月亮自己不会发光，我们看到的是它反射的太阳光。"}
         try await onReply(text)
         return ModelOutput(items:[],text:String(decoding:try JSONEncoder().encode(PartnerReply(reply:text,suggestions:[])),as:UTF8.self))
     }

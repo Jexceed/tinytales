@@ -4,12 +4,14 @@ import AppKit
 import Combine
 
 @MainActor private final class ConversationRuntime {
-    let session=StorySession()
+    let session: StorySession
+    init(id: String) { session = StorySession(conversationID:id) }
     var engine:CompanionEngine?
     var work:Task<Void,Never>?
     var requestID=UUID()
     var streamingID:UUID?
     var openedArchive: (storyID:String, openedAt:Date, cover:URL?)?
+    var restoredAt: Date?
 }
 
 @MainActor final class AppModel: ObservableObject {
@@ -19,6 +21,7 @@ import Combine
     // A new composer is not a sidebar record until a user message is sent.
     @Published private(set) var isConversationStarted=false
     @Published private var conversationCache:[String:ConversationSnapshot]=[:]
+    @Published private var savedConversations: [String:SavedConversation] = [:]
     private var runtimeConversationIDs:[String]=[]
     // Sidebar position and view identity do not change when a bookmark is opened.
     private var sidebarOrder:[String]=[]
@@ -67,7 +70,7 @@ import Combine
     private var conversationRuntimes:[String:ConversationRuntime]=[:]
     private func runtime(for id:String) -> ConversationRuntime {
         if let existing=conversationRuntimes[id] {return existing}
-        let created=ConversationRuntime();conversationRuntimes[id]=created;return created
+        let created=ConversationRuntime(id:id);conversationRuntimes[id]=created;return created
     }
     var storySession:StorySession {runtime(for:selectedConversationID).session}
     private let keyProvider: () -> String?
@@ -125,7 +128,7 @@ import Combine
         return nil
     }
     var latestAssistantVisualMessage: ChatMessage? {
-        messages.last(where: { !$0.isUser && !$0.isRetracted && $0.source != "welcome" })
+        conversationMessages.last(where: { !$0.isUser && !$0.isRetracted })
     }
     var quickChatDisplayText: String {
         if let streaming = latestAssistantVisualMessage, streaming.isStreaming, !streaming.text.isEmpty {
@@ -152,7 +155,7 @@ import Combine
         }
     }
     func toggleReadMessage(in messageID: UUID) {
-        guard !inCall, let message = messages.first(where: { $0.id == messageID }),
+        guard !inCall, let message = conversationMessages.first(where: { $0.id == messageID }),
               !message.isUser, !message.isStreaming, !message.isRetracted else { return }
         toggleReading(message.text, target:.message(messageID))
     }
@@ -226,13 +229,17 @@ import Combine
         refresh(); newConversation()
     }
     func refresh() {
-        do { stories = try store.stories().filter { $0.source == "cloud" }; memories = try store.memories(); settings = try store.settings(); operations = try store.usage().operations; rememberSidebarPositions() }
+        do {
+            savedConversations = Dictionary(uniqueKeysWithValues:try store.conversations().map { ($0.id,$0) })
+            stories = try store.stories().filter { $0.source == "cloud" }; memories = try store.memories(); settings = try store.settings(); operations = try store.usage().operations
+            rememberSidebarPositions()
+        }
         catch { self.error = error.localizedDescription }
         refreshArchivedThumbnails()
     }
     deinit { archiveLoad?.cancel() }
     private func refreshArchivedThumbnails() {
-        let version = stories.isEmpty ? nil : ArtworkThumbnailIndex.Version(ArtworkArchive.directory)
+        let version = ArtworkThumbnailIndex.Version(ArtworkArchive.directory)
         guard version != archiveVersion else { return }
         archiveLoad?.cancel()
         if archiveVersion?.directory != version?.directory { archiveIndex = ArtworkThumbnailIndex() }
@@ -250,10 +257,48 @@ import Combine
         guard ArtworkThumbnailIndex.Version(ArtworkArchive.directory) == version else { refreshArchivedThumbnails(); return }
         archiveIndex=index
         archiveLoad=nil
+        rememberSidebarPositions()
+    }
+    var legacyInputNotice: String? {
+        if sidebarNavigationID.hasPrefix("archive:"), messages.first?.source == "archive" { return "旧版没有保存你当时说的话。" }
+        if sidebarNavigationID.hasPrefix("artwork:"), messages.first?.source == "archivedArtwork" {
+            return "这张画保留了下来，当时的对话原文没有留下。"
+        }
+        return nil
+    }
+    var conversationMessages: [ChatMessage] {
+        var timeline = messages.filter { $0.source != "welcome" }
+        guard let context = conversationRuntimes[selectedConversationID],
+              context.openedArchive != nil || context.restoredAt != nil else { return timeline }
+        let attached = Set(timeline.compactMap { $0.artwork?.id })
+        if let opened = context.openedArchive, let excerpt = timeline.firstIndex(where:{ $0.source == "archive" }) {
+            let pictures = archiveIndex.legacyPictures(for:opened.storyID, savedBy:opened.openedAt)
+                .filter { !attached.contains($0.artwork.id) }.map(\.message)
+            timeline.insert(contentsOf:pictures, at:excerpt + 1)
+        }
+        // The verified image file can survive a quit just before the reply reaches SQLite.
+        if let cutoff = context.restoredAt {
+            let pictures = archiveIndex.pictures(ownedBy:selectedConversationID, savedBy:cutoff)
+            for entry in pictures where !attached.contains(entry.artwork.id) {
+                let next = timeline.firstIndex { $0.createdAt > entry.modified } ?? timeline.endIndex
+                if next < timeline.endIndex, !timeline[next].isUser, timeline[next].artwork == nil, timeline[next].text == entry.artwork.caption {
+                    timeline[next].artwork = entry.artwork
+                } else { timeline.insert(entry.message, at:next) }
+            }
+        }
+        return timeline
     }
     /// Only a persisted archive row looks up a book-wide cover. Two live conversations can share a book.
     func thumbnailURL(for item:ConversationItem) -> URL? {
+        if item.id.hasPrefix("artwork:") { return archiveIndex.byID[String(item.id.dropFirst(8))]?.url }
         if let storyID=item.storyID, item.id == "archive:"+storyID { return archiveIndex.cover(for:storyID) }
+        if item.id != selectedConversationID, conversationCache[item.id] == nil, let record = savedConversations[item.id] {
+            for id in record.artworkIDs.reversed() {
+                if let url = archiveIndex.byID[id]?.url, FileManager.default.fileExists(atPath:url.path) { return url }
+            }
+            if let gallery = record.galleryID { return Scene.all.first { $0.id == gallery }?.url }
+            if record.navigationID.hasPrefix("archive:") { return archiveIndex.legacyPictures(for:String(record.navigationID.dropFirst(8))).last?.url }
+        }
         let history = item.id == selectedConversationID ? messages : conversationCache[item.id]?.messages ?? []
         var gallery: URL?
         for message in history.reversed() where !message.isRetracted {
@@ -261,9 +306,9 @@ import Combine
             if gallery == nil, let id=message.sceneID { gallery=Scene.all.first { $0.id==id }?.url }
         }
         if let gallery { return gallery }
-        guard let opened=conversationRuntimes[item.id]?.openedArchive, opened.storyID==item.storyID else { return nil }
+        guard let opened=conversationRuntimes[item.id]?.openedArchive else { return nil }
         if let url=opened.cover, FileManager.default.fileExists(atPath:url.path) { return url }
-        return archiveIndex.cover(for:opened.storyID,savedBy:opened.openedAt)
+        return archiveIndex.legacyPictures(for:opened.storyID,savedBy:opened.openedAt).last?.url
     }
     /// Big "talk to Lily" entry on a blank conversation (spec 011 UI-007).
     var showsWelcomeTalkButton:Bool { !inCall && !busy && !isConversationStarted }
@@ -291,32 +336,111 @@ import Combine
         return Array(eligible.suffix(12))
     }
     private func rememberSidebarPositions() {
-        let archiveIDs=stories.map{"archive:"+$0.id}
-        var valid=Set(archiveIDs)
-        if isConversationStarted {valid.insert(sidebarNavigationID)}
-        for saved in conversationCache.values where saved.hasStarted {valid.insert(saved.navigationID ?? saved.id)}
+        let rows = unorderedConversations
+        let valid = Set(rows.map(\.navigationID))
         sidebarOrder.removeAll{!valid.contains($0)}
-        for id in archiveIDs where !sidebarOrder.contains(id) {sidebarOrder.append(id)}
+        guard sidebarOrder.count < valid.count else { return }
+        let chronological = rows.sorted {
+            let lhs = savedConversations[$0.id]?.sortDate ?? $0.updatedAt ?? .distantPast
+            let rhs = savedConversations[$1.id]?.sortDate ?? $1.updatedAt ?? .distantPast
+            return lhs == rhs ? $0.navigationID < $1.navigationID : lhs > rhs
+        }
+        if sidebarOrder.isEmpty { sidebarOrder = chronological.map(\.navigationID); return }
+        for (i,row) in chronological.enumerated() where !sidebarOrder.contains(row.navigationID) {
+            let next = chronological.dropFirst(i+1).first { sidebarOrder.contains($0.navigationID) }
+            let position = next.flatMap { sidebarOrder.firstIndex(of:$0.navigationID) } ?? sidebarOrder.endIndex
+            sidebarOrder.insert(row.navigationID, at:position)
+        }
     }
-    var conversations:[ConversationItem] {
+    private var unorderedConversations:[ConversationItem] {
         var items=runtimeConversationIDs.compactMap {id -> ConversationItem? in
             if id == selectedConversationID {return isConversationStarted ? ConversationItem(id:id,title:conversationTitle,storyID:linkedStoryID,rowID:sidebarNavigationID,updatedAt:conversationUpdatedAt,isGenerating:busy,hasError:!error.isEmpty) : nil}
             guard let saved=conversationCache[id],saved.hasStarted else{return nil}
             return ConversationItem(id:id,title:saved.title,storyID:saved.linkedStoryID,rowID:saved.navigationID,updatedAt:saved.updatedAt,isGenerating:saved.busy,hasUnreadReply:saved.hasUnreadReply,hasError:!saved.error.isEmpty)
         }
         if isConversationStarted && !items.contains(where:{$0.id == selectedConversationID}) {items.append(ConversationItem(id:selectedConversationID,title:conversationTitle,storyID:linkedStoryID,rowID:sidebarNavigationID,updatedAt:conversationUpdatedAt,isGenerating:busy,hasError:!error.isEmpty))}
+        let live = Set(items.map(\.id))
+        items += savedConversations.values.filter { !live.contains($0.id) }.map(\.row)
+        let navigationIDs = Set(items.map(\.navigationID))
         var represented=Set(items.compactMap(\.storyID))
         if isConversationStarted {represented.formUnion(associatedStoryIDs)}
         for saved in conversationCache.values where saved.hasStarted {represented.formUnion(saved.associatedStoryIDs)}
-        items += stories.filter{!represented.contains($0.id)}.map{ConversationItem(id:"archive:"+$0.id,title:$0.conversationTitle,storyID:$0.id,updatedAt:$0.conversationUpdatedAt)}
+        var attached = Set(savedConversations.values.flatMap(\.artworkIDs))
+        for record in savedConversations.values { represented.formUnion(record.associatedStoryIDs) }
+        attached.formUnion(messages.compactMap { $0.artwork?.id })
+        for cached in conversationCache.values { attached.formUnion(cached.messages.compactMap { $0.artwork?.id }) }
+        for story in stories where !navigationIDs.contains("archive:" + story.id) {
+            if !represented.contains(story.id) || archiveIndex.legacyPictures(for:story.id).contains(where:{ !attached.contains($0.artwork.id) }) {
+                items.append(ConversationItem(id:"archive:"+story.id,title:story.conversationTitle,storyID:story.id,updatedAt:story.conversationUpdatedAt))
+            }
+        }
+        let books = Set(stories.map(\.id))
+        let owners = Set(items.map(\.id))
+        for entry in archiveIndex.byID.values where !attached.contains(entry.artwork.id) {
+            if let owner = entry.artwork.conversationID {
+                if owners.contains(owner) { continue }
+            } else if books.contains(entry.artwork.storyID) || navigationIDs.contains("archive:" + entry.artwork.storyID) { continue }
+            guard FileManager.default.fileExists(atPath:entry.url.path) else { continue }
+            items.append(ConversationItem(id:"artwork:"+entry.artwork.id, title:entry.artwork.displayTitle, updatedAt:entry.modified))
+        }
+        return items
+    }
+    var conversations:[ConversationItem] {
         let ranks=Dictionary(sidebarOrder.enumerated().map{($0.element,$0.offset)},uniquingKeysWith:min)
-        return items.sorted {
+        return unorderedConversations.sorted {
             let left=ranks[$0.navigationID] ?? Int.max,right=ranks[$1.navigationID] ?? Int.max
             return left == right ? $0.navigationID < $1.navigationID : left < right
         }
     }
     private func currentSnapshot() -> ConversationSnapshot {
         ConversationSnapshot(id:selectedConversationID,title:conversationTitle,messages:messages,draft:draft,entry:entryOrigin,openingConsumed:openingConsumed,story:storySession.current,pictureID:storySession.currentPictureID,linkedStoryID:linkedStoryID,hasStarted:isConversationStarted,navigationID:sidebarNavigationID,associatedStoryIDs:associatedStoryIDs,updatedAt:conversationUpdatedAt,busy:busy,activity:activity,error:error)
+    }
+    private func titleFromInputs(_ userMessages: [ChatMessage]) -> String {
+        let labels = userMessages.compactMap { ConversationLabels.messageTitle(from:$0.text) }
+        return labels.first(where:{ !ConversationLabels.isPlaceholder($0) }) ?? labels.first ?? "新对话"
+    }
+    private func finishInputReview(_ approved: Bool, messageID: UUID, in id: String) {
+        updateConversation(id) { snapshot in
+            guard let index = snapshot.messages.firstIndex(where:{ $0.id == messageID }) else { return }
+            snapshot.messages[index].contextApproved = approved
+            snapshot.messages[index].source = approved ? "cloud" : "safety"
+            if !approved, snapshot.linkedStoryID == nil, snapshot.navigationID?.hasPrefix("artwork:") != true {
+                let inputs = snapshot.messages.filter(\.isUser).compactMap(\.forLocalHistory)
+                snapshot.title = titleFromInputs(inputs)
+            }
+        }
+        saveHistory(in:id)
+    }
+    private func saveHistory(in id: String) {
+        guard conversationRevision == store.revision,
+              let snapshot = id == selectedConversationID ? currentSnapshot() : conversationCache[id],
+              snapshot.hasStarted else { return }
+        do { try persistHistory(snapshot) }
+        catch { updateConversation(id) { $0.error = error.localizedDescription } }
+    }
+    private func persistHistory(_ snapshot: ConversationSnapshot) throws {
+        let id = snapshot.id
+        let timeline = snapshot.messages.compactMap(\.forLocalHistory)
+        let userMessages = timeline.filter(\.isUser)
+        guard !userMessages.isEmpty else {
+            if savedConversations[id] != nil {
+                try store.removeTranscript(id)
+                savedConversations.removeValue(forKey:id)
+            }
+            return
+        }
+        let rowID = snapshot.navigationID ?? id
+        let prior = savedConversations[id]
+        let title = snapshot.linkedStoryID != nil || rowID.hasPrefix("archive:") || rowID.hasPrefix("artwork:") ? snapshot.title : titleFromInputs(userMessages)
+        let archiveDate = rowID.hasPrefix("archive:") ? stories.first { "archive:" + $0.id == rowID }?.conversationUpdatedAt : nil
+        let pictureDate = rowID.hasPrefix("artwork:") ? archiveIndex.byID[String(rowID.dropFirst(8))]?.modified : nil
+        let record = SavedConversation(id:id, navigationID:rowID, title:title, entry:snapshot.entry,
+                                       sortDate:prior?.sortDate ?? archiveDate ?? pictureDate ?? snapshot.updatedAt,
+                                       updatedAt:snapshot.updatedAt, linkedStoryID:snapshot.linkedStoryID,
+                                       associatedStoryIDs:snapshot.associatedStoryIDs, pictureID:snapshot.pictureID,
+                                       artworkIDs:timeline.compactMap { $0.artwork?.id }, galleryID:timeline.compactMap(\.sceneID).last)
+        try store.saveConversation(record, messages:timeline)
+        savedConversations[id] = record
     }
     private func cacheCurrentConversation() {
         guard isConversationStarted else {
@@ -376,11 +500,29 @@ import Combine
         guard !inCall else{return}
         if conversationRevision != store.revision {newConversation(forgettingHistory:true);refresh()}
         guard id != selectedConversationID else{return}
-        if id.hasPrefix("archive:"),let existing=conversations.first(where:{$0.id != id && ($0.storyID == String(id.dropFirst(8)) || $0.navigationID == id)}) {selectConversation(existing.id);return}
+        if id.hasPrefix("archive:") || id.hasPrefix("artwork:") {
+            let rows = conversations
+            if let existing = rows.first(where:{ $0.navigationID == id && $0.id != id }) { selectConversation(existing.id); return }
+            if id.hasPrefix("archive:"), !rows.contains(where:{ $0.id == id }), let owner = rows.first(where:{ $0.storyID == String(id.dropFirst(8)) }) { selectConversation(owner.id); return }
+        }
         let target:ConversationSnapshot
         if let cached=conversationCache[id] {target=cached}
+        else if let record = savedConversations[id] {
+            do {
+                let timeline = try store.messages(in:id)
+                let story = stories.first { $0.id == record.linkedStoryID }
+                target = ConversationSnapshot(id:id, title:record.title, messages:timeline, draft:"", entry:record.entry, openingConsumed:true,
+                                              story:story, pictureID:record.pictureID, linkedStoryID:record.linkedStoryID, hasStarted:true,
+                                              navigationID:record.navigationID, associatedStoryIDs:record.associatedStoryIDs, updatedAt:record.updatedAt)
+            } catch { self.error = error.localizedDescription; return }
+        }
         else if let story=stories.first(where:{"archive:"+$0.id == id}) {
-            target=ConversationSnapshot(id:UUID().uuidString,title:story.conversationTitle,messages:[ChatMessage(isUser:false,text:story.resumeText,source:"archive")],draft:"",entry:.text,openingConsumed:true,story:story,pictureID:nil,linkedStoryID:story.id,hasStarted:true,navigationID:id,associatedStoryIDs:[story.id],updatedAt:story.conversationUpdatedAt)
+            let excerpt = ChatMessage(createdAt:story.conversationUpdatedAt ?? .distantPast,isUser:false,text:story.resumeText,source:"archive")
+            target=ConversationSnapshot(id:UUID().uuidString,title:story.conversationTitle,messages:[excerpt],draft:"",entry:.text,openingConsumed:true,story:story,pictureID:nil,linkedStoryID:story.id,hasStarted:true,navigationID:id,associatedStoryIDs:[story.id],updatedAt:story.conversationUpdatedAt)
+        } else if id.hasPrefix("artwork:"), let entry = archiveIndex.byID[String(id.dropFirst(8))],
+                  conversations.contains(where:{ $0.id == id }) {
+            target = ConversationSnapshot(id:UUID().uuidString, title:entry.artwork.displayTitle, messages:[entry.message], draft:"", entry:.text,
+                                          openingConsumed:true, story:nil, pictureID:nil, linkedStoryID:nil, hasStarted:true, navigationID:id, updatedAt:entry.modified)
         } else {return}
         stopVoiceForNavigation();cacheCurrentConversation()
         selectedConversationID=target.id;conversationTitle=target.title;linkedStoryID=target.linkedStoryID;isConversationStarted=target.hasStarted
@@ -393,8 +535,10 @@ import Combine
         if conversationRuntimes[target.id] == nil {
             let context=runtime(for:target.id)
             context.session.current=target.story;context.session.currentPictureID=target.pictureID
-            if let storyID=target.linkedStoryID, id == "archive:"+storyID {
-                context.openedArchive=(storyID,Date(),archiveIndex.cover(for:storyID))
+            if savedConversations[id] != nil { context.restoredAt = Date() }
+            if sidebarNavigationID.hasPrefix("archive:") {
+                let storyID = String(sidebarNavigationID.dropFirst(8))
+                context.openedArchive=(storyID,Date(),archiveIndex.legacyPictures(for:storyID).last?.url)
             }
         }
         conversationCache[target.id]?.hasUnreadReply=false
@@ -405,12 +549,18 @@ import Combine
         guard let target=conversations.first(where:{$0.id == id || $0.navigationID == id}) else { return }
         let selected=target.id == selectedConversationID
         let cached=conversationCache[target.id]
-        var storyIDs=selected ? associatedStoryIDs : cached?.associatedStoryIDs ?? []
+        var storyIDs=selected ? associatedStoryIDs : cached?.associatedStoryIDs ?? savedConversations[target.id]?.associatedStoryIDs ?? []
         if let storyID=target.storyID {storyIDs.insert(storyID)}
         if let storyID=(selected ? storySession.current : cached?.story)?.id {storyIDs.insert(storyID)}
         if let storyID=conversationRuntimes[target.id]?.session.current?.id {storyIDs.insert(storyID)}
-        let targetMessages=selected ? messages : cached?.messages ?? []
         var otherStoryIDs:Set<String>=[],otherArtworkIDs:Set<String>=[]
+        for record in savedConversations.values where record.id != target.id {
+            otherStoryIDs.formUnion(record.associatedStoryIDs)
+            otherArtworkIDs.formUnion(record.artworkIDs)
+        }
+        for row in conversations where row.id != target.id && row.id.hasPrefix("archive:") {
+            if let storyID = row.storyID { otherStoryIDs.insert(storyID) }
+        }
         for saved in conversationCache.values where saved.id != target.id && saved.id != selectedConversationID {
             otherStoryIDs.formUnion(saved.associatedStoryIDs)
             if let storyID=saved.linkedStoryID {otherStoryIDs.insert(storyID)}
@@ -424,10 +574,16 @@ import Combine
             otherArtworkIDs.formUnion(messages.compactMap{$0.artwork?.id})
         }
         do {
+            let targetMessages = selected ? messages : cached?.messages ?? []
+            var pictureIDs = Set(savedConversations[target.id]?.artworkIDs ?? [])
+            pictureIDs.formUnion(targetMessages.compactMap { $0.artwork?.id })
+            if target.navigationID.hasPrefix("artwork:") { pictureIDs.insert(String(target.navigationID.dropFirst(8))) }
+            let legacyBook = target.navigationID.hasPrefix("archive:") ? String(target.navigationID.dropFirst(8)) : nil
             let removedStoryIDs=storyIDs.subtracting(otherStoryIDs)
-            try store.deleteConversationStories(removedStoryIDs,preservingArtworkIDs:otherArtworkIDs)
+            try store.deleteConversationStories(removedStoryIDs, conversationID:target.id, artworkIDs:pictureIDs,
+                                               legacyBookID:legacyBook, preservingArtworkIDs:otherArtworkIDs)
+            savedConversations.removeValue(forKey:target.id)
             cancelRequest(in:target.id)
-            for art in targetMessages.compactMap(\.artwork) where !otherArtworkIDs.contains(art.id) {ArtworkArchive.remove(art)}
             conversationCache.removeValue(forKey:target.id)
             conversationRuntimes.removeValue(forKey:target.id)
             runtimeConversationIDs.removeAll{$0 == target.id}
@@ -531,15 +687,17 @@ import Combine
         enterTextConversation()
         configureEngine()
         guard cloudAvailable, let engine else { error = "先连接故事伙伴，连接完成后就能直接聊。"; showParent = true; return }
+        let id = selectedConversationID, message = ChatMessage.submittedText(text)
+        recordUserMessageSent(text)
+        choosingStory=false; draft=""; error=""
+        messages.append(message)
+        saveHistory(in:id)
         if inCall, let phone {
-            let id=selectedConversationID
-            choosingStory=false; draft=""; error=""
             Task { [weak self] in
                 do {
                     try await phone.sendText(request,newStory:startingStory) { [weak self] accepted in
                         guard let self, self.selectedConversationID==id, self.phone === phone else {return}
-                        self.recordUserMessageSent(text)
-                        self.messages.append(ChatMessage(isUser:true,text:text,contextApproved:accepted))
+                        self.finishInputReview(accepted, messageID:message.id, in:id)
                     }
                 } catch {
                     guard let self, self.phone === phone, self.selectedConversationID==id, !(error is CancellationError) else { return }
@@ -549,13 +707,10 @@ import Combine
             }
             return
         }
-        recordUserMessageSent(text)
-        voice.stopSpeaking(); error = ""; draft = ""; busy = true; activity = "莉莉在认真听"
-        choosingStory = false
-        let message=ChatMessage(isUser:true,text:text,contextApproved:false),id=selectedConversationID,context=runtime(for:selectedConversationID)
+        voice.stopSpeaking(); busy = true; activity = "莉莉在认真听"
+        let context=runtime(for:selectedConversationID)
         let requestID=UUID(),revision=store.revision
         context.requestID=requestID
-        messages.append(message)
         engine.onActivity = { [weak self,weak context] value in
             guard let self,let context,self.conversationRuntimes[id] === context,context.requestID == requestID,self.store.revision == revision else{return}
             self.updateConversation(id) {$0.activity=value}
@@ -566,14 +721,15 @@ import Combine
         }
         context.work = Task { [weak self,weak context] in
             do {
-                let result = try await engine.turn(request, newStory: startingStory)
+                let result = try await engine.turn(request, newStory: startingStory) { [weak self, weak context] approved in
+                    guard let self, let context, self.conversationRuntimes[id] === context,
+                          context.requestID == requestID, self.store.revision == revision else { return }
+                    self.finishInputReview(approved, messageID:message.id, in:id)
+                }
                 try Task.checkCancellation()
                 guard let self,let context,self.conversationRuntimes[id] === context,context.requestID == requestID else{return}
                 guard self.store.revision == revision else {self.newConversation(forgettingHistory:true);self.refresh();return}
                 self.updateConversation(id) { snapshot in
-                    if let index = snapshot.messages.firstIndex(where:{ $0.id == message.id }) {
-                        snapshot.messages[index].contextApproved = result.source != "safety"
-                    }
                     if let streamingID=context.streamingID,let index=snapshot.messages.firstIndex(where:{$0.id == streamingID}) {
                         snapshot.messages[index].text=result.reply.reply;snapshot.messages[index].activities=result.activities
                         snapshot.messages[index].sceneID=result.sceneID;snapshot.messages[index].word=result.word;snapshot.messages[index].artwork=result.artwork
@@ -586,7 +742,7 @@ import Combine
                     }
                     snapshot.busy=false;snapshot.activity="";snapshot.error="";snapshot.hasUnreadReply=self.selectedConversationID != id
                 }
-                context.streamingID=nil;context.work=nil;self.refresh()
+                context.streamingID=nil;context.work=nil;self.saveHistory(in:id);self.refresh()
                 if self.selectedConversationID == id && !self.inCall && self.settings.speaks {
                     if let speaker=self.replySpeaker { speaker(result.reply.reply) }
                     else if let message=self.messages.last { self.startReading(message.text, target:.message(message.id)) }
@@ -634,12 +790,12 @@ import Combine
         },teacherSpeech:teacherSpeech,intentJudge:intentClient,finalRecognizer:intentClient,safetyJudge:intentClient)
         phone = call
         phoneObserver = call.objectWillChange.sink { [weak self] _ in Task { @MainActor in self?.objectWillChange.send() } }
-        call.onStoryCheckpointAdjusted = { [weak self] in
-            guard let self else { return }
-            self.syncConversationStory(); self.refresh()
+        call.onStoryCheckpointAdjusted = { [weak self, weak call] in
+            guard let self, let call, self.phone === call else { return }
+            self.syncConversationStory(); self.saveHistory(in:self.selectedConversationID); self.refresh()
         }
-        call.onUserText = { [weak self] item, text in
-            guard let self else { return }
+        call.onUserText = { [weak self, weak call] item, text in
+            guard let self, let call, self.phone === call else { return }
             guard !text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
             if !self.messages.contains(where:{$0.externalID==item}) {
                 self.voiceConversationStates[item]=(self.conversationTitle,self.linkedStoryID,self.associatedStoryIDs)
@@ -647,43 +803,49 @@ import Combine
             self.recordUserMessageSent(text,isVoice:true)
             if let index = self.messages.firstIndex(where: { $0.externalID == item }) { self.messages[index].text = text }
             else { self.messages.append(ChatMessage(isUser: true, text: text, externalID: item)) }
+            self.saveHistory(in:self.selectedConversationID)
         }
         call.onAssistantDraft = { [weak self, weak call] item, text in
             guard let self, let call, self.phone === call else { return }
             let index = self.updateCallReply(item, text:text, from:call)
             self.messages[index].isStreaming = true
         }
-        call.onAssistantInterrupted = { [weak self] item in
-            guard let self, let index = self.messages.firstIndex(where: { $0.externalID == item }) else { return }; self.messages[index].isStreaming = false;self.messages[index].isInterrupted=true
+        call.onAssistantInterrupted = { [weak self, weak call] item in
+            guard let self, let call, self.phone === call, let index = self.messages.firstIndex(where: { $0.externalID == item }) else { return }
+            self.messages[index].isStreaming = false;self.messages[index].isInterrupted=true
+            self.saveHistory(in:self.selectedConversationID)
         }
-        call.onAssistantHeard = { [weak self] item,text in
-            guard let self, let index = self.messages.firstIndex(where:{ $0.externalID == item }) else { return }
+        call.onAssistantHeard = { [weak self, weak call] item,text in
+            guard let self, let call, self.phone === call, let index = self.messages.firstIndex(where:{ $0.externalID == item }) else { return }
             self.messages[index].heardText = text
+            self.saveHistory(in:self.selectedConversationID)
         }
-        call.onVoiceInputRetracted = { [weak self] input,related in
-            guard let self else{return}
+        call.onVoiceInputRetracted = { [weak self, weak call] input,related in
+            guard let self, let call, self.phone === call else{return}
             for index in self.messages.indices where self.messages[index].externalID==input || self.messages[index].externalID.map({related.contains($0)}) == true {
                 self.messages[index].isRetracted=true;self.messages[index].isStreaming=false
+                if let art = self.messages[index].artwork, art.conversationID == self.selectedConversationID { ArtworkArchive.remove(art) }
             }
             if let prior=self.voiceConversationStates.removeValue(forKey:input) {
                 self.conversationTitle=prior.title=="莉莉" ? "语音对话" : prior.title
                 self.linkedStoryID=prior.linkedStoryID;self.associatedStoryIDs=prior.associatedStoryIDs
             }
-            self.syncConversationStory();self.refresh()
+            self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
         }
         call.onAssistantText = { [weak self, weak call] item, text, scene, word, actions in
             guard let self, let call, self.phone === call else { return }
             let index = self.updateCallReply(item, text:text, from:call)
             self.messages[index].activities = actions
             self.messages[index].sceneID = scene; self.messages[index].word = word; self.messages[index].isStreaming = false
-            self.syncConversationStory();self.refresh()
+            self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
         }
-        call.onArtwork = { [weak self] item, artwork in
-            guard let self, let index = self.messages.firstIndex(where: { $0.externalID == item }) else { return }
+        call.onArtwork = { [weak self, weak call] item, artwork in
+            guard let self, let call, self.phone === call, let index = self.messages.firstIndex(where: { $0.externalID == item }) else { return }
             self.messages[index].artwork = artwork
+            self.saveHistory(in:self.selectedConversationID);self.refreshArchivedThumbnails()
         }
         call.onEnd = { [weak self, weak call] in
-            guard let self else { return }
+            guard let self, let call, self.phone === call else { return }
             for index in self.messages.indices {
                 if self.messages[index].isStreaming {self.messages[index].isInterrupted=true}
                 self.messages[index].isStreaming = false
@@ -692,8 +854,8 @@ import Combine
                 if self.draft.isEmpty {self.draft=self.voiceCorrectionText}
                 self.isCorrectingVoice=false;self.voiceCorrectionText=""
             }
-            self.engine?.seedHistory(self.history);self.syncConversationStory();self.refresh()
-            if let notice = call?.notice, !notice.isEmpty { self.error = notice }
+            self.engine?.seedHistory(self.history);self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
+            if !call.notice.isEmpty { self.error = call.notice }
         }
         let prior = history
         startingCall = true

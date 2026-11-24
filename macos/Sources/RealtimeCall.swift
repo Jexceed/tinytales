@@ -893,13 +893,20 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
         let protected=Safety.shouldProtectUserInput(text), risk=Safety.isRisk(text)
         let replaceAudio=finalRecognizer != nil || protected || risk
         let rawIDs=segments.map(\.id)
-        if replaceAudio {
+        if protected || risk {
             try await removeServerItems(rawIDs, connection:connection)
         }
         guard active,!muted,!windingDown,generation==connection,turnID==turn,inputSubmissionID==turn else{return}
         guard try await approveInput(text, turn:turn, spoken:true) else {return}
         let inputID=replaceAudio ? RealtimeItemID.make("voice") : segments.first!.id
         let correction=VoiceInputCorrection(messageID:inputID,text:text,serverItemIDs:replaceAudio ? [inputID] : rawIDs,historyBefore:history,storyBefore:storySession.current,pictureBefore:storySession.currentPictureID)
+        // The confirmed local transcript survives a disconnect while replacing the audio item.
+        lastVoiceInput=nil; latestVoiceInputID=nil
+        onUserText?(inputID,text)
+        if replaceAudio && !protected && !risk {
+            try await removeServerItems(rawIDs, connection:connection)
+            guard active,!muted,!windingDown,generation==connection,turnID==turn,inputSubmissionID==turn else{return}
+        }
         if !stop,StoryIntent.startsNewStory(text) {storySession.reset();activeStory=nil}
         try startTurn(text:text,inputID:activeInputID)
         if replaceAudio {
@@ -908,7 +915,6 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
             onProtocolEvent?("verified_text_committed")
         }
         lastVoiceInput=correction;latestVoiceInputID=inputID
-        onUserText?(inputID,text)
         inputTranscript="";listeningHint=""
         if stop {state = .listening;listeningHint="已经停下了";onProtocolEvent?("voice_stop");return}
         state = .thinking;try await createResponse()
@@ -1021,7 +1027,8 @@ enum PhoneState: String { case ended, connecting, listening, thinking, speaking 
             await discardInput(item);guard generation==connection,active else{return}
             onProtocolEvent?("backchannel_ignored");resumeAfterFalseInterruption()
         }
-        try? await respondToReadyInput()
+        do { try await respondToReadyInput() }
+        catch { if active, generation == connection, !(error is CancellationError) { fail(error.localizedDescription) } }
     }
     func sendSyntheticAudio(_ data: Data) async throws {
         guard active, state != .connecting, !windingDown else { throw PartnerError.message("这通电话暂时不能接收音频。") }

@@ -10,12 +10,14 @@ import AppKit
     var connections = 0
     var delayToolOutput = false
     var delayedTypes=Set<String>()
+    var failingType: String?
     var audioSends=0,maxAudioSends=0
     var deliveredAudio:[Data]=[]
     func connect() { closed = false; connections += 1 }
     func send(_ event: [String: Any]) async throws {
         sent.append(event)
         let type=event["type"] as? String ?? ""
+        if type == failingType { throw URLError(.networkConnectionLost) }
         if type == "input_audio_buffer.append" {audioSends+=1;maxAudioSends=max(maxAudioSends,audioSends)}
         defer{if type == "input_audio_buffer.append" {audioSends-=1}}
         if delayedTypes.contains(type) {try await Task.sleep(nanoseconds:70_000_000)}
@@ -498,7 +500,7 @@ func wav(_ pcm: Data) -> Data {
                 try await Task.sleep(nanoseconds:100_000_000)
                 try require(wire.sent.filter{$0["type"] as? String == "response.create"}.count == before,"old tool resumed in the new turn")
             })
-        ] + voiceTurnTestCases() + teacherSpeechTestCases() + naturalTurnTestCases() + classicalKnowledgePhoneTestCases() + voiceReliabilityTestCases() + conversationLabelsPhoneTestCases() + backgroundConversationPhoneTestCases() + conversationToolPhoneTestCases() + callBoundaryTests()
+        ] + voiceTurnTestCases() + teacherSpeechTestCases() + naturalTurnTestCases() + classicalKnowledgePhoneTestCases() + voiceReliabilityTestCases() + conversationLabelsPhoneTestCases() + backgroundConversationPhoneTestCases() + conversationToolPhoneTestCases() + conversationHistoryPhoneTestCases() + callBoundaryTests()
         for (name,test) in cases { do {try await test();passed += 1;print("PASS phone \(name)")}catch{print("FAIL phone \(name): \(error.localizedDescription)")} }
         print("Phone tests: \(passed)/\(cases.count) passed");if passed != cases.count {exit(1)}
     }

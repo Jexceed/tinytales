@@ -21,6 +21,7 @@ for path in files:
 
 mapped = 0
 for feature, prefix, suites in [
+    ("012-conversation-history", "CH", [("ConversationHistoryTests.swift", "NativeTests.swift", "conversationHistoryTestCases()"), ("ConversationHistoryPhoneTests.swift", "PhoneTests.swift", "conversationHistoryPhoneTestCases()")]),
     ("001-natural-voice-turns", "VT", [("NaturalTurnTests.swift", "PhoneTests.swift", "naturalTurnTestCases()"), ("CallBoundaryTests.swift", "PhoneTests.swift", "callBoundaryTests()")]),
     ("007-voice-reliability", "VR", [("VoiceReliabilityTests.swift", "PhoneTests.swift", "voiceReliabilityTestCases()"), ("CallBoundaryTests.swift", "PhoneTests.swift", "callBoundaryTests()")]),
     ("005-conversation-deletion", "CD", [("ConversationDeletionTests.swift", "NativeTests.swift", "conversationDeletionTestCases()")]),

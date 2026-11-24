@@ -56,7 +56,7 @@ enum LilyPersona {
         note("\(scope.rawValue)_context_\(result.decision.rawValue)")
         return result.decision
     }
-    func turn(_ text: String, newStory: Bool = false) async throws -> PartnerResult {
+    func turn(_ text: String, newStory: Bool = false, onInputReviewed: ((Bool) -> Void)? = nil) async throws -> PartnerResult {
         guard activeTurn == nil else { throw PartnerError.message("我还在想上一句话，等我一下。") }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.count <= 600, turnCount < 20, expires.map({ now() < $0 }) ?? true else { throw PartnerError.message("让想象休息一会儿，再开启新的对话吧。") }
         let turnID=UUID();activeTurn=turnID
@@ -65,7 +65,7 @@ enum LilyPersona {
         // A cancelled request may unwind after the next one starts. Keep its
         // callbacks and busy-state cleanup bound to that request.
         let onActivity=self.onActivity,onDraft=self.onDraft
-        if Safety.shouldProtectUserInput(text) { note("input_privacy"); return safe(Safety.privateReply) }
+        if Safety.shouldProtectUserInput(text) { onInputReviewed?(false); note("input_privacy"); return safe(Safety.privateReply) }
         if expires == nil { expires = now().addingTimeInterval(Double((try? store.settings().sessionMinutes) ?? 10) * 60) }
         onActivity?("莉莉在认真听")
         let inputAllowed = try await model.moderate(text)
@@ -75,10 +75,11 @@ enum LilyPersona {
             let context = try jsonString(["currentUserMessage": text, "recentDialogue": Array(history.suffix(4))])
             switch try await assess(context, scope: .userInput, captured: captured, revision: revision) {
             case .allow: break
-            case .redirect: return safe(Safety.redirectReply)
-            case .trustedAdult: return safe(Safety.riskReply)
+            case .redirect: onInputReviewed?(false); return safe(Safety.redirectReply)
+            case .trustedAdult: onInputReviewed?(false); return safe(Safety.riskReply)
             }
         }
+        onInputReviewed?(true)
         if !newStory,let question=ClassicalKnowledge.shortQuoteConfirmation(for:text,history:history) {
             history += [["role":"user","content":text],["role":"assistant","content":question]]
             turnCount += 1

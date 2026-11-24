@@ -160,4 +160,4 @@ enum OpeningPrompt:String,CaseIterable,Identifiable {
         }
     }
 }
-enum ConversationEntry {case text,voice}
+enum ConversationEntry: String, Codable {case text,voice}
