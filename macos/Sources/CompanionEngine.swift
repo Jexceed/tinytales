@@ -99,6 +99,14 @@ enum LilyPersona {
             var input = Array(history.suffix(12)) + [["role": "user", "content": text]]
             let toolkit = try PartnerTools(store: store, text: text, activeStory: activeStory, session: session, history: history, illustrator: (model as? StoryIllustratingModel).map { client in { request in try await client.illustrate(request) } }, image: image)
             toolkit.onActivity = onActivity
+            if (toolkit.pictureRequest == .unspecified || toolkit.pictureRequest == .discussion),
+               let observation = ArtworkArchive.observation(for:text, artwork:session.restoredArtwork) {
+                var content = [["type":"input_text", "text":observation.context]]
+                if let url = observation.dataURL {
+                    content.append(["type":"input_image","image_url":url,"detail":"high"])
+                }
+                input.append(["role":"user","content":content])
+            }
             if case .gallery(let scene?) = toolkit.pictureRequest {
                 let shown=try toolkit.execute(name:"show_picture",args:["id":scene.id])
                 if let bytes=shown.image {
@@ -109,7 +117,7 @@ enum LilyPersona {
                 _ = try await toolkit.perform(name:"illustrate_story",args:[:])
                 return try publishArtwork(toolkit, text:text, captured:captured, revision:revision)
             }
-            let instructions = prompt + repairNote + (attempt == 0 ? "" : "\n本轮上一份草稿未适合发布，且其中的工具写入均未保存。请根据原始请求重新生成简短、温暖的内容，必要时重新调用工具。不要引用旧草稿，不要把草稿的问题归到用户身上，也不要无理由要求找大人。")
+            var instructions = prompt + repairNote + (attempt == 0 ? "" : "\n本轮上一份草稿未适合发布，且其中的工具写入均未保存。请根据原始请求重新生成简短、温暖的内容，必要时重新调用工具。不要引用旧草稿，不要把草稿的问题归到用户身上，也不要无理由要求找大人。")
             for _ in 0...PartnerTools.maximumRounds {
                 try valid(captured, revision); try store.recordCloudOperation()
                 let allowTools = toolRounds < PartnerTools.maximumRounds && totalTools < PartnerTools.maximumCalls
@@ -123,7 +131,8 @@ enum LilyPersona {
                     output = try await streaming.respondStreaming(input: input, instructions: instructions, tools: offeredTools, allowTools: allowTools) { [self] partial in
                         guard toolkit.selectedArtwork == nil, toolkit.selectedScene == nil, !Safety.matches(text,"英语|英文|发音|拼音|怎么读|怎么拼|现实|真的原因|为什么|换气|剩几|科学") else { return }
                         let prefix = PartialReply.completeSentences(in: partial.replacingOccurrences(of:"\\n",with:"\n"))
-                        guard prefix.count > published.count, prefix.count <= 1000, !prefix.isEmpty else { return }
+                        guard prefix.count > published.count, prefix.count <= 1000, !prefix.isEmpty,
+                              !Safety.hasPhotoUploadHallucination(user:text,reply:prefix,hasScene:false) else { return }
                         try valid(captured, revision)
                         var allowed = !Safety.containsContactDetails(prefix)
                         if allowed {
@@ -196,7 +205,13 @@ enum LilyPersona {
                     turnCount += 1
                     return PartnerResult(reply: reply, activities: toolkit.activities, sceneID: toolkit.selectedScene, word: toolkit.selectedWord, source: "cloud", artwork: toolkit.selectedArtwork)
                 }
-                guard allowTools, totalTools + calls.count <= PartnerTools.maximumCalls else { throw PartnerError.message("这个想法需要再慢慢理一理，我们先说一个小小的部分吧。") }
+                guard allowTools else { throw PartnerError.message("这个想法需要再慢慢理一理，我们先说一个小小的部分吧。") }
+                if totalTools + calls.count > PartnerTools.maximumCalls {
+                    totalTools = PartnerTools.maximumCalls
+                    instructions += "\n刚才这一批工具请求超出本轮额度，整批都没有执行。请不用工具完成回答，不能声称完成了该批操作。"
+                    onDraft?("")
+                    continue
+                }
                 toolRounds += 1
                 input += output.items
                 for call in calls {

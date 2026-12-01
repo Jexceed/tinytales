@@ -2,6 +2,20 @@ import Foundation
 
 @MainActor func classicalKnowledgeTestCases()->[(String,@MainActor () async throws -> Void)] {
     [
+        ("CK-010 both Min Nong poems can be requested together without confusing original titles", {
+            let expected = ["poem-min-nong-1", "poem-min-nong-2"]
+            for query in ["背一下悯农其一和悯农其二","背一下悯农其一和其二","背《悯农其一》和《悯农其二》"] {
+                try expect(ClassicalKnowledge.exactMatches(query).map(\.id) == expected,"joint request lost a poem")
+            }
+            try expect(ClassicalKnowledge.exactMatches("背一下悯农其一").map(\.id) == [expected[0]],"one title expanded to both poems")
+            let fiction = "我们给自己编一个叫《风》的故事吧"
+            try expect(try ClassicalKnowledge.reference(for:fiction).isEmpty,"fictional title injected a poem")
+            try expect(try ClassicalKnowledge.reference(for:"把李峤的古诗《风》改编成故事").contains("poem-feng"),"explicit adaptation lost its source")
+            let store = try fixture(); defer { remove(store) }
+            let toolkit = try PartnerTools(store:store,text:fiction)
+            let lookup = try toolkit.execute(name:"lookup_classics",args:["query":"风","kind":"poem"])
+            try expect((lookup.output as? [String:String])?["status"] == "no_classic_requested","a model tool misread the fictional title")
+        }),
         ("CK-005 a short unique near verse is confirmed verbatim while a named character stays in the story", {
             let store=try fixture();defer{remove(store)}
             let model=FakeModel([]), result=try await CompanionEngine(store:store,model:model).turn("我说的是许头望明月。")

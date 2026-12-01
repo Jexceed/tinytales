@@ -54,7 +54,7 @@ struct SpeechRecognitionContext {
     }
 }
 
-/// The same PCM frames actually sent to Realtime, indexed by the session audio
+/// The PCM frames dispatched to Realtime, indexed by the session audio
 /// clock. Buffer clears do not rewind that clock. Nothing here writes audio.
 struct SpeechAudioTimeline {
     static let bytesPerMillisecond=48
@@ -73,10 +73,13 @@ struct SpeechAudioTimeline {
             storage=Data(storage.suffix(capacity));firstByte=writtenBytes-Int64(storage.count)
         }
     }
-    func audio(startMS:Int,endMS:Int)->Data? {
-        guard startMS>=0,endMS>startMS else{return nil}
-        let start=Int64(startMS)*48,end=Int64(endMS)*48
-        guard start>=firstByte,end<=writtenBytes else{return nil}
+    func audio(startMS:Int,endMS:Int,allowEndRounding:Bool=false)->Data? {
+        let bytesPerMS=Int64(Self.bytesPerMillisecond)
+        let roundingBytes=allowEndRounding ? bytesPerMS : 0
+        let latestEnd=(writtenBytes+roundingBytes)/bytesPerMS
+        guard startMS>=0,endMS>startMS,Int64(endMS)<=latestEnd else{return nil}
+        let start=Int64(startMS)*bytesPerMS,end=min(Int64(endMS)*bytesPerMS,writtenBytes)
+        guard start>=firstByte,start<end else{return nil}
         let a=storage.startIndex+Int(start-firstByte),b=storage.startIndex+Int(end-firstByte)
         return storage.subdata(in:a..<b)
     }
@@ -90,6 +93,7 @@ struct VoiceInputCorrection {
     var historyBefore:[[String:Any]]
     var storyBefore:Story?
     var pictureBefore:String?
+    var restoredArtworkBefore:StoryArtwork? = nil
     var assistantItemIDs=Set<String>()
     var storyWrites: [String:StoryWrite] = [:]
     mutating func record(_ write: StoryWrite) {

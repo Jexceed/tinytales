@@ -32,10 +32,11 @@ struct DuplexLevels:View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private func bars(_ level:Double,_ color:Color)->some View {
         TimelineView(.animation(minimumInterval:1/24,paused:reduceMotion)) { time in
+            let amplitude = PlayfulMotion.liveWaveLevel(level, reduceMotion: reduceMotion).squareRoot()
             HStack(spacing:2) {
                 ForEach(0..<5) { index in
                     let phase=reduceMotion ? 0.5 : (sin(time.date.timeIntervalSinceReferenceDate*7+Double(index))+1)/2
-                    Capsule().fill(color).frame(width:3,height:2+sqrt(max(0,min(1,level)))*14*(0.4+phase*0.6))
+                    Capsule().fill(color).frame(width:3,height:2+amplitude*14*(0.4+phase*0.6))
                 }
             }.frame(width:26,height:18)
         }
@@ -71,7 +72,8 @@ struct CallActivityOrb: View {
                     HStack(spacing:2) {
                         ForEach(0..<5) { index in
                             let movement = reduceMotion ? 0.4 : (sin(time * 9 + Double(index) * 1.1)+1)/2
-                            Capsule().fill(.white.opacity(0.9)).frame(width:2,height:3 + CGFloat(max(0.08,level)) * 9 * CGFloat(movement) + (mode == .speaking ? CGFloat(movement)*3 : 0))
+                            let amplitude = max(0.08, PlayfulMotion.liveWaveLevel(level, reduceMotion: reduceMotion))
+                            Capsule().fill(.white.opacity(0.9)).frame(width:2,height:3 + CGFloat(amplitude) * 9 * CGFloat(movement) + (mode == .speaking ? CGFloat(movement)*3 : 0))
                         }
                     }.offset(y:size * 0.25)
                 }
@@ -107,7 +109,7 @@ struct CallActivityPanel: View {
             }
             Spacer()
             if model.callVisualMode == .speaking {DuplexLevels(input:model.isCallListeningActive ? (model.phone?.inputLevel ?? 0) : 0,output:model.phone?.outputLevel ?? 0,muted:!model.isCallListeningActive)}
-            Button { model.phone?.toggleMute() } label: { Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash.fill" : "mic.fill").font(.system(size:17,weight:.medium)).padding(11).background(.white.opacity(0.8),in:Capsule()) }.buttonStyle(.plain).disabled(model.isCorrectingVoice || model.phone?.windingDown == true)
+            Button { model.phone?.toggleMute() } label: { Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash.fill" : "mic.fill").font(.system(size:17,weight:.medium)).padding(11).background(.white.opacity(0.8),in:Capsule()) }.buttonStyle(.plain).disabled(model.voiceCorrectionActive || model.phone?.windingDown == true)
           }
           VoiceCallControls(model:model)
         }.padding(17).foregroundStyle(Color.ink).toyCard(model.callVisualMode.color.opacity(0.12),model.callVisualMode.color.opacity(0.5),radius:22)
@@ -115,6 +117,7 @@ struct CallActivityPanel: View {
 }
 struct VoiceCallControls:View {
     @ObservedObject var model:AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var compact=false
     var body:some View {
         VStack(alignment:.leading,spacing:10) {
@@ -123,13 +126,20 @@ struct VoiceCallControls:View {
                     .buttonStyle(.borderedProminent).tint(Color(red:0.80,green:0.24,blue:0.32)).disabled(model.phone?.canStopCurrentTurn != true).help("停止本轮，保持电话接通")
                 if model.phone?.hasPendingVoiceInput == true,!model.isCorrectingVoice {
                     Button("取消这句") {model.cancelVoiceInput()}
-                    if model.phone?.inputTranscript.isEmpty == false {Button(VoiceFixLabels.edit) {model.editVoiceInput()}}
+                    if !model.voiceCorrectionActive, model.phone?.inputTranscript.isEmpty == false {
+                        Button(VoiceFixLabels.edit) {model.editVoiceInput()}
+                    }
                 }
-                if model.phone?.verifyingInput == true {ProgressView().controlSize(.small).accessibilityLabel("正在听清这句话")}
+                if model.phone?.verifyingInput == true {
+                    Group {
+                        if reduceMotion { Image(systemName: "ellipsis") }
+                        else { ProgressView().controlSize(.small) }
+                    }.accessibilityLabel("正在听清这句话")
+                }
                 Spacer(minLength:0)
             }.font(.system(size:compact ? 14 : 16,weight:.medium))
             if model.isCorrectingVoice {VoiceCorrectionEditor(model:model)}
-            else if compact,let phone=model.phone,!phone.windingDown,let id=phone.latestVoiceInputID,let text=phone.latestVoiceInputText {
+            else if compact,!model.voiceCorrectionActive,let phone=model.phone,!phone.windingDown,let id=phone.latestVoiceInputID,let text=phone.latestVoiceInputText {
                 VStack(alignment:.leading,spacing:7) {
                     Text("刚才："+text).font(.system(size:14)).lineLimit(2)
                     HStack(spacing:16) {Button(VoiceFixLabels.retry) {model.retryVoiceInput(id)};Button(VoiceFixLabels.edit) {model.editVoiceInput(id)}}.font(.system(size:14,weight:.medium))
@@ -152,10 +162,14 @@ struct VoiceCorrectionEditor:View {
                 .focused($focused)
                 .onSubmit { model.sendVoiceCorrection() }
             HStack {
-                Text(tooLong ? "已超过 600 字，请精简后再发送" : "修改时暂停收音").font(.system(size:12)).foregroundStyle(tooLong ? Color(red:0.76,green:0.33,blue:0.12) : Color.quiet)
+                if tooLong || model.inCall {
+                    Text(tooLong ? "已超过 600 字，请精简后再发送" : model.holdingCallDraft ? "道别结束后就能发送这段话" : "修改时暂停收音")
+                        .font(.system(size:12)).foregroundStyle(tooLong ? Color(red:0.76,green:0.33,blue:0.12) : Color.quiet)
+                }
                 Spacer()
                 Button("取消") {model.cancelVoiceCorrection()}.keyboardShortcut(.cancelAction)
-                Button("发送修改") {model.sendVoiceCorrection()}.buttonStyle(.borderedProminent).disabled(model.correctionLength == 0 || tooLong)
+                Button("发送修改") {model.sendVoiceCorrection()}.buttonStyle(.borderedProminent)
+                    .disabled(model.correctionLength == 0 || tooLong || model.holdingCallDraft || (!model.inCall && model.busy))
             }
         }.onAppear{focused=true}
     }
@@ -166,9 +180,10 @@ struct ActivityWave: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     var body: some View {
         TimelineView(.animation(minimumInterval:1/24,paused:reduced || mode == .muted || mode == .idle)) { time in
+            let amplitude = max(0.08, PlayfulMotion.liveWaveLevel(level, reduceMotion: reduced))
             HStack(spacing:4) { ForEach(0..<17) { index in
                 let phase = (mode == .muted || mode == .idle) ? 0 : reduced ? 0.4 : (sin(time.date.timeIntervalSinceReferenceDate*8 + Double(index)*0.7)+1)/2
-                Capsule().fill(mode.color.opacity(0.75)).frame(width:4,height:3 + CGFloat(phase)*(4 + CGFloat(max(level,0.08))*13))
+                Capsule().fill(mode.color.opacity(0.75)).frame(width:4,height:3 + CGFloat(phase)*(4 + CGFloat(amplitude)*13))
             }}.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
         }.accessibilityHidden(true)
     }

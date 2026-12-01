@@ -1,6 +1,6 @@
 import AppKit
 
-@MainActor private final class PetTestWire: RealtimeWire {
+@MainActor final class PetTestWire: RealtimeWire {
     var onEvent: (([String: Any]) -> Void)?
     var onError: ((String) -> Void)?
     func connect() {}
@@ -8,7 +8,7 @@ import AppKit
     func close() {}
     func emit(_ event: [String: Any]) { onEvent?(event) }
 }
-@MainActor private final class PetTestAudio: CallAudio {
+@MainActor final class PetTestAudio: CallAudio {
     var onMicrophone: ((Data) -> Void)?
     var onDrained: ((String) -> Void)?
     var onInputLevel: ((Double) -> Void)?
@@ -16,14 +16,15 @@ import AppKit
     var muted = false
     var playedMilliseconds: Int { 0 }
     var outputStops = 0
-    func start() throws {}
+    var capturing = false
+    func start() throws { capturing = true }
     func beginOutput(itemID: String) {}
     func enqueue(_ pcm: Data) {}
     func outputEnded() {}
     func pauseOutput() {}
     func resumeOutput() {}
     func stopOutput() { outputStops += 1 }
-    func stop() {}
+    func stop() { capturing = false }
 }
 @MainActor private final class PetTestSpeech: TeacherSpeech {
     var chunks: [@MainActor (Data) -> Void] = []
@@ -286,6 +287,55 @@ import AppKit
             try expect(app.quickChatDisplayText == "莉莉在画画…" && !app.canReadWord(in: msg), "quick chat hid live drawing activity or kept word card active during generation")
             app.cancel()
             try expect(!app.busy && app.quickChatDisplayText == msg.text, "quick chat stop did not restore the previous reply")
+        }),
+        ("PB-011 hiding the only control surface stops an established or connecting microphone", {
+            let store = try fixture(); defer { remove(store) }
+            var settings = try store.settings()
+            settings.voiceStyle = "shimmer"
+            try store.setSettings(settings)
+            let wire = PetTestWire(), audio = PetTestAudio()
+            var approval: CheckedContinuation<Bool, Never>?
+            let app = AppModel(store: store, keyProvider: { "fixture" }, callFactory: { store, _, voice, session in
+                RealtimeCall(store: store, wire: wire, audio: audio, permission: {
+                    await withCheckedContinuation { approval = $0 }
+                }, voice: voice, session: session)
+            })
+            defer { app.cancel(); approval?.resume(returning: false) }
+
+            app.toggleCall()
+            try await backgroundWait { approval != nil }
+            app.endCallWhenHidingPet(mainWindowVisible: false)
+            approval?.resume(returning: true)
+            approval = nil
+            for _ in 0..<15 { await Task.yield() }
+            try expect(!app.inCall && !audio.capturing, "late permission opened the microphone after the pet was hidden")
+
+            app.toggleCall()
+            try await backgroundWait { approval != nil }
+            approval?.resume(returning: true)
+            approval = nil
+            try await backgroundWait { audio.capturing && wire.onEvent != nil }
+            wire.emit(["type": "session.created"])
+            for _ in 0..<15 { await Task.yield() }
+            wire.emit(["type": "session.updated"])
+            try await backgroundWait { app.phone?.state == .listening }
+            let activePhone = app.phone
+            app.endCallWhenHidingPet(mainWindowVisible: true)
+            try expect(app.inCall && audio.capturing && app.phone === activePhone, "hiding the pet dropped the call in a visible main window")
+            app.endCallWhenHidingPet(mainWindowVisible: false)
+            try expect(!app.inCall && !audio.capturing, "hiding the last call control left the microphone open")
+        }),
+        ("PB-012 placement restores a connected secondary display and falls back after removal", {
+            let main = CGRect(x: 0, y: 32, width: 1440, height: 844)
+            let secondary = CGRect(x: -1280, y: -120, width: 1280, height: 780)
+            let size = CGSize(width: 210, height: 284)
+            let saved = CGPoint(x: -700, y: -44)
+            func place(_ point: CGPoint, on screens: [CGRect]) -> CGPoint {
+                PetWindowPlacement.origin(for: point, size: size, screens: screens, fallback: main)
+            }
+            try expect(place(saved, on: [main, secondary]) == saved, "restoring moved a visible secondary display position to the main display")
+            try expect(place(CGPoint(x: -1320, y: -140), on: [main, secondary]) == secondary.origin, "clamping a partly visible pet changed displays")
+            try expect(place(saved, on: [main]) == main.origin, "a removed display left the pet off-screen")
         })
     ]
 }

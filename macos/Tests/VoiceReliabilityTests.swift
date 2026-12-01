@@ -148,6 +148,28 @@ import AppKit
             try require(f.recognizer.requests.count==1 && f.recognizer.requests[0].count==48_044,"muted or repeated frames entered the audio slice")
             try require(Data(f.recognizer.requests[0].dropFirst(44))==Data(repeating:3,count:48_000),"captured PCM did not match uploaded audio")
         }),
+        ("VR-019 server timestamps can precede transport completion and round one millisecond past the available audio",{
+            for missing in [1,2] {
+                let f=try await ready();defer{f.close()}
+                let id="rounded",pcm=Data(repeating:3,count:960)
+                f.wire.emit(["type":"input_audio_buffer.speech_started","item_id":id,"audio_start_ms":0]);await settle()
+                f.wire.holdNext.insert("input_audio_buffer.append")
+                f.audio.onMicrophone?(pcm)
+                try await waitFor({f.wire.heldSends["input_audio_buffer.append"] != nil},seconds:1)
+                f.wire.emit(["type":"input_audio_buffer.speech_stopped","item_id":id,"audio_end_ms":20+missing]);await settle()
+                f.wire.emit(["type":"input_audio_buffer.committed","item_id":id]);await settle()
+                f.wire.emit(["type":"conversation.item.input_audio_transcription.completed","item_id":id,"transcript":"猫咪过桥了。"]);await settle()
+                if missing==1 {
+                    try await waitFor({f.recognizer.requests.count==1},seconds:1)
+                    try require(Data(f.recognizer.requests[0].dropFirst(44))==pcm && !f.call.inputNeedsCorrection,"rounding fabricated PCM or refused an already dispatched packet")
+                    f.recognizer.finish(0,"猫咪过桥了。")
+                    try await waitFor({f.responseCount==1},seconds:1)
+                } else {
+                    try require(f.call.inputNeedsCorrection && f.recognizer.requests.isEmpty,"recognition accepted a truly missing tail")
+                }
+                f.wire.releaseSend("input_audio_buffer.append")
+            }
+        }),
         ("VR-002 verified drawing request replaces wrong live text and native audio before the response",{
             let f=try await ready();defer{f.close()}
             try await f.input("raw-picture","今天画上的故事")
@@ -257,6 +279,44 @@ import AppKit
             f.recognizer.finish(0,"讲个故事");await settle()
             try require(f.users.isEmpty && f.wire.sent.filter{$0["type"] as? String=="conversation.item.delete" && $0["item_id"] as? String=="cancelled"}.count==1,"uncommitted cancellation left an audio item or duplicated deletion")
         }),
+        ("VR-017 a late commit after quick mute and unmute deletes the abandoned audio exactly once",{
+            let f=try await ready();defer{f.close()}
+            try await f.input("abandoned","今天说的话。",commit:false)
+            f.call.toggleMute();f.call.toggleMute()
+            for _ in 0..<2 {f.wire.emit(["type":"input_audio_buffer.committed","item_id":"abandoned"]);await settle()}
+            f.recognizer.finish(0,"今天说的话。")
+            try await f.input("next","下一句说月亮吧。")
+            f.recognizer.finish(1,"下一句说月亮吧。")
+            try await waitFor({f.responseCount==1},seconds:1)
+            let deleted=f.wire.sent.filter{$0["type"] as? String=="conversation.item.delete" && $0["item_id"] as? String=="abandoned"}
+            try require(deleted.count==1 && f.userTexts==["下一句说月亮吧。"],"quick mute left the discarded audio or disrupted the next turn")
+        }),
+        ("VR-018 delayed cleanup from failure, stop or retraction preserves newer speech and its prompt",{
+            for action in ["recognition", "stop", "retract"] {
+                let f=try await ready();defer{f.close()}
+                try await f.input("old","这是上一句。")
+                if action != "recognition" {
+                    f.recognizer.finish(0,"这是上一句。")
+                    try await waitFor({f.call.latestVoiceInputID != nil},seconds:1)
+                    if action=="stop" {try await f.reply("这是上一句的回复。")}
+                }
+                let sendType="conversation.item.delete"
+                f.wire.holdNext.insert(sendType)
+                let previous=Task {
+                    switch action {
+                    case "recognition": f.recognizer.fail(0)
+                    case "stop": await f.call.stopCurrentTurn()
+                    default: await f.call.retractLatestVoiceInput()
+                    }
+                }
+                try await waitFor({f.wire.heldSends[sendType] != nil},seconds:1)
+                let speechCount=f.speech.requests.count
+                f.wire.emit(["type":"input_audio_buffer.speech_started","item_id":"fresh","audio_start_ms":1000]);await settle()
+                f.wire.emit(["type":"conversation.item.input_audio_transcription.delta","item_id":"fresh","delta":"我正在说新的一句"]);await settle()
+                f.wire.releaseSend(sendType);await previous.value;await settle()
+                try require(f.call.listeningHint.isEmpty && f.call.inputTranscript=="我正在说新的一句" && f.call.hasPendingVoiceInput && f.speech.requests.count==speechCount,"delayed \(action) cleanup replaced the new turn's state or spoke over it")
+            }
+        }),
         ("VR-006 retraction removes canonical input and related replies from the current context",{
             let f=try await ready();defer{f.close()}
             try await f.input("raw","错误故事");f.recognizer.finish(0,"讲小猫的故事")
@@ -312,6 +372,7 @@ import AppKit
             let judge=TestVoiceIntent();judge.replies=[.keepSpeaking]
             let f=try await ready(judge:judge);defer{f.close();judge.finish(.keepSpeaking)}
             try await f.input("noise","谢谢观看");f.recognizer.finish(0,"");await settle()
+            try require(!f.call.inputNeedsCorrection && f.speech.requests.isEmpty,"empty file recognition disturbed the user with a noise-driven prompt")
             try await f.input("side","画图");f.recognizer.finish(1,"妈妈，帮我拿一下杯子。");await settle()
             try require(f.responseCount==0 && f.users.isEmpty && f.call.active,"noise or household speech triggered a reply")
         }),
@@ -431,6 +492,8 @@ import AppKit
             try await waitFor({f.call.inputNeedsCorrection},seconds:1)
             try require(app.callBannerTitle == "这句没听清" && app.callCorrectionHint?.contains("重说或修改") == true && app.callTranscriptPreview == "暂时听到：今天画上的故事","call panel hid failure hint or pending preview text")
             let corrected = String(repeating:"星", count:600)
+            app.editVoiceInput()
+            try await waitFor({app.isCorrectingVoice},seconds:1)
             app.voiceCorrectionText = " " + corrected + "\n"
             try require(app.correctionLength == 600, "correction editor counted surrounding whitespace")
             app.sendVoiceCorrection()

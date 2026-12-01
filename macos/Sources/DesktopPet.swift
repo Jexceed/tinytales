@@ -13,10 +13,8 @@ final class PetPanel: NSPanel {
     private weak var model: AppModel?
     private var settingsObserver: AnyCancellable?
     private var canvas: PetCanvas?
-    private var opener: (() -> Void)?
     @Published private(set) var behaviorCaption = "找我聊天"
     var isVisible: Bool { panel?.isVisible == true }
-    func registerOpener(_ action: @escaping () -> Void) { opener = action }
     func attach(_ model: AppModel) {
         guard self.model !== model else { sync(); return }
         self.model = model
@@ -25,8 +23,21 @@ final class PetPanel: NSPanel {
     }
     func sync() {
         guard let model else { return }
-        guard model.settings.desktopPetEnabled else { canvas?.animationsEnabled = false; model.voice.cancelRecording(); panel?.orderOut(nil); popover?.close(); return }
+        guard model.settings.desktopPetEnabled else {
+            if isVisible {
+                let mainWindowVisible = !NSApp.isHidden && NSApp.windows.contains {
+                    $0.title == "小小故事屋" && $0.isVisible && !$0.isMiniaturized && $0.isOnActiveSpace
+                }
+                model.endCallWhenHidingPet(mainWindowVisible: mainWindowVisible)
+            }
+            canvas?.animationsEnabled = false
+            model.voice.cancelRecording()
+            popover?.close()
+            panel?.orderOut(nil)
+            return
+        }
         if panel == nil { create(model) }
+        if let panel, !panel.isVisible { restorePosition(of: panel) }
         canvas?.atlas = PetCatalog.atlas(model.settings.petID)
         canvas?.followsPointer = model.settings.petFollowsPointer
         canvas?.ambientEnabled = model.settings.petAmbientEnabled
@@ -40,11 +51,14 @@ final class PetPanel: NSPanel {
         panel.isFloatingPanel = true; panel.hidesOnDeactivate = false; panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = NSHostingView(rootView: DesktopPetView(model: model, voice: model.voice, controller: self))
-        let frame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        self.panel = panel
+    }
+    private func restorePosition(of panel: PetPanel) {
+        let frames = NSScreen.screens.map(\.visibleFrame)
+        let frame = NSScreen.main?.visibleFrame ?? frames.first ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         var point = NSPoint(x: frame.maxX - 248, y: frame.minY + 60)
         if !CommandLine.arguments.contains("--verify-launch"), let saved = UserDefaults.standard.string(forKey: "desktopPetPosition") { point = NSPointFromString(saved) }
-        point.x = min(max(point.x, frame.minX), frame.maxX - 210); point.y = min(max(point.y, frame.minY), frame.maxY - 284)
-        panel.setFrameOrigin(point); self.panel = panel
+        panel.setFrameOrigin(PetWindowPlacement.origin(for: point, size: panel.frame.size, screens: frames, fallback: frame))
     }
     func register(_ canvas: PetCanvas) {
         self.canvas = canvas
@@ -61,9 +75,7 @@ final class PetPanel: NSPanel {
     }
     func openHouse() {
         popover?.close()
-        NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.title == "小小故事屋" }) { window.deminiaturize(nil); window.makeKeyAndOrderFront(nil) }
-        else { opener?() }
+        AppDelegate.showMainWindow()
     }
     func showQuickChat() {
         guard let model else { return }
@@ -80,7 +92,6 @@ final class PetPanel: NSPanel {
         view.layoutSubtreeIfNeeded()
         popover.contentSize = NSSize(width:420,height:max(350,view.fittingSize.height))
     }
-    func record() { guard let model else { return }; popover?.close(); if !model.cloudAvailable { openHouse(); model.showParent = true; return }; model.toggleCall() }
     func hide() { guard let model else { return }; var settings = model.settings; settings.desktopPetEnabled = false; model.updateSettings(settings) }
     func shutdown() { canvas?.animationsEnabled = false; model?.voice.shutdown(); popover?.close(); panel?.orderOut(nil) }
     func capture(to url: URL) -> Bool {
@@ -114,6 +125,7 @@ struct DesktopPetView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var voice: NativeVoice
     @ObservedObject var controller: DesktopPetController
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var visualMode: CallVisualMode {
         if model.inCall { return model.callVisualMode }
         if voice.speaking { return .speaking }
@@ -136,7 +148,11 @@ struct DesktopPetView: View {
                 if let subtitle = model.petCallSubtitle {
                     Text(subtitle.text).font(.system(size:14,weight:.medium,design:.rounded)).lineLimit(1).truncationMode(.tail).foregroundStyle(subtitle.isWarning ? Color(red:0.76,green:0.33,blue:0.12) : Color.ink).padding(.horizontal,8).padding(.trailing,model.canStopOnPet ? 30 : 0).help(subtitle.text)
                 } else if !model.artworkActivity.isEmpty {
-                    HStack(spacing:6) { ProgressView().controlSize(.small); Text(model.artworkActivity).font(.system(size:14,weight:.medium,design:.rounded)).foregroundStyle(Color.ink).lineLimit(1) }.padding(.horizontal,8).padding(.trailing,model.canStopOnPet ? 30 : 0)
+                    HStack(spacing:6) {
+                        if reduceMotion { Image(systemName: "paintbrush").foregroundStyle(Color.sage) }
+                        else { ProgressView().controlSize(.small) }
+                        Text(model.artworkActivity).font(.system(size:14,weight:.medium,design:.rounded)).foregroundStyle(Color.ink).lineLimit(1)
+                    }.padding(.horizontal,8).padding(.trailing,model.canStopOnPet ? 30 : 0)
                 } else if model.inCall && visualMode == .speaking {
                     DuplexLevels(input:model.isCallListeningActive ? (model.phone?.inputLevel ?? 0) : 0,output:model.phone?.outputLevel ?? 0,muted:!model.isCallListeningActive).frame(height:25).padding(.trailing,model.canStopOnPet ? 30 : 0)
                 } else if visualMode != .idle {
@@ -245,9 +261,11 @@ struct PetQuickChat:View {
                         }
                     }
                     Spacer()
-                    Button {model.phone?.toggleMute()} label:{Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash" : "mic").font(.system(size:15))}.buttonStyle(.plain).disabled(model.isCorrectingVoice || model.phone?.windingDown == true)
+                    Button {model.phone?.toggleMute()} label:{Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash" : "mic").font(.system(size:15))}.buttonStyle(.plain).disabled(model.voiceCorrectionActive || model.phone?.windingDown == true)
                 }.padding(.horizontal,4).padding(.vertical,6)
                 VoiceCallControls(model:model,compact:true)
+            } else if model.isCorrectingVoice {
+                VoiceCorrectionEditor(model: model)
             }
         }.padding(18).frame(width:420).frame(minHeight:330,alignment:.topLeading).background(Color.paper).foregroundStyle(Color.ink)
             .onAppear {inputFocused = !model.inCall}

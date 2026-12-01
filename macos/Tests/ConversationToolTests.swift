@@ -1,4 +1,28 @@
 import Foundation
+import os
+
+private final class ReplyTransportFixture: URLProtocol {
+    enum Result {
+        case status(Int)
+        case failure(URLError.Code)
+    }
+    static let result = OSAllocatedUnfairLock(initialState:Result.failure(.notConnectedToInternet))
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        switch Self.result.withLock({ $0 }) {
+        case .status(let status):
+            let response = HTTPURLResponse(url:request.url!,statusCode:status,httpVersion:nil,headerFields:["Content-Type":"application/json"])!
+            client?.urlProtocol(self,didReceive:response,cacheStoragePolicy:.notAllowed)
+            client?.urlProtocol(self,didLoad:Data(#"{"error":{"code":"fixture_code","param":"model","message":"unused raw server text"}}"#.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        case .failure(let code):
+            client?.urlProtocol(self,didFailWithError:URLError(code))
+        }
+    }
+    override func stopLoading() {}
+}
 
 @MainActor func conversationToolTestCases() -> [(String, @MainActor () async throws -> Void)] {
     [
@@ -7,6 +31,56 @@ import Foundation
             let model = FakeModel([tools((0..<8).map { _ in call("recall_memories") }), finish("我们聊聊小兔吧。")])
             let reply = try await CompanionEngine(store:store,model:model).turn("你记得什么？")
             try expect(model.toolPermissions == [true,false] && reply.reply.reply == "我们聊聊小兔吧。", "the model could start more work after exhausting its allowance")
+        }),
+        ("TL-006 a rejected oversized batch can still finish without action or side effects", {
+            let store = try fixture(); defer { remove(store) }
+            let candidate = call("propose_memory",["kind":"interest","text":"喜欢风筝","evidence":"我喜欢风筝"])
+            let model = FakeModel([tools([candidate] + (0..<8).map { _ in call("recall_memories") }),modern("我们去看风筝吧。",narrative:false)])
+            let result = try await CompanionEngine(store:store,model:model).turn("我喜欢风筝")
+            try expect(model.toolPermissions == [true,false] && result.reply.reply == "我们去看风筝吧。","oversized batch blocked the final reply")
+            try expect(result.activities.isEmpty && (try store.memories()).isEmpty,"part of the oversized batch executed")
+            try expect(model.inputs[1].allSatisfy { $0["type"] as? String != "function_call" },"discarded calls were sent back as unfinished actions")
+        }),
+        ("TL-012 partial replies do not show a nonexistent photo upload option", {
+            let store = try fixture(); defer { remove(store) }
+            let model = FakeStreamingModel([modern("告诉我照片里有什么呀。",narrative:false)])
+            model.pieces = ["小兔真可爱。","小兔真可爱。把小兔照片发给莉莉吧。"]
+            let engine = CompanionEngine(store:store,model:model)
+            var drafts: [String] = []
+            engine.onDraft = { drafts.append($0) }
+            _ = try await engine.turn("我有一张小兔子的照片")
+            try expect(drafts.contains("小兔真可爱。") && !drafts.contains(where:{$0.contains("发给莉莉")}),"photo upload prompt appeared while streaming")
+        }),
+        ("TL-012 streaming HTTP errors and transport failures use safe localized responses", {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [ReplyTransportFixture.self]
+            let client = OpenAIClient(key:"fixture",sessionConfiguration:configuration)
+            var diagnostics: [(String,Int,String,String)] = []
+            client.onAPIFailure = { diagnostics.append(($0,$1,$2,$3)) }
+            for (status, hint) in [(401,"重新连接"),(403,"访问权限"),(429,"额度或频率")] {
+                ReplyTransportFixture.result.withLock { $0 = .status(status) }
+                do {
+                    _ = try await client.respondStreaming(input:[],instructions:"",tools:[],allowTools:false) { _ in }
+                    throw PartnerError.message("TEST: accepted an HTTP failure")
+                } catch {
+                    try expect(error.localizedDescription.contains(hint) && !error.localizedDescription.contains("unused raw"),"HTTP failure exposed the wrong message")
+                }
+            }
+            try expect(diagnostics.map { $0.1 } == [401,403,429] && diagnostics.allSatisfy { $0.0 == "responses" && $0.2 == "fixture_code" && $0.3 == "model" },"streaming did not report safe HTTP diagnostics")
+            let failures: [(URLError.Code, String)] = [(.notConnectedToInternet,"检查网络和代理"),(.timedOut,"等得有点久"),(.cancelled,"")]
+            for (code, hint) in failures {
+                ReplyTransportFixture.result.withLock { $0 = .failure(code) }
+                for stream in [true,false] {
+                    do {
+                        if stream { _ = try await client.respondStreaming(input:[],instructions:"",tools:[],allowTools:false) { _ in } }
+                        else { _ = try await client.speech("你好",voice:"shimmer") }
+                        throw PartnerError.message("TEST: accepted a transport failure")
+                    } catch {
+                        if code == .cancelled { try expect(error is CancellationError,"cancellation became a visible error") }
+                        else { try expect(error.localizedDescription.contains(hint),"transport error was not localized") }
+                    }
+                }
+            }
         }),
         ("TL-001 disabled memory tools are absent and stale calls have no activity", {
             let store = try fixture(); defer { remove(store) }

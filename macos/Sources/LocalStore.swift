@@ -135,6 +135,10 @@ final class LocalStore {
         if table == "stories" && removingArtwork { ArtworkArchive.clear(storyID:id) }
         if invalidate { revision += 1 }
     }
+    func deleteMemory(id: String) throws {
+        guard let existing = try memories().first(where: { $0.id == id }) else { return }
+        try delete("memories", id:id, invalidate:existing.status == "approved")
+    }
     func removeTranscript(_ id: String) throws {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, "DELETE FROM conversations WHERE id=?", -1, &statement, nil) == SQLITE_OK else { throw PartnerError.message("对话记录暂时无法删除。") }
@@ -143,7 +147,7 @@ final class LocalStore {
         guard sqlite3_step(statement) == SQLITE_DONE else { throw PartnerError.message("对话记录暂时无法删除。") }
     }
     func deleteConversationStories(_ ids: Set<String>, conversationID: String? = nil, artworkIDs: Set<String> = [],
-                                  legacyBookID: String? = nil, preservingArtworkIDs: Set<String> = []) throws {
+                                  preservingArtworkIDs: Set<String> = []) throws {
         try transaction {
             if let conversationID { try removeTranscript(conversationID) }
             for id in ids.sorted() {
@@ -158,7 +162,7 @@ final class LocalStore {
         ArtworkArchive.remove(keepingIDs:preservingArtworkIDs) { art in
             if artworkIDs.contains(art.id) { return true }
             if let owner = art.conversationID { return owner == conversationID }
-            return ids.contains(art.storyID) || art.storyID == legacyBookID
+            return ids.contains(art.storyID)
         }
     }
     func clear() throws {

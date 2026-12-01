@@ -1,7 +1,6 @@
 import Foundation
 
-// Pure decisions for the playful main window (spec 011). No SwiftUI, no side
-// effects: nothing here speaks, sends, calls the network or touches AppModel.
+// Presentation decisions and entry points for the main window (spec 011).
 
 /// Stable badge colour per conversation. Uses FNV-1a over UTF-8 so the result
 /// never depends on Swift's per-process hash seed, list order or selection.
@@ -102,6 +101,42 @@ enum PlayfulMotion {
     /// Only freshly created bubbles pop in; reopening older conversations does not replay.
     static func bubbleEntrance(age: TimeInterval, reduceMotion: Bool) -> Bool {
         !reduceMotion && age >= 0 && age < entranceWindow
+    }
+
+    static func liveWaveLevel(_ level: Double, reduceMotion: Bool) -> Double {
+        reduceMotion ? 0 : min(1, max(0, level))
+    }
+}
+
+final class ConversationTailFollow {
+    private static let tolerance: CGFloat = 64
+    private var previousTop: CGFloat?
+    private(set) var followsLatest = true
+
+    func observe(contentFrame: CGRect, viewportHeight: CGFloat) {
+        guard viewportHeight > 0 else { return }
+        let top = contentFrame.minY
+        if contentFrame.maxY - viewportHeight <= Self.tolerance {
+            followsLatest = true
+        } else if let previousTop, top > previousTop {
+            // Growing content increases the bottom gap without moving the
+            // top toward the reader. Only movement back up pauses following.
+            followsLatest = false
+        }
+        previousTop = top
+    }
+}
+
+@MainActor enum MainWindowActions {
+    static func openSettings(_ model: AppModel, reveal: () -> Void) {
+        reveal()
+        model.showParent = true
+    }
+
+    static func toggleCall(_ model: AppModel, reveal: () -> Void) {
+        guard model.canToggleCall else { return }
+        if !model.inCall && !model.cloudAvailable { reveal() }
+        model.toggleCall()
     }
 }
 

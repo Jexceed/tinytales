@@ -11,7 +11,7 @@ enum ConversationLabels {
 
     static func messageTitle(from text:String) -> String? {
         let clean=text.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !clean.isEmpty, !Safety.isPrivate(clean), !Safety.isRisk(clean), !Safety.shouldProtectUserInput(clean) else{return nil}
+        guard !clean.isEmpty, !Safety.isPrivateConversationInput(clean), !Safety.isRisk(clean) else{return nil}
         if let preset=OpeningPrompt.allCases.first(where:{$0.text == clean}) {return preset.title}
         let line=clean.components(separatedBy:.newlines).first?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
         guard !line.isEmpty else{return nil}

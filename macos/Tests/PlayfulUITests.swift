@@ -402,6 +402,57 @@ private final class ThumbnailLoadProbe: @unchecked Sendable {
                 app.toggleReadMessage(in:message.id)
                 try expect(app.readingTarget == nil && !app.voice.preparing && spoken.count == index + 1, "tap restarted automatic reading")
             }
+        }),
+        ("UI-021 streaming follows the tail until scrolling up and honors reduced motion", {
+            let follow = ConversationTailFollow()
+            func observe(_ top: CGFloat, height: CGFloat = 700) {
+                follow.observe(contentFrame: CGRect(x: 0, y: top, width: 750, height: height), viewportHeight: 400)
+            }
+            observe(-200, height: 600)
+            try expect(follow.followsLatest, "the newest text was not followed initially")
+            observe(-200)
+            try expect(follow.followsLatest, "growth at the tail was treated as a manual scroll")
+            observe(-199)
+            try expect(!follow.followsLatest, "scrolling up to older text never paused following")
+            observe(-200, height: 850)
+            try expect(!follow.followsLatest, "a new chunk took over a paused timeline")
+            observe(-410, height: 850)
+            try expect(follow.followsLatest, "returning to the bottom did not resume following")
+            for level in [0.0, 0.2, 0.75, 1.0] {
+                try expect(PlayfulMotion.liveWaveLevel(level, reduceMotion: true) == 0 &&
+                           PlayfulMotion.liveWaveLevel(level, reduceMotion: false) == level, "audio level moved a reduced-motion waveform")
+            }
+        }),
+        ("UI-022 settings and setup open the house while a busy call entry preserves its reply", {
+            let store = try fixture(); defer { remove(store) }
+            var settings = try store.settings()
+            settings.speaks = false
+            try store.setSettings(settings)
+            let disconnected = AppModel(store: store, keyProvider: { nil })
+            var reveals = 0
+            MainWindowActions.openSettings(disconnected) { reveals += 1 }
+            try expect(reveals == 1 && disconnected.showParent, "the settings action did not reveal the window and present settings")
+            disconnected.showParent = false
+            MainWindowActions.toggleCall(disconnected) { reveals += 1 }
+            try expect(reveals == 2 && disconnected.showParent && disconnected.showsOpeningOptions, "a disconnected call did not show setup or disturbed the welcome page")
+
+            let partner = ControlledConversationModel()
+            var callCreations = 0
+            let composing = AppModel(store: store, keyProvider: { "fixture" }, modelFactory: { _ in partner }, callFactory: { store, _, voice, session in
+                callCreations += 1
+                return RealtimeCall(store: store, wire: PetTestWire(), audio: PetTestAudio(), permission: { false }, voice: voice, session: session)
+            })
+            defer { composing.cancel(); partner.releaseAll() }
+            composing.send("给纸船起一个名字")
+            try await backgroundWait { partner.requests.count == 1 }
+            try await partner.emit(0, "这条纸船叫星星号。")
+            MainWindowActions.toggleCall(composing) { reveals += 1 }
+            composing.toggleCall()
+            try expect(!composing.canToggleCall && composing.busy && composing.messages.contains(where: \.isStreaming), "a call action dropped the current reply")
+            try expect(reveals == 2 && callCreations == 0, "the disabled route showed the window or tried to call")
+            partner.finish(0, "这条纸船叫星星号。")
+            try await backgroundWait { !composing.busy }
+            try expect(composing.canToggleCall && composing.messages.last?.text == "这条纸船叫星星号。", "a refused call tap still lost the reply")
         })
     ]
 }

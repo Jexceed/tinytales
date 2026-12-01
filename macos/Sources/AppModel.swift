@@ -12,6 +12,7 @@ import Combine
     var streamingID:UUID?
     var openedArchive: (storyID:String, openedAt:Date, cover:URL?)?
     var restoredAt: Date?
+    var useRestoredArtwork = false
 }
 
 @MainActor final class AppModel: ObservableObject {
@@ -30,12 +31,15 @@ import Combine
     private var linkedStoryID:String?
     private var conversationRevision=0
     private var pendingNewDraft=""
+    private var pendingNewCorrection=""
     @Published var messages: [ChatMessage] = []
     @Published var isCorrectingVoice=false
     @Published var voiceCorrectionText=""
-    private var voiceCorrectionWasMuted=false
+    @Published private var voiceCorrectionID:UUID?
+    private var voiceCorrectionMutedMicrophone=false
+    var voiceCorrectionActive:Bool { voiceCorrectionID != nil || isCorrectingVoice }
     private var voiceControlWork:Task<Void,Never>?
-    private var voiceConversationStates:[String:(title:String,linkedStoryID:String?,associatedStoryIDs:Set<String>)]=[:]
+    private var voiceConversationStates:[String:(title:String,linkedStoryID:String?,associatedStoryIDs:Set<String>,updatedAt:Date?,useRestoredArtwork:Bool)]=[:]
     @Published var stories: [Story] = []
     @Published var memories: [Memory] = []
     @Published var settings = PartnerSettings()
@@ -53,7 +57,6 @@ import Combine
     @Published var activity = ""
     @Published var error = ""
     @Published var showParent = false
-    @Published var requestParent = false
     @Published var cloudAvailable = false
     @Published var operations = 0
     @Published private(set) var phone: RealtimeCall?
@@ -112,6 +115,9 @@ import Combine
         else if busy { cancel() }
         else { voice.stopSpeaking() }
     }
+    func endCallWhenHidingPet(mainWindowVisible: Bool) {
+        if inCall && !mainWindowVisible { toggleCall() }
+    }
     var petCallSubtitle: (text: String, isWarning: Bool)? {
         guard inCall, let phone else { return nil }
         if phone.windingDown { return (callBannerTitle, false) }
@@ -169,6 +175,7 @@ import Combine
         if cloudAvailable { send(text) } else { preparePrompt(text) }
     }
     var inCall: Bool { startingCall || phone?.active == true }
+    var canToggleCall: Bool { inCall || !busy }
     var connectingCall: Bool { startingCall || phone?.state == .connecting }
     var holdingCallDraft: Bool { connectingCall || phone?.windingDown == true }
     var artworkActivity: String { phone?.artworkStatus ?? "" }
@@ -257,6 +264,7 @@ import Combine
         guard ArtworkThumbnailIndex.Version(ArtworkArchive.directory) == version else { refreshArchivedThumbnails(); return }
         archiveIndex=index
         archiveLoad=nil
+        refreshRestoredArtwork()
         rememberSidebarPositions()
     }
     var legacyInputNotice: String? {
@@ -324,14 +332,27 @@ import Combine
     func beginArtworkCelebration(_ art:StoryArtwork, reduceMotion:Bool) -> Date? {
         celebrations.begin(id:art.id,savedAt:ArtworkArchive.savedAt(art),now:Date(),reduceMotion:reduceMotion)
     }
-    private var history: [[String: Any]] {
-        let eligible = messages.compactMap { message -> [String:Any]? in
-            guard message.contextApproved, message.source != "welcome", !message.isRetracted,
+    private func refreshRestoredArtwork() {
+        guard let context = conversationRuntimes[selectedConversationID], context.useRestoredArtwork else { return }
+        let visual = conversationMessages.last { !$0.isRetracted && ($0.artwork != nil || $0.sceneID != nil) }
+        context.session.restoredArtwork = visual?.artwork
+    }
+    private func clearRestoredArtwork(in context: ConversationRuntime) {
+        context.useRestoredArtwork = false
+        context.session.restoredArtwork = nil
+    }
+    private func history(excluding messageID: UUID? = nil, includeGalleryReference: Bool = false) -> [[String: Any]] {
+        let eligible = messages.flatMap { message -> [[String:Any]] in
+            guard message.id != messageID, message.contextApproved, message.source != "welcome", !message.isRetracted,
                   isConversationStarted || message.source != "callGreeting",
-                  !(message.isUser && Safety.shouldProtectUserInput(message.text)) else { return nil }
+                  !(message.isUser && Safety.isPrivateConversationInput(message.text)) else { return [] }
             let text = message.isInterrupted ? message.heardText ?? "" : message.isStreaming ? "" : message.text
-            guard !text.isEmpty, text != "…" else { return nil }
-            return ["role":message.isUser ? "user" : "assistant","content":text]
+            guard !text.isEmpty, text != "…" else { return [] }
+            var items = [["role":message.isUser ? "user" : "assistant","content":text]]
+            if includeGalleryReference, let sceneID = message.sceneID {
+                items.append(["role":"assistant","content":"当前展示的插画：\(sceneID)。"])
+            }
+            return items
         }
         return Array(eligible.suffix(12))
     }
@@ -393,7 +414,7 @@ import Combine
         }
     }
     private func currentSnapshot() -> ConversationSnapshot {
-        ConversationSnapshot(id:selectedConversationID,title:conversationTitle,messages:messages,draft:draft,entry:entryOrigin,openingConsumed:openingConsumed,story:storySession.current,pictureID:storySession.currentPictureID,linkedStoryID:linkedStoryID,hasStarted:isConversationStarted,navigationID:sidebarNavigationID,associatedStoryIDs:associatedStoryIDs,updatedAt:conversationUpdatedAt,busy:busy,activity:activity,error:error)
+        ConversationSnapshot(id:selectedConversationID,title:conversationTitle,messages:messages,draft:draft,entry:entryOrigin,openingConsumed:openingConsumed,story:storySession.current,pictureID:storySession.currentPictureID,linkedStoryID:linkedStoryID,hasStarted:isConversationStarted,navigationID:sidebarNavigationID,associatedStoryIDs:associatedStoryIDs,updatedAt:conversationUpdatedAt,busy:busy,activity:activity,error:error,correctionDraft:voiceCorrectionText)
     }
     private func titleFromInputs(_ userMessages: [ChatMessage]) -> String {
         let labels = userMessages.compactMap { ConversationLabels.messageTitle(from:$0.text) }
@@ -445,11 +466,13 @@ import Combine
     private func cacheCurrentConversation() {
         guard isConversationStarted else {
             pendingNewDraft=Safety.shouldProtectUserInput(draft) ? "" : draft
+            pendingNewCorrection=Safety.isPrivateConversationInput(voiceCorrectionText) ? "" : voiceCorrectionText
             conversationCache.removeValue(forKey:selectedConversationID);conversationRuntimes.removeValue(forKey:selectedConversationID);runtimeConversationIDs.removeAll{$0 == selectedConversationID};return
         }
         var snapshot=currentSnapshot()
-        snapshot.messages.removeAll{$0.isUser && Safety.shouldProtectUserInput($0.text)}
+        snapshot.messages.removeAll{$0.isUser && Safety.isPrivateConversationInput($0.text)}
         if Safety.shouldProtectUserInput(snapshot.draft) {snapshot.draft=""}
+        if Safety.isPrivateConversationInput(snapshot.correctionDraft) {snapshot.correctionDraft=""}
         conversationCache[selectedConversationID]=snapshot
     }
     /// Apply events to their owning conversation, irrespective of the visible row.
@@ -466,10 +489,9 @@ import Combine
     private func configureEngine() {
         let context=runtime(for:selectedConversationID)
         guard context.engine == nil,let key=connectionKey else{return}
-        let story=context.session.current,picture=context.session.currentPictureID
+        let story=context.session.current,picture=context.session.currentPictureID,artwork=context.session.restoredArtwork
         context.engine=CompanionEngine(store:store,model:modelFactory(key),session:context.session,now:now)
-        context.session.current=story;context.session.currentPictureID=picture
-        context.engine?.seedHistory(history)
+        context.session.current=story; context.session.currentPictureID=picture; context.session.restoredArtwork=artwork
     }
     private func nameConversation(from text:String) {
         guard ConversationLabels.isPlaceholder(conversationTitle),
@@ -481,7 +503,7 @@ import Combine
     func recordUserMessageSent(_ text:String,isVoice:Bool=false) {
         guard !text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
         if !isConversationStarted {
-            isConversationStarted=true;pendingNewDraft=""
+            isConversationStarted=true;pendingNewDraft="";pendingNewCorrection=""
             conversationTitle=isVoice ? "语音对话" : "新对话"
             if !runtimeConversationIDs.contains(selectedConversationID) {runtimeConversationIDs.insert(selectedConversationID,at:0)}
             if !sidebarOrder.contains(sidebarNavigationID) {sidebarOrder.insert(sidebarNavigationID,at:0)}
@@ -530,6 +552,7 @@ import Combine
         sidebarNavigationID=target.navigationID ?? target.id;associatedStoryIDs=target.associatedStoryIDs
         if !runtimeConversationIDs.contains(target.id) {runtimeConversationIDs.append(target.id)}
         messages=target.messages;draft=target.draft;entryOrigin=target.entry;openingConsumed=target.openingConsumed
+        voiceCorrectionText=target.correctionDraft;isCorrectingVoice = !voiceCorrectionText.isEmpty
         browsing=false;choosingStory=false;selectedStarter=nil;storyDirection=""
         busy=target.busy;activity=target.activity;error=target.error
         if conversationRuntimes[target.id] == nil {
@@ -540,7 +563,9 @@ import Combine
                 let storyID = String(sidebarNavigationID.dropFirst(8))
                 context.openedArchive=(storyID,Date(),archiveIndex.legacyPictures(for:storyID).last?.url)
             }
+            context.useRestoredArtwork = context.restoredAt != nil || context.openedArchive != nil || sidebarNavigationID.hasPrefix("artwork:")
         }
+        refreshRestoredArtwork()
         conversationCache[target.id]?.hasUnreadReply=false
         configureVoice();configureEngine()
         rememberSidebarPositions()
@@ -556,6 +581,7 @@ import Combine
         var otherStoryIDs:Set<String>=[],otherArtworkIDs:Set<String>=[]
         for record in savedConversations.values where record.id != target.id {
             otherStoryIDs.formUnion(record.associatedStoryIDs)
+            if let storyID=record.linkedStoryID {otherStoryIDs.insert(storyID)}
             otherArtworkIDs.formUnion(record.artworkIDs)
         }
         for row in conversations where row.id != target.id && row.id.hasPrefix("archive:") {
@@ -578,10 +604,9 @@ import Combine
             var pictureIDs = Set(savedConversations[target.id]?.artworkIDs ?? [])
             pictureIDs.formUnion(targetMessages.compactMap { $0.artwork?.id })
             if target.navigationID.hasPrefix("artwork:") { pictureIDs.insert(String(target.navigationID.dropFirst(8))) }
-            let legacyBook = target.navigationID.hasPrefix("archive:") ? String(target.navigationID.dropFirst(8)) : nil
             let removedStoryIDs=storyIDs.subtracting(otherStoryIDs)
             try store.deleteConversationStories(removedStoryIDs, conversationID:target.id, artworkIDs:pictureIDs,
-                                               legacyBookID:legacyBook, preservingArtworkIDs:otherArtworkIDs)
+                                               preservingArtworkIDs:otherArtworkIDs)
             savedConversations.removeValue(forKey:target.id)
             cancelRequest(in:target.id)
             conversationCache.removeValue(forKey:target.id)
@@ -590,7 +615,8 @@ import Combine
             sidebarOrder.removeAll{$0 == target.navigationID || ($0.hasPrefix("archive:") && removedStoryIDs.contains(String($0.dropFirst("archive:".count))))}
             if selected {
                 // Mark it unstarted before cancellation callbacks can checkpoint it.
-                isConversationStarted=false;draft=pendingNewDraft
+                isConversationStarted=false;stopVoiceForNavigation();draft=pendingNewDraft
+                voiceCorrectionText=pendingNewCorrection;isCorrectingVoice = !voiceCorrectionText.isEmpty
                 newConversation()
             }
             refresh()
@@ -600,13 +626,14 @@ import Combine
         stopVoiceForNavigation()
         if forgettingHistory || conversationRevision != store.revision {
             for context in conversationRuntimes.values {context.requestID=UUID();context.work?.cancel();context.engine?.interrupt()}
-            conversationRuntimes.removeAll();conversationCache.removeAll();runtimeConversationIDs.removeAll();pendingNewDraft=""
+            conversationRuntimes.removeAll();conversationCache.removeAll();runtimeConversationIDs.removeAll();pendingNewDraft="";pendingNewCorrection=""
         }
         else {cacheCurrentConversation()}
         conversationRevision=store.revision
         selectedConversationID=UUID().uuidString;sidebarNavigationID=selectedConversationID;associatedStoryIDs=[];conversationTitle="莉莉";linkedStoryID=nil;isConversationStarted=false
         conversationUpdatedAt=nil
         choosingStory=false;browsing=false;entryOrigin = .text;openingConsumed = !pendingNewDraft.isEmpty;selectedStarter=nil;storyDirection="";generation=UUID();error="";draft=pendingNewDraft;busy=false;activity=""
+        voiceCorrectionText=pendingNewCorrection;isCorrectingVoice = !voiceCorrectionText.isEmpty
         messages=[ChatMessage(isUser:false,text:"你好，我是莉莉。想聊些什么？",source:"welcome")]
         configureVoice();cloudAvailable=connectionKey != nil;configureEngine();rememberSidebarPositions()
     }
@@ -653,10 +680,11 @@ import Combine
 
     private func stopVoiceForNavigation() {
         startingCall = false
-        voiceControlWork?.cancel();voiceControlWork=nil;isCorrectingVoice=false;voiceCorrectionText=""
+        voiceControlWork?.cancel();voiceControlWork=nil
         voiceConversationStates=[:]
         voice.cancelRecording();voice.stopSpeaking()
         callWork?.cancel(); callWork = nil; phone?.hangUp()
+        releaseVoiceCorrectionMute()
         phoneObserver=nil;phone=nil;generation=UUID()
     }
     private func cancelRequest(in id:String) {
@@ -670,11 +698,14 @@ import Combine
         stopVoiceForNavigation()
     }
     func send(_ given: String? = nil) {
-        let text = (given ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
+        send(given ?? draft, fromCorrection:false)
+    }
+    private func send(_ input: String, fromCorrection: Bool) {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !busy, !text.isEmpty else { return }
         guard text.count <= Self.messageLimit else { error = "这一段有点长，请分成几句慢慢说。"; return }
         if holdingCallDraft {
-            if draft.isEmpty { draft = text }
+            if !fromCorrection && draft.isEmpty { draft = text }
             return
         }
         let startingStory = choosingStory
@@ -687,28 +718,39 @@ import Combine
         enterTextConversation()
         configureEngine()
         guard cloudAvailable, let engine else { error = "先连接故事伙伴，连接完成后就能直接聊。"; showParent = true; return }
-        let id = selectedConversationID, message = ChatMessage.submittedText(text)
+        let id = selectedConversationID
+        let messageID: UUID
+        if let index = messages.lastIndex(where:{ $0.isUser && !$0.isRetracted }),
+           messages[index].text == text, messages[index].retryable == true || (!inCall && messages[index].awaitsInputReview) {
+            messageID = messages[index].id
+            messages[index].retryable = nil
+        } else {
+            let message = ChatMessage.submittedText(text)
+            messageID = message.id
+            messages.append(message)
+        }
         recordUserMessageSent(text)
-        choosingStory=false; draft=""; error=""
-        messages.append(message)
+        choosingStory=false; error=""
+        if fromCorrection { cancelVoiceCorrection() }
+        else { draft="" }
         saveHistory(in:id)
         if inCall, let phone {
             Task { [weak self] in
                 do {
-                    try await phone.sendText(request,newStory:startingStory) { [weak self] accepted in
+                    try await phone.sendText(request,newStory:startingStory,submissionID:messageID) { [weak self] accepted in
                         guard let self, self.selectedConversationID==id, self.phone === phone else {return}
-                        self.finishInputReview(accepted, messageID:message.id, in:id)
+                        self.finishInputReview(accepted, messageID:messageID, in:id)
                     }
                 } catch {
                     guard let self, self.phone === phone, self.selectedConversationID==id, !(error is CancellationError) else { return }
-                    self.error = error.localizedDescription
-                    if self.draft.isEmpty { self.draft=text }
+                    self.recordSendFailure(error, text:text, messageID:messageID, in:id, fromCorrection:fromCorrection)
                 }
             }
             return
         }
         voice.stopSpeaking(); busy = true; activity = "莉莉在认真听"
         let context=runtime(for:selectedConversationID)
+        engine.seedHistory(history(excluding:messageID, includeGalleryReference:true))
         let requestID=UUID(),revision=store.revision
         context.requestID=requestID
         engine.onActivity = { [weak self,weak context] value in
@@ -724,7 +766,7 @@ import Combine
                 let result = try await engine.turn(request, newStory: startingStory) { [weak self, weak context] approved in
                     guard let self, let context, self.conversationRuntimes[id] === context,
                           context.requestID == requestID, self.store.revision == revision else { return }
-                    self.finishInputReview(approved, messageID:message.id, in:id)
+                    self.finishInputReview(approved, messageID:messageID, in:id)
                 }
                 try Task.checkCancellation()
                 guard let self,let context,self.conversationRuntimes[id] === context,context.requestID == requestID else{return}
@@ -742,6 +784,9 @@ import Combine
                     }
                     snapshot.busy=false;snapshot.activity="";snapshot.error="";snapshot.hasUnreadReply=self.selectedConversationID != id
                 }
+                if result.reply.narrative || result.sceneID != nil || result.artwork != nil {
+                    self.clearRestoredArtwork(in:context)
+                }
                 context.streamingID=nil;context.work=nil;self.saveHistory(in:id);self.refresh()
                 if self.selectedConversationID == id && !self.inCall && self.settings.speaks {
                     if let speaker=self.replySpeaker { speaker(result.reply.reply) }
@@ -751,16 +796,32 @@ import Combine
                 guard let self,let context,self.conversationRuntimes[id] === context,context.requestID == requestID else{return}
                 guard self.store.revision == revision else {self.newConversation(forgettingHistory:true);self.refresh();return}
                 self.updateDraftReply("",in:id,context:context);context.work=nil
-                self.updateConversation(id) { snapshot in
-                    snapshot.busy=false;snapshot.activity=""
-                    if !(error is CancellationError) {
-                        snapshot.error=error.localizedDescription
-                        if snapshot.draft.isEmpty && (self.selectedConversationID == id || !Safety.shouldProtectUserInput(text)) {snapshot.draft=text}
-                    }
+                self.updateConversation(id) { $0.busy=false; $0.activity="" }
+                if !(error is CancellationError) {
+                    self.recordSendFailure(error, text:text, messageID:messageID, in:id, fromCorrection:fromCorrection)
                 }
                 self.refresh()
             }
         }
+    }
+    private func recordSendFailure(_ error: Error, text: String, messageID: UUID, in id: String, fromCorrection: Bool) {
+        let visible = selectedConversationID == id
+        updateConversation(id) { snapshot in
+            snapshot.error=error.localizedDescription
+            if let index = snapshot.messages.firstIndex(where:{ $0.id == messageID && $0.source != "safety" && !$0.isRetracted }) {
+                snapshot.messages[index].retryable = true
+            }
+            if !visible && fromCorrection && snapshot.correctionDraft.isEmpty && !Safety.isPrivateConversationInput(text) {
+                snapshot.correctionDraft=text
+            } else if !fromCorrection && snapshot.draft.isEmpty && (visible || !Safety.isPrivateConversationInput(text)) {
+                snapshot.draft=text
+            }
+        }
+        if fromCorrection && visible && !voiceCorrectionActive {
+            voiceCorrectionText=text
+            isCorrectingVoice=true
+        }
+        saveHistory(in:id)
     }
     private func updateCallReply(_ item: String, text: String, from call: RealtimeCall) -> Int {
         let greeting = call.isGreetingTurn
@@ -776,10 +837,10 @@ import Combine
     }
     func toggleCall() {
         if inCall { startingCall = false; callWork?.cancel(); phone?.hangUp(); return }
+        guard canToggleCall else { return }
         guard let key = connectionKey else { error = "先连接故事伙伴，之后点一次电话就能持续交流。"; showParent = true; return }
         voiceConversationStates=[:]
-        enterVoiceConversation()
-        cancelRequest(in:selectedConversationID);configureEngine();voice.shutdown();error=""
+        configureEngine();voice.shutdown();error=""
         let intentClient=OpenAIClient(key:key)
         intentClient.onVoiceIntentRequest={ [store] in try await MainActor.run{try store.recordCloudOperation()} }
         intentClient.onTranscriptionRequest={ [store] in try await MainActor.run{try store.recordCloudOperation()} }
@@ -789,16 +850,22 @@ import Combine
             return try await client.illustrate(story)
         },teacherSpeech:teacherSpeech,intentJudge:intentClient,finalRecognizer:intentClient,safetyJudge:intentClient)
         phone = call
+        call.onReady = { [weak self, weak call] in
+            guard let self, let call, self.phone === call else { return }
+            self.enterVoiceConversation()
+        }
         phoneObserver = call.objectWillChange.sink { [weak self] _ in Task { @MainActor in self?.objectWillChange.send() } }
         call.onStoryCheckpointAdjusted = { [weak self, weak call] in
             guard let self, let call, self.phone === call else { return }
+            self.clearRestoredArtwork(in:self.runtime(for:self.selectedConversationID))
             self.syncConversationStory(); self.saveHistory(in:self.selectedConversationID); self.refresh()
         }
         call.onUserText = { [weak self, weak call] item, text in
             guard let self, let call, self.phone === call else { return }
             guard !text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
             if !self.messages.contains(where:{$0.externalID==item}) {
-                self.voiceConversationStates[item]=(self.conversationTitle,self.linkedStoryID,self.associatedStoryIDs)
+                self.voiceConversationStates[item]=(self.conversationTitle,self.linkedStoryID,self.associatedStoryIDs,
+                    self.conversationUpdatedAt,self.runtime(for:self.selectedConversationID).useRestoredArtwork)
             }
             self.recordUserMessageSent(text,isVoice:true)
             if let index = self.messages.firstIndex(where: { $0.externalID == item }) { self.messages[index].text = text }
@@ -827,21 +894,33 @@ import Combine
                 if let art = self.messages[index].artwork, art.conversationID == self.selectedConversationID { ArtworkArchive.remove(art) }
             }
             if let prior=self.voiceConversationStates.removeValue(forKey:input) {
-                self.conversationTitle=prior.title=="莉莉" ? "语音对话" : prior.title
+                self.conversationTitle=prior.title
                 self.linkedStoryID=prior.linkedStoryID;self.associatedStoryIDs=prior.associatedStoryIDs
+                self.conversationUpdatedAt=prior.updatedAt
+                let context=self.runtime(for:self.selectedConversationID)
+                context.useRestoredArtwork=prior.useRestoredArtwork
+                self.refreshRestoredArtwork()
             }
             self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
+            if self.sidebarNavigationID == self.selectedConversationID,
+               self.linkedStoryID == nil, !self.messages.contains(where:{ $0.isUser && $0.forLocalHistory != nil }) {
+                self.isConversationStarted=false;self.conversationTitle="莉莉";self.conversationUpdatedAt=nil
+                self.runtimeConversationIDs.removeAll { $0 == self.selectedConversationID }
+                self.sidebarOrder.removeAll { $0 == self.sidebarNavigationID }
+            }
         }
         call.onAssistantText = { [weak self, weak call] item, text, scene, word, actions in
             guard let self, let call, self.phone === call else { return }
             let index = self.updateCallReply(item, text:text, from:call)
             self.messages[index].activities = actions
             self.messages[index].sceneID = scene; self.messages[index].word = word; self.messages[index].isStreaming = false
+            if scene != nil { self.clearRestoredArtwork(in:self.runtime(for:self.selectedConversationID)) }
             self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
         }
         call.onArtwork = { [weak self, weak call] item, artwork in
             guard let self, let call, self.phone === call, let index = self.messages.firstIndex(where: { $0.externalID == item }) else { return }
             self.messages[index].artwork = artwork
+            self.clearRestoredArtwork(in:self.runtime(for:self.selectedConversationID))
             self.saveHistory(in:self.selectedConversationID);self.refreshArchivedThumbnails()
         }
         call.onEnd = { [weak self, weak call] in
@@ -850,14 +929,11 @@ import Combine
                 if self.messages[index].isStreaming {self.messages[index].isInterrupted=true}
                 self.messages[index].isStreaming = false
             }
-            if self.isCorrectingVoice {
-                if self.draft.isEmpty {self.draft=self.voiceCorrectionText}
-                self.isCorrectingVoice=false;self.voiceCorrectionText=""
-            }
-            self.engine?.seedHistory(self.history);self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
+            self.endVoiceCorrectionForCall()
+            self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
             if !call.notice.isEmpty { self.error = call.notice }
         }
-        let prior = history
+        let prior = history()
         startingCall = true
         callWork = Task {
             guard !Task.isCancelled, self.phone === call else { return }
@@ -872,11 +948,13 @@ import Combine
     func stopVoiceTurn() {
         guard let phone,inCall else{voice.stopSpeaking();return}
         voiceControlWork?.cancel()
+        interruptVoiceCorrectionPreparation()
         voiceControlWork=Task {await phone.stopCurrentTurn()}
     }
     func cancelVoiceInput() {
         guard let phone,inCall else{return}
         voiceControlWork?.cancel()
+        interruptVoiceCorrectionPreparation()
         voiceControlWork=Task {await phone.cancelPendingInput()}
     }
     func canCorrectVoice(_ message:ChatMessage)->Bool {
@@ -886,44 +964,68 @@ import Combine
         guard let phone,inCall,!phone.windingDown else{return}
         let latest=messageID != nil && messageID==phone.latestVoiceInputID
         voiceControlWork?.cancel()
+        interruptVoiceCorrectionPreparation()
         voiceControlWork=Task {
             if latest {await phone.retractLatestVoiceInput()}
             else {await phone.cancelPendingInput()}
         }
     }
     func editVoiceInput(_ messageID:String?=nil) {
-        guard let phone,inCall,!phone.windingDown else{return}
+        guard let phone,inCall,!phone.windingDown,!voiceCorrectionActive else{return}
         let latest=messageID != nil && messageID==phone.latestVoiceInputID
         let text=latest ? phone.latestVoiceInputText ?? "" : phone.inputTranscript
-        let captured=generation
-        voiceCorrectionWasMuted=phone.muted
-        if !phone.muted {phone.toggleMute()}
+        let correction=UUID()
+        voiceCorrectionID=correction;voiceCorrectionText=text
+        voiceCorrectionMutedMicrophone = !phone.muted
+        if voiceCorrectionMutedMicrophone {phone.toggleMute()}
         voiceControlWork?.cancel()
         voiceControlWork=Task {[weak self] in
             if latest {
                 let retracted=await phone.retractLatestVoiceInput()
                 guard retracted != nil else {
-                    if !Task.isCancelled,let self,self.generation==captured,self.phone === phone {
+                    if !Task.isCancelled,let self,self.voiceCorrectionID==correction,self.phone === phone {
+                        if phone.windingDown {
+                            self.interruptVoiceCorrectionPreparation()
+                            return
+                        }
                         self.error=phone.notice; self.cancelVoiceCorrection()
                     }
                     return
                 }
             } else {await phone.stopCurrentTurn()}
-            guard !Task.isCancelled,let self,self.generation==captured,self.phone === phone,phone.active,!phone.windingDown else{return}
-            self.voiceCorrectionText=text;self.isCorrectingVoice=true
+            guard !Task.isCancelled,let self,self.voiceCorrectionID==correction,self.phone === phone,phone.active else{return}
+            if phone.windingDown { self.interruptVoiceCorrectionPreparation() }
+            else { self.isCorrectingVoice=true }
         }
     }
+    private func releaseVoiceCorrectionMute() {
+        voiceCorrectionID=nil
+        let shouldRestore = voiceCorrectionMutedMicrophone
+        voiceCorrectionMutedMicrophone=false
+        if shouldRestore && phone?.muted==true {phone?.toggleMute()}
+    }
+    private func interruptVoiceCorrectionPreparation() {
+        guard voiceCorrectionID != nil && !isCorrectingVoice else { return }
+        releaseVoiceCorrectionMute()
+        isCorrectingVoice = !voiceCorrectionText.isEmpty
+    }
+    private func endVoiceCorrectionForCall() {
+        voiceControlWork?.cancel();voiceControlWork=nil
+        releaseVoiceCorrectionMute()
+        if draft.isEmpty && !voiceCorrectionText.isEmpty {
+            draft=voiceCorrectionText;voiceCorrectionText=""
+        }
+        isCorrectingVoice = !voiceCorrectionText.isEmpty
+    }
     func cancelVoiceCorrection() {
+        if voiceCorrectionID != nil { voiceControlWork?.cancel();voiceControlWork=nil }
         isCorrectingVoice=false;voiceCorrectionText=""
-        if !voiceCorrectionWasMuted,phone?.muted==true {phone?.toggleMute()}
+        releaseVoiceCorrectionMute()
     }
     func sendVoiceCorrection() {
         let text=voiceCorrectionText.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !text.isEmpty,text.count<=Self.messageLimit,inCall else{return}
-        let savedDraft=draft
-        cancelVoiceCorrection()
-        if holdingCallDraft { draft=text; return }
-        send(text);draft=savedDraft
+        guard isCorrectingVoice,!text.isEmpty,text.count<=Self.messageLimit,!holdingCallDraft else{return}
+        send(text,fromCorrection:true)
     }
     func updateSettings(_ value: PartnerSettings) {
         do {
@@ -944,7 +1046,14 @@ import Combine
             return true
         } catch { self.error = error.localizedDescription; return false }
     }
-    func removeMemory(_ memory: Memory) { do { try store.delete("memories", id: memory.id); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
+    func removeMemory(_ memory: Memory) {
+        do {
+            let revision = store.revision
+            try store.deleteMemory(id:memory.id)
+            if store.revision != revision { newConversation(forgettingHistory:true) }
+            refresh()
+        } catch { self.error = error.localizedDescription }
+    }
     func deleteStory(_ story: Story) { do { try store.delete("stories", id: story.id); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
     func clearData() { do { try store.clear(); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
     func saveKey(_ key: String) throws { try Credentials.save(key); authorizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines); cloudAvailable = true; newConversation(forgettingHistory:true) }

@@ -13,6 +13,26 @@ private final class LateDeletionModel:FakeModel {
 }
 @MainActor func conversationDeletionTestCases() -> [(String,@MainActor () async throws -> Void)] {
     [
+        ("CD-004 deleting a resumed archive preserves the image from a shared legacy book", {
+            let store=try fixture();defer{remove(store)}
+            var settings=PartnerSettings();settings.speaks=false;try store.setSettings(settings)
+            let story=Story(title:"月亮书",summary:"小兔坐船去看月亮。")
+            try store.saveStory(story)
+            let art=StoryArtwork(storyID:story.id,title:"月亮船",storyText:"小兔在月光下划船。")
+            try ArtworkArchive.save(art,data:artworkFixtureData()); defer { ArtworkArchive.remove(art) }
+            let fake=FakeModel([finish("月光照亮了小船。"),tools([call("read_story",["id":story.id])]),finish("已经找到这本书。")])
+            let app=AppModel(store:store,keyProvider:{"fixture"},modelFactory:{_ in fake})
+            app.selectConversation("archive:"+story.id)
+            app.send("先聊聊里面的小船"); try await settleDeletion(app)
+            let target=app.selectedConversationID
+            app.newConversation()
+            app.send("帮我找那本月亮书"); try await settleDeletion(app)
+            let other=app.selectedConversationID
+            let cold=AppModel(store:try LocalStore(url:store.url),keyProvider:{nil})
+            cold.deleteConversation(target)
+            try expect(try store.messages(in:target).isEmpty && store.conversations().map(\.id) == [other],"deletion did not remove exactly the targeted conversation")
+            try expect(try store.stories().map(\.id) == [story.id] && FileManager.default.fileExists(atPath:art.url.path),"a remaining conversation lost its shared legacy picture")
+        }),
         ("CD-007 deletion regressions use a temporary artwork directory", {
             let directory=ArtworkArchive.directory.standardizedFileURL
             try expect(directory != AppResources.supportDirectory.appendingPathComponent("artwork").standardizedFileURL,"tests would erase production artwork")

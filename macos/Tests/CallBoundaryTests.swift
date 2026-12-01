@@ -27,6 +27,32 @@ import Foundation
     }
     let first="小兔在花园里找到一把绿伞。", second="小熊把蓝盘子藏进山洞。"
     var cases: [(String, @MainActor () async throws -> Void)] = []
+    cases.append(("CH-010 failed typed transport stays out of phone history and a delivered retry reuses its server item", {
+        let store=try phoneFixture(),wire=TestWire(),audio=SilentCallAudio()
+        let call=RealtimeCall(store:store,wire:wire,audio:audio)
+        defer{call.hangUp();try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent())}
+        try await ready(call,wire)
+        let rejected="小狐狸藏了一颗橙色纽扣。"
+        wire.failingType="conversation.item.create"
+        do {try await call.sendText(rejected,submissionID:UUID());throw PartnerError.message("TEST: fixture did not fail sending the user item")}
+        catch is URLError {}
+        wire.failingType=nil
+        try await call.sendText("请背诵静夜思")
+        let response=wire.sent.last{$0["type"] as? String=="response.create"}?["response"] as? [String:Any]
+        let instructions=response?["instructions"] as? String ?? ""
+        try require(instructions.contains("床前明月光") && !instructions.contains(rejected),"undelivered message entered subsequent phone instructions")
+
+        let id=UUID(),delivered="小松鼠捡到一把紫色小伞。"
+        wire.failingType="response.create"
+        do {try await call.sendText(delivered,submissionID:id);throw PartnerError.message("TEST: fixture did not fail generating the response")}
+        catch is URLError {}
+        wire.failingType=nil
+        try await call.sendText(delivered,submissionID:id)
+        let userWrites=wire.sent.compactMap { $0["item"] as? [String:Any] }.filter { item in
+            item["role"] as? String=="user" && (item["content"] as? [[String:Any]])?.first?["text"] as? String==delivered
+        }
+        try require(userWrites.count==1,"retry wrote a second copy of an already delivered phone message")
+    }))
     cases.append(("VR-015 retracting a lookup preserves the pre-existing book and its artwork", {
         let store=try phoneFixture(), wire=TestWire(), s=StorySession()
         let old=Story(title:"小船过桥",summary:"小船在桥下等小兔。")

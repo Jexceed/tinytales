@@ -313,8 +313,10 @@ final class PetCanvas: NSView, NSMenuDelegate {
         let moved = dragged, hadPress = mouseStart != nil
         mouseStart = nil; windowStart = nil; dragged = false
         if moved, let window {
-            let screen = NSScreen.screens.first(where: { $0.frame.intersects(window.frame) }) ?? NSScreen.main
-            if let screen { let f = screen.visibleFrame; window.setFrameOrigin(NSPoint(x: min(max(window.frame.minX, f.minX), f.maxX - window.frame.width), y: min(max(window.frame.minY, f.minY), f.maxY - window.frame.height))) }
+            let frames = NSScreen.screens.map(\.visibleFrame)
+            if let fallback = NSScreen.main?.visibleFrame ?? frames.first {
+                window.setFrameOrigin(PetWindowPlacement.origin(for: window.frame.origin, size: window.frame.size, screens: frames, fallback: fallback))
+            }
             onMove?(window.frame.origin); perform(.landing)
         } else if hadPress && event.clickCount < 2 {
             perform(.greet)

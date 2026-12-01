@@ -407,7 +407,7 @@ struct WelcomeTalkButton: View {
     @ObservedObject var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        Button { model.toggleCall() } label: {
+        Button { MainWindowActions.toggleCall(model, reveal: AppDelegate.showMainWindow) } label: {
             TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion)) { timeline in
                 let glow = reduceMotion ? 0.5 : (sin(timeline.date.timeIntervalSinceReferenceDate * 2.4) + 1) / 2
                 HStack(spacing: 14) {

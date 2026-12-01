@@ -1,5 +1,22 @@
 import Foundation
 
+enum PetWindowPlacement {
+    static func origin(for point: CGPoint, size: CGSize, screens: [CGRect], fallback: CGRect) -> CGPoint {
+        let window = CGRect(origin: point, size: size)
+        let center = CGPoint(x: window.midX, y: window.midY)
+        let screen = screens.first { $0.contains(center) }
+            ?? screens.filter { $0.intersects(window) }.max { first, second in
+                let a = first.intersection(window), b = second.intersection(window)
+                return a.width * a.height < b.width * b.height
+            }
+            ?? fallback
+        return CGPoint(
+            x: max(screen.minX, min(point.x, screen.maxX - size.width)),
+            y: max(screen.minY, min(point.y, screen.maxY - size.height))
+        )
+    }
+}
+
 enum PetBehavior: String, CaseIterable {
     case lookAround, readBook, stretch, sway, star, nap, greet, affection, landing
 

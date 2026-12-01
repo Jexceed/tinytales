@@ -25,7 +25,6 @@ import AppKit
         }
         NSApplication.shared.setActivationPolicy(.regular)
         if let url = Bundle.main.url(forResource: "TinyTales", withExtension: "icns"), let icon = NSImage(contentsOf: url) { NSApplication.shared.applicationIconImage = icon }
-        DesktopPetController.shared.registerOpener { Self.openMainWindow?() }
         if let model = Self.launchModel { DesktopPetController.shared.attach(model) }
         let forcePetOnly = args.contains("--sample-pet-only-launch")
         let shouldOpenMain = !forcePetOnly && ((args.contains("--verify-launch") || args.contains("--inspect-launch")) || (Self.launchModel?.shouldOpenMainWindowOnLaunch ?? true))
@@ -38,6 +37,10 @@ import AppKit
                 if let model = Self.launchModel { LaunchVerification.run(model) }
             }
         }
+    }
+    static func showMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        openMainWindow?()
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { Self.openMainWindow?(); return true }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -214,14 +217,18 @@ import AppKit
             .windowResizability(.contentMinSize)
             .commands {
                 CommandGroup(replacing: .newItem) { Button("新的一段对话") { model.newConversation(); AppDelegate.openMainWindow?() }.keyboardShortcut("n", modifiers: .command).disabled(model.inCall) }
-                CommandGroup(replacing: .appSettings) { Button("故事屋设置…") { model.requestParent = true }.keyboardShortcut(",", modifiers: .command) }
+                CommandGroup(replacing: .appSettings) {
+                    Button("故事屋设置…") { MainWindowActions.openSettings(model, reveal: AppDelegate.showMainWindow) }
+                        .keyboardShortcut(",", modifiers: .command)
+                }
                 CommandMenu("桌宠") {
                     Button(model.settings.desktopPetEnabled ? "隐藏桌宠" : "显示桌宠") { var s = model.settings; s.desktopPetEnabled.toggle(); model.updateSettings(s) }.keyboardShortcut("p", modifiers: [.command, .shift])
                     Button("打开桌宠聊天") { DesktopPetController.shared.showQuickChat() }
                 }
                 CommandMenu("通话") {
-                    Button(model.inCall ? "挂断电话" : "和莉莉通话") { model.toggleCall() }.keyboardShortcut("l", modifiers: [.command, .shift])
-                    Button(model.phone?.muted == true ? "取消麦克风静音" : "麦克风静音") { model.phone?.toggleMute() }.disabled(!model.inCall || model.isCorrectingVoice || model.phone?.windingDown == true)
+                    Button(model.inCall ? "挂断电话" : "和莉莉通话") { MainWindowActions.toggleCall(model, reveal: AppDelegate.showMainWindow) }
+                        .keyboardShortcut("l", modifiers: [.command, .shift]).disabled(!model.canToggleCall)
+                    Button(model.phone?.muted == true ? "取消麦克风静音" : "麦克风静音") { model.phone?.toggleMute() }.disabled(!model.inCall || model.voiceCorrectionActive || model.phone?.windingDown == true)
                 }
             }
     }

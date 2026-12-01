@@ -76,10 +76,10 @@ struct StoryBooks: View {
 
 struct MainView:View {
     @ObservedObject var model:AppModel
-    @Environment(\.openWindow) private var openWindow
     @State private var deletionCandidate:ConversationItem?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var paneHeight:CGFloat = 600
+    @State private var tailFollow = ConversationTailFollow()
     var body:some View {
         HStack(spacing:0) {
             sidebar
@@ -93,11 +93,11 @@ struct MainView:View {
             } message: {item in
                 Text("“\(item.title)”及其中的故事和配图将被删除，无法恢复。" + (model.selectedConversationID == item.id && (model.busy || model.inCall) ? "正在进行的通话或生成也会停止。" : ""))
             }
-            .onChange(of:model.requestParent) {_,requested in if requested {model.requestParent=false;model.showParent=true}}
-            .onAppear {DesktopPetController.shared.registerOpener {openWindow(id:"main")}}
     }
     private var conversationPane:some View {
         let conversation = model.conversationMessages
+        let waiting = (model.busy && !conversation.contains(where: { $0.isStreaming })) || !model.artworkActivity.isEmpty
+        let progress = model.artworkActivity.isEmpty ? model.activity : model.artworkActivity
         return VStack(spacing:0) {
             header
             Divider().overlay(Color.lilacEdge.opacity(0.15))
@@ -127,30 +127,51 @@ struct MainView:View {
                                 .modifier(BubbleEntrance(isUser:message.isUser,createdAt:message.createdAt,reduceMotion:reduceMotion))
                                 .id(message.id)
                         }
-                        if (model.busy && !conversation.contains(where:{$0.isStreaming})) || !model.artworkActivity.isEmpty {
-                            let waitText = !model.artworkActivity.isEmpty ? model.artworkActivity : model.activity.isEmpty ? "莉莉在想…" : model.activity
+                        if waiting {
+                            let waitText = progress.isEmpty ? "莉莉在想…" : progress
                             if !model.artworkActivity.isEmpty || PaintingStatus.isDrawing(model.activity) {PaintingBubble(text:waitText)}
                             else {ThinkingBubble(text:waitText)}
                         }
-                        Color.clear.frame(height:1).id("end")
-                    }.padding(.horizontal,28).padding(.vertical,20).frame(maxWidth:820).frame(maxWidth:.infinity)
+                        Color.clear.frame(height: 20).id("tail")
+                    }.padding(.horizontal,28).padding(.top,20).frame(maxWidth:820).frame(maxWidth:.infinity)
+                        .onGeometryChange(for: CGRect.self) { geometry in
+                            geometry.frame(in: .named("conversationScroll"))
+                        } action: { frame in
+                            tailFollow.observe(contentFrame: frame, viewportHeight: paneHeight)
+                        }
                 }
-                .background(GeometryReader {geometry in Color.clear.onAppear {paneHeight=geometry.size.height}.onChange(of:geometry.size.height) {_,height in paneHeight=height}})
+                .coordinateSpace(name: "conversationScroll")
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    paneHeight = height
+                }
                 .onChange(of:model.showsWelcomeTalkButton) { _,visible in
+                    tailFollow = ConversationTailFollow()
                     if visible { proxy.scrollTo("welcome",anchor:.top) }
+                    else if !conversation.isEmpty { followConversation(with: proxy, animated: false) }
                 }
-                .onChange(of:model.selectedConversationID) {_,_ in
+                .onChange(of:model.selectedConversationID, initial: true) {_,_ in
+                    tailFollow = ConversationTailFollow()
                     if model.showsWelcomeTalkButton { proxy.scrollTo("welcome",anchor:.top) }
-                    else { proxy.scrollTo("end",anchor:.bottom) }
+                    else { followConversation(with: proxy, animated: false) }
                 }
-                .onChange(of:model.messages.count) {_,_ in if !model.showsWelcomeTalkButton { withAnimation {proxy.scrollTo("end",anchor:.bottom)} }}
-                .onChange(of:model.messages.last?.text) {_,_ in if !model.showsWelcomeTalkButton { proxy.scrollTo("end",anchor:.bottom) }}
-                .onChange(of:model.messages.last?.artwork?.id) {_,_ in if !model.showsWelcomeTalkButton { proxy.scrollTo("end",anchor:.bottom) }}
-                .onChange(of:model.busy) {_,active in if active && !model.showsWelcomeTalkButton { withAnimation {proxy.scrollTo("end",anchor:.bottom)} }}
-                .onChange(of:model.artworkActivity) {_,status in if !status.isEmpty && !model.showsWelcomeTalkButton { withAnimation {proxy.scrollTo("end",anchor:.bottom)} }}
+                .onChange(of: conversation.count) { _,_ in followConversation(with: proxy) }
+                .onChange(of: conversation.last?.text) { _,_ in followConversation(with: proxy, animated: false) }
+                .onChange(of: conversation.last?.artwork?.id) { _,_ in followConversation(with: proxy, animated: false) }
+                .onChange(of: waiting) { _,_ in followConversation(with: proxy) }
+                .onChange(of: progress) { _,_ in if waiting { followConversation(with: proxy) } }
             }
             composer.frame(maxWidth:820).frame(maxWidth:.infinity)
         }.frame(maxWidth:.infinity,maxHeight:.infinity).background(StorySkyBackdrop())
+    }
+    private func followConversation(with proxy: ScrollViewProxy, animated: Bool = true) {
+        guard tailFollow.followsLatest, !model.showsWelcomeTalkButton else { return }
+        if animated && !reduceMotion {
+            withAnimation { proxy.scrollTo("tail", anchor: .bottom) }
+        } else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { proxy.scrollTo("tail", anchor: .bottom) }
+        }
     }
     private var sidebar:some View {
         VStack(alignment:.leading,spacing:18) {
@@ -186,7 +207,10 @@ struct MainView:View {
                                   HStack(alignment:.top,spacing:10) {
                                     let thumbnail=item.isGenerating || item.hasError ? nil : model.thumbnailURL(for:item).flatMap{ArtworkThumbnails.image(at:$0)}
                                     Group {
-                                        if item.isGenerating {ProgressView().controlSize(.small)}
+                                        if item.isGenerating {
+                                            if reduceMotion { Image(systemName:"ellipsis").foregroundStyle(tint.edge) }
+                                            else { ProgressView().controlSize(.small) }
+                                        }
                                         else if item.hasError {Image(systemName:"exclamationmark").foregroundStyle(Color(red:0.72,green:0.35,blue:0.14))}
                                         else if let thumbnail {Image(nsImage:thumbnail).resizable().scaledToFill().frame(width:34,height:34).clipShape(Circle()).accessibilityHidden(true)}
                                         else {Image(systemName:item.storyID == nil ? "bubble.left.fill" : "book.closed.fill").foregroundStyle(tint.edge)}
@@ -319,7 +343,7 @@ struct PhoneButton: View {
     @ObservedObject var model: AppModel
     var compact = false
     var body: some View {
-        Button { model.toggleCall() } label: {
+        Button { MainWindowActions.toggleCall(model, reveal: AppDelegate.showMainWindow) } label: {
             if compact {
                 CallActivityOrb(mode:model.callVisualMode,level:model.callVisualLevel,size:48,hangupBadge:model.inCall)
             } else {
@@ -332,7 +356,8 @@ struct PhoneButton: View {
                     .overlay(RoundedRectangle(cornerRadius:18).strokeBorder(.white.opacity(0.3)))
                     .shadow(color:(model.inCall ? hangup : Color.sage).opacity(0.32),radius:7,x:0,y:4)
             }
-        }.buttonStyle(StoryButtonStyle()).help(model.inCall ? "挂断电话" : "给莉莉打电话")
+        }.buttonStyle(StoryButtonStyle()).disabled(!model.canToggleCall).opacity(model.canToggleCall ? 1 : 0.5)
+            .help(model.inCall ? "挂断电话" : model.busy ? "回复完成后可以打电话" : "给莉莉打电话")
             .accessibilityLabel(model.inCall ? "挂断电话" : "开始通话")
     }
 }
@@ -353,6 +378,8 @@ struct NativeComposer: View {
         VStack(spacing: 10) {
             if model.inCall {
                 CallActivityPanel(model: model)
+            } else if model.isCorrectingVoice {
+                VoiceCorrectionEditor(model: model)
             }
             HStack(spacing: 13) {
                 if !model.inCall {

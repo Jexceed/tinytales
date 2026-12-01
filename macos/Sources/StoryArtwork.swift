@@ -4,6 +4,10 @@ import ImageIO
 import os
 
 struct GeneratedArtwork { var data: Data; var caption: String; var source: Story? = nil; var fileExtension = "png" }
+struct ArtworkObservation {
+    let context: String
+    let dataURL: String?
+}
 struct IllustrationRequest {
     var text: String
     var story: Story?
@@ -88,7 +92,46 @@ enum ArtworkArchive {
         if removedImage || removedRecord { writes.withLock { $0 &+= 1 } }
     }
     static func clear(storyID: String? = nil, keepingIDs: Set<String> = []) {
-        remove(keepingIDs:keepingIDs) { storyID == nil || $0.storyID == storyID }
+        if let storyID {
+            remove(keepingIDs:keepingIDs) { $0.storyID == storyID }
+            return
+        }
+        guard directory.path == directory.resolvingSymlinksInPath().path,
+              let files = try? FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:[.isRegularFileKey, .isSymbolicLinkKey]) else { return }
+        var removed = false
+        for file in files where ["jpg", "png", "json"].contains(file.pathExtension) {
+            let id = file.deletingPathExtension().lastPathComponent
+            guard UUID(uuidString:id) != nil, !keepingIDs.contains(id),
+                  let attributes = try? file.resourceValues(forKeys:[.isRegularFileKey, .isSymbolicLinkKey]),
+                  attributes.isRegularFile == true || attributes.isSymbolicLink == true else { continue }
+            if (try? FileManager.default.removeItem(at:file)) != nil { removed = true }
+        }
+        if removed { writes.withLock { $0 &+= 1 } }
+    }
+    static func observation(for text: String, artwork: StoryArtwork?) -> ArtworkObservation? {
+        guard let artwork, UUID(uuidString:artwork.id) != nil,
+              Safety.matches(text,"(?:这|刚才那|原来那|刚刚那|上次那)(?:[张幅个])?(?:图片|插画|配图|画|图)|(?:画|图)(?:片|面)?[里中上]"),
+              !Safety.matches(text,"(?:不要|别|不想|不用)看(?:这|那)?(?:[张幅])?(?:画|图)|(?:画|图)(?:片|面)?(?:就)?不看了") else { return nil }
+        let description = artwork.caption.isEmpty ? artwork.storyText : artwork.caption
+        let safeDescription = [artwork.displayTitle, description].filter {
+            !$0.isEmpty && !Safety.isPrivate($0) && !Safety.isRisk($0)
+        }.joined(separator:"\n")
+        let notes = safeDescription.isEmpty ? "" : "\n本机存档说明（仅供参考）：\n" + String(safeDescription.prefix(1200))
+        let url = artwork.url
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        if directory.path == directory.resolvingSymlinksInPath().path,
+           let attributes = try? url.resourceValues(forKeys:keys),
+           attributes.isRegularFile == true, attributes.isSymbolicLink != true,
+           let size = attributes.fileSize, size > 0, size <= 8_000_000,
+           let bytes = try? Data(contentsOf:url), bytes.count <= 8_000_000,
+           let source = CGImageSourceCreateWithData(bytes as CFData,nil),
+           let type = CGImageSourceGetType(source) as String?,
+           ["public.jpeg", "public.png"].contains(type) {
+            let mime = type == "public.jpeg" ? "jpeg" : "png"
+            return ArtworkObservation(context:"用户正在询问当前会话显示的这幅旧画。请按真实画面回答。" + notes,
+                                      dataURL:"data:image/\(mime);base64," + bytes.base64EncodedString())
+        }
+        return ArtworkObservation(context:"用户正在询问当前会话的旧画，原图不可用。只依据已存说明，不声称看见原图。" + notes, dataURL:nil)
     }
     static func remove(keepingIDs: Set<String>, matching: (StoryArtwork) -> Bool) {
         guard directory.path == directory.resolvingSymlinksInPath().path else { return }
@@ -190,11 +233,14 @@ enum PictureRequest: Equatable {
             let scene = Scene.named(in:clause) ?? (observation ? Scene.observationScene(in:clause) : nil)
             let choosing = Safety.matches(clause, "看|打开|展示|换成|换一|改成|给我.{0,4}找")
             let library = Safety.matches(clause, "图库|图片库|素材")
-            let redrawing = Safety.matches(clause, "重新画|再画|生成|画出来|请(?:你|帮我|给我)?画|(?:帮我|给我|你来)画")
-            if choosing && (library || scene != nil) && !redrawing { self = .gallery(scene); continue }
-            let asksAssistant = Safety.matches(clause, "(?:给我|帮我|请你|你能|你来|你|我要你).{0,15}(?:画|绘)|把.{0,35}故事.{0,10}画出来")
-            if story && !asksAssistant { continue }
-            if asksAssistant || Safety.matches(clause, "^(?:请|再|现在|开始)?(?:画图|出图|绘制)|生成.{0,10}图|(?:想|要|给我|让我们).{0,5}看.{0,35}(?:图|画)|画出来|画一下|配[一张幅些]*图|^(?:请|再|请你|帮我|给我)?画(?:出|[一张幅个只])|把.{0,35}画") {
+            let drawingAction = Safety.matches(clause,
+                "^(?:(?:我说|还是|那就|现在|开始|重新|再|请|你来|你能不能|你能|你|我要你|帮我|给我)\\s*)*(?:画(?:图|出(?!了)|一下|画(?:吧|呀|好吗|$)|[一张幅个只辆朵条棵座])|出图|绘制|配[一张幅些]*图|生成.{0,10}(?:图片|插画|图)|把.{1,45}画(?:出来|成.{1,12}(?:图|画)))")
+            let drawingIdiom = clause.contains("画") && ClassicalKnowledge.exactMatches(clause).contains { $0.kind == "idiom" && $0.title.contains("画") }
+            let discussingOtherThing = drawingIdiom || Safety.matches(clause,"(?:看|知道|喜欢).{0,12}(?:动画片|动画电影|地图|动画视频)|把(?:这?[张幅])?画.{0,6}(?:丢了|弄丢|忘了|收起来)")
+            if discussingOtherThing && !drawingAction { self = .discussion; continue }
+            if choosing && (library || scene != nil) && !drawingAction { self = .gallery(scene); continue }
+            let asksForPicture = Safety.matches(clause, "(?:想|要|给我|让我们).{0,5}看(?:看)?(?:[一两][张幅].{0,32}(?:图|画)|.{0,32}(?:的画|图片|插画))")
+            if drawingAction || (!story && asksForPicture) {
                 self = .drawing
             }
         }
@@ -242,7 +288,8 @@ enum StoryIntent {
     init(conversationID: String? = nil) { self.conversationID = conversationID }
     var current: Story?
     var currentPictureID:String?
-    func reset() { current = nil;currentPictureID=nil }
+    var restoredArtwork: StoryArtwork?
+    func reset() { current = nil;currentPictureID=nil;restoredArtwork=nil }
 }
 protocol StoryIllustratingModel: PartnerModel {
     func illustrate(_ request: IllustrationRequest) async throws -> GeneratedArtwork

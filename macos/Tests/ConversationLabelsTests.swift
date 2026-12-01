@@ -2,6 +2,13 @@ import Foundation
 
 @MainActor func conversationLabelsTestCases() -> [(String,@MainActor () async throws -> Void)] {
     [
+        ("CL-007 invitation wording supplies a title while personal details stay private", {
+            let invitation = "我叫小兔去森林玩"
+            try expect(ConversationLabels.messageTitle(from:invitation) == invitation,"an ordinary invitation was mistaken for an identity disclosure")
+            for disclosure in ["我叫小明","我叫周来生","我叫小明，明天去森林玩","我叫小兔去玩我叫小明","我住在青橙路","我的学校是青橙幼儿园","我的电话是 12345678900"] {
+                try expect(ConversationLabels.messageTitle(from:disclosure) == nil,"personal details were admitted into a sidebar title")
+            }
+        }),
         ("CL-001 legacy placeholders get distinct content labels without rewriting archives", {
             let store=try fixture();defer{remove(store)}
             let stories=[

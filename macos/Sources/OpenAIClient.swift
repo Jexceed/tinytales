@@ -32,18 +32,33 @@ final class OpenAIClient: StreamingPartnerModel, StoryIllustratingModel {
     var onModeration: ((Bool, [String]) -> Void)?
     var onVoiceIntentRequest:(() async throws -> Void)?
     var onTranscriptionRequest:(() async throws -> Void)?
-    init(key: String, model: String = ProcessInfo.processInfo.environment["OPENAI_TEXT_MODEL"] ?? "gpt-6-luna", testTransport: ((String, [String: Any]) async throws -> [String: Any])? = nil,transcriptionModel:String="gpt-transcribe") {
+    init(key: String, model: String = ProcessInfo.processInfo.environment["OPENAI_TEXT_MODEL"] ?? "gpt-6-luna", testTransport: ((String, [String: Any]) async throws -> [String: Any])? = nil, transcriptionModel: String = "gpt-transcribe", sessionConfiguration: URLSessionConfiguration? = nil) {
         self.key = key; self.model = model; self.testTransport = testTransport;self.transcriptionModel=transcriptionModel
-        let config = URLSessionConfiguration.ephemeral
+        let config = sessionConfiguration ?? URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 35; config.timeoutIntervalForResource = 70
         config.urlCache = nil; config.httpCookieStorage = nil
         let env = ProcessInfo.processInfo.environment
-        if let raw = env["HTTPS_PROXY"] ?? env["https_proxy"] ?? env["HTTP_PROXY"], let url = URL(string: raw), let host = url.host {
+        if sessionConfiguration == nil, let raw = env["HTTPS_PROXY"] ?? env["https_proxy"] ?? env["HTTP_PROXY"], let url = URL(string: raw), let host = url.host {
             config.connectionProxyDictionary = [kCFNetworkProxiesHTTPEnable: 1, kCFNetworkProxiesHTTPProxy: host, kCFNetworkProxiesHTTPPort: url.port ?? 80, kCFNetworkProxiesHTTPSEnable: 1, kCFNetworkProxiesHTTPSProxy: host, kCFNetworkProxiesHTTPSPort: url.port ?? 80]
         }
         session = URLSession(configuration: config)
         let artConfig = config.copy() as! URLSessionConfiguration; artConfig.timeoutIntervalForRequest = 150; artConfig.timeoutIntervalForResource = 180
         artworkSession = URLSession(configuration:artConfig)
+    }
+    private func httpFailure(_ path: String, status: Int, body: Data) -> PartnerError {
+        let error = ((try? JSONSerialization.jsonObject(with:body)) as? [String:Any])?["error"] as? [String:Any] ?? [:]
+        onAPIFailure?(path,status,error["code"] as? String ?? "",error["param"] as? String ?? "")
+        switch status {
+        case 401: return .message("连接凭证暂时不可用，请在设置里重新连接故事伙伴。")
+        case 403, 404: return .message("当前项目没有这个模型的访问权限。")
+        case 429: return .message("云端额度或频率达到上限，请稍后重试。")
+        case 400: return .message("云端没有接受这次请求，请检查模型与接口配置。")
+        default: return .message("云端暂时没有连上，稍后再试。")
+        }
+    }
+    private func transportFailure(_ error: URLError) -> Error {
+        if error.code == .cancelled || Task.isCancelled { return CancellationError() }
+        return PartnerError.message(error.code == .timedOut ? "这次等得有点久，请稍后再试。" : "暂时没有连上云端，请检查网络和代理。")
     }
     private func send(_ path: String, body: Data, contentType: String = "application/json", long: Bool = false) async throws -> [String: Any] {
         try Task.checkCancellation()
@@ -57,22 +72,12 @@ final class OpenAIClient: StreamingPartnerModel, StoryIllustratingModel {
             try Task.checkCancellation()
             guard let http = response as? HTTPURLResponse else { throw PartnerError.message("云端暂时没有回应。") }
             guard (200..<300).contains(http.statusCode) else {
-                let error = ((try? JSONSerialization.jsonObject(with:data)) as? [String:Any])?["error"] as? [String:Any] ?? [:]
-                onAPIFailure?(path,http.statusCode,error["code"] as? String ?? "",error["param"] as? String ?? "")
-                switch http.statusCode {
-                case 401: throw PartnerError.message("连接凭证暂时不可用，请在设置里重新连接故事伙伴。")
-                case 403, 404: throw PartnerError.message("当前项目没有这个模型的访问权限。")
-                case 429: throw PartnerError.message("云端额度或频率达到上限，请稍后重试。")
-                case 400: throw PartnerError.message("云端没有接受这次请求，请检查模型与接口配置。")
-                default: throw PartnerError.message("云端暂时没有连上，稍后再试。")
-                }
+                throw httpFailure(path,status:http.statusCode,body:data)
             }
             guard let value = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw PartnerError.message("云端返回了不完整的内容。") }
             return value
-        } catch is CancellationError { throw CancellationError() }
-        catch let error as URLError {
-            if error.code == .cancelled { throw CancellationError() }
-            throw PartnerError.message(error.code == .timedOut ? "这次等得有点久，请稍后再试。" : "暂时没有连上云端，请检查网络和代理。")
+        } catch let error as URLError {
+            throw transportFailure(error)
         }
     }
     func voiceIntentRequest(instructions:String,input:String,schema:[String:Any]) async throws -> String {
@@ -139,30 +144,49 @@ final class OpenAIClient: StreamingPartnerModel, StoryIllustratingModel {
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/responses")!)
         request.httpMethod = "POST"; request.httpBody = try JSONSerialization.data(withJSONObject: body)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization"); request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let (bytes, response) = try await session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw PartnerError.message("暂时没有连上故事伙伴，请稍后重试。") }
-        var events = ResponseEvents(), frames = OpenAIEventLines(), last = ""
-        for try await line in bytes.lines {
+        do {
             try Task.checkCancellation()
-            if let event = try frames.receive(line) {
-                onStreamEvent?(event["type"] as? String ?? "unknown")
-                if let text = try events.receive(event), text != last { last = text; try await onReply(text) }
-                if let completed = events.completed { return try output(completed) }
+            let (bytes, response) = try await session.bytes(for: request)
+            try Task.checkCancellation()
+            guard let http = response as? HTTPURLResponse else { throw PartnerError.message("云端暂时没有回应。") }
+            if !(200..<300).contains(http.statusCode) {
+                var errorData = Data()
+                for try await byte in bytes.prefix(65_536) { errorData.append(byte) }
+                throw httpFailure("responses",status:http.statusCode,body:errorData)
             }
+            var events = ResponseEvents(), frames = OpenAIEventLines(), last = ""
+            for try await line in bytes.lines {
+                try Task.checkCancellation()
+                if let event = try frames.receive(line) {
+                    onStreamEvent?(event["type"] as? String ?? "unknown")
+                    if let text = try events.receive(event), text != last { last = text; try await onReply(text) }
+                    if let completed = events.completed { return try output(completed) }
+                }
+            }
+            try Task.checkCancellation()
+            throw PartnerError.message("这句话还没说完整，请再试一次。")
+        } catch let error as URLError {
+            throw transportFailure(error)
         }
-        throw PartnerError.message("这句话还没说完整，请再试一次。")
     }
     func speech(_ text: String, voice: String) async throws -> Data {
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/audio/speech")!)
         request.httpMethod = "POST"
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization"); request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["model": "gpt-4o-mini-tts", "voice": voice, "input": text, "response_format": "wav", "instructions": VoiceStyle.delivery, "speed": 1])
-        let (data, response) = try await session.data(for: request)
-        try Task.checkCancellation()
-        speechDiagnostics = ["status": (response as? HTTPURLResponse)?.statusCode ?? 0, "bytes": data.count]
-        if let error = (try? JSONSerialization.jsonObject(with:data)) as? [String:Any], let details = error["error"] as? [String:Any] { speechDiagnostics["code"] = details["code"] as? String ?? ""; speechDiagnostics["type"] = details["type"] as? String ?? "" }
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), data.count > 44 else { throw PartnerError.message("声音暂时没准备好，稍后再试。") }
-        return data
+        do {
+            try Task.checkCancellation()
+            let (data, response) = try await session.data(for: request)
+            try Task.checkCancellation()
+            speechDiagnostics = ["status": (response as? HTTPURLResponse)?.statusCode ?? 0, "bytes": data.count]
+            if let error = (try? JSONSerialization.jsonObject(with:data)) as? [String:Any], let details = error["error"] as? [String:Any] { speechDiagnostics["code"] = details["code"] as? String ?? ""; speechDiagnostics["type"] = details["type"] as? String ?? "" }
+            guard let http = response as? HTTPURLResponse else { throw PartnerError.message("声音暂时没准备好，稍后再试。") }
+            guard (200..<300).contains(http.statusCode) else { throw httpFailure("audio/speech",status:http.statusCode,body:data) }
+            guard data.count > 44 else { throw PartnerError.message("声音暂时没准备好，稍后再试。") }
+            return data
+        } catch let error as URLError {
+            throw transportFailure(error)
+        }
     }
     func transcribe(_ wav: Data) async throws -> String {
         guard wav.count > 300, wav.count <= 8_000_000 else { throw PartnerError.message("这段声音太短或太长了，请再说一句短的。") }

@@ -185,6 +185,11 @@ enum ClassicalKnowledge {
         let value = normalized(title).replacingOccurrences(of:"第二首",with:"其二").replacingOccurrences(of:"第一首",with:"其一")
         return ([entry.title] + entry.aliases).contains { normalized($0) == value }
     }
+    static func namesOriginalWork(_ query: String) -> Bool {
+        !namedTitles(in:query).isEmpty
+            && Safety.matches(query,"(?:[编写]|创作).{0,10}(?:[个篇段]|原创|叫|题名|名为|题为).{0,14}《|(?:原创|自己编|取名|起名|名叫|名字[是叫]|题为).{0,14}《")
+            && !Safety.matches(query,"古诗|诗词|唐诗|成语|诗句|原文|改编|背诵|背一下|背一遍|背一首|朗读")
+    }
     static func lookupQuery(_ proposed: String, requestedIn message: String) -> String {
         let titles = namedTitles(in:message)
         guard !titles.isEmpty else { return proposed }
@@ -211,8 +216,12 @@ enum ClassicalKnowledge {
     }
     private static func exact(_ entry:ClassicalEntry,in query:String)->Bool {
         let value=normalized(query).replacingOccurrences(of:"第一首",with:"其一").replacingOccurrences(of:"第二首",with:"其二")
-        if entry.id=="poem-min-nong-2",value.range(of:"悯农其一|春种一粒粟|秋收万颗子|四海无闲田|农夫犹饿死",options:.regularExpression) != nil {return false}
-        if entry.id=="poem-min-nong-1",value.range(of:"悯农其二|锄禾日当午|汗滴禾下土|谁知盘中餐|粒粒皆辛苦",options:.regularExpression) != nil {return false}
+        if entry.id == "poem-min-nong-1" || entry.id == "poem-min-nong-2" {
+            let first = Safety.matches(value,"悯农其一|悯农其二(?:和|与|及|再背)?其一|春种一粒粟|秋收万颗子|四海无闲田|农夫犹饿死")
+            let second = Safety.matches(value,"悯农其二|悯农其一(?:和|与|及|再背)?其二|锄禾|汗滴禾下土|谁知盘中餐|粒粒皆辛苦")
+            if entry.id == "poem-min-nong-1" { return first }
+            return second || (!first && value.contains("悯农"))
+        }
         if ([entry.title]+entry.aliases).contains(where:{ title in
             if title.count == 1 || title == "江南" || title == "山村" {
                 return (value == title && title != "山村") || matchesShortPoemTitle(title,author:entry.author,in:query)
@@ -226,6 +235,7 @@ enum ClassicalKnowledge {
         }
     }
     static func exactMatches(_ query:String)->[ClassicalEntry] {
+        guard !namesOriginalWork(query) else { return [] }
         let titles = namedTitles(in:query)
         return Array(all.filter { entry in
             titles.isEmpty ? exact(entry,in:query) : titles.contains { hasTitle(entry,named:$0) }
@@ -326,6 +336,7 @@ enum ClassicalKnowledge {
         return result
     }
     static func reference(for query:String) throws -> String {
+        guard !namesOriginalWork(query) else { return "" }
         let entries=contextMatches(query)
         let asksForNamedClassic = !namedTitles(in:query).isEmpty && Safety.matches(normalized(query), "背|古诗|诗词|唐诗|成语|诗句|原文")
         guard !entries.isEmpty || asksForNamedClassic else{return ""}

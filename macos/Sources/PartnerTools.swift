@@ -61,6 +61,9 @@ struct PartnerToolResult {
         var outputImage: Data?
         switch name {
         case "lookup_classics":
+            guard !ClassicalKnowledge.namesOriginalWork(text) else {
+                return PartnerToolResult(output:["status":"no_classic_requested"])
+            }
             let proposed = String((args["query"] as? String ?? "").prefix(600))
             let query = ClassicalKnowledge.lookupQuery(proposed, requestedIn:text)
             let entries=ClassicalKnowledge.search(query,kind:args["kind"] as? String ?? "all")

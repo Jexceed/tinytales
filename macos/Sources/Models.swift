@@ -102,6 +102,7 @@ struct ChatMessage: Identifiable, Codable {
     var isRetracted = false
     var isInterrupted = false
     var contextApproved = true
+    var retryable: Bool?
     var heardText: String?
     var artwork: StoryArtwork?
     var suggestions:[String] = []
@@ -123,7 +124,7 @@ struct ChatMessage: Identifiable, Codable {
     // Wire identifiers and unfinished UI state only belong to the live call.
     enum CodingKeys: String, CodingKey {
         case id, createdAt, isUser, text, activities, sceneID, word, source
-        case isInterrupted, contextApproved, heardText, artwork, suggestions
+        case isInterrupted, contextApproved, retryable, heardText, artwork, suggestions
     }
 
     var forLocalHistory: Self? {
@@ -139,7 +140,7 @@ struct ChatMessage: Identifiable, Codable {
         guard !saved.text.isEmpty, saved.text != "…", !Safety.containsContactDetails(saved.text) else { return nil }
         if isUser {
             let localOnly = awaitsInputReview || source == "legacyNote"
-            guard !Safety.isPrivate(saved.text),
+            guard !Safety.isPrivateConversationInput(saved.text),
                   contextApproved || (localOnly && !Safety.isRisk(saved.text)) else { return nil }
         }
         return saved
@@ -189,6 +190,16 @@ enum Safety {
     static func matches(_ text: String, _ pattern: String) -> Bool { text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
     static func isPrivate(_ text: String) -> Bool {
         shouldProtectUserInput(text) || matches(text, #"我(?:叫|住在|家在).{1,30}"#)
+    }
+    static func isPrivateConversationInput(_ text: String) -> Bool {
+        if shouldProtectUserInput(text) || matches(text, #"我(?:住在|家在).{1,30}"#) { return true }
+        // “叫某人去做什么” expresses an invitation or instruction.
+        let action = #"去(?:.{1,16})?(?:玩耍|玩(?:游戏)?|看看|散步|唱歌|找朋友|上学|睡觉)|(?:来|一起)(?:玩耍|玩游戏|看看|看书|帮忙|散步|唱歌)|(?:帮|给)[我你他她它].{2,20}"#
+        return text.components(separatedBy:CharacterSet(charactersIn:"，。！？；,.!?;\n")).contains { clause in
+            let phrases = clause.components(separatedBy:"我叫")
+            guard phrases.count > 1 else { return false }
+            return phrases.count > 2 || !matches(phrases[1], #"^.{1,12}?(?:"# + action + #").{0,12}$"#)
+        }
     }
     // Assistant self-introductions ("我叫莉莉") are not user disclosures.
     // Persistence is validated separately by the memory/story tools.
@@ -270,6 +281,7 @@ struct ConversationSnapshot {
     var activity=""
     var error=""
     var hasUnreadReply=false
+    var correctionDraft=""
 }
 extension Story {
     var resumeText:String {

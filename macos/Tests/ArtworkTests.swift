@@ -13,6 +13,62 @@ let trainArtworkPlan: [String: Any] = ["ready":true,"sameStory":false,"title":"�
 
 @MainActor func artworkTestCases() -> [(String, @MainActor () async throws -> Void)] {
     [
+        ("AI-011 non-picture uses of drawing words cannot start a drawing or gallery lookup", {
+            let store = try fixture(); defer { remove(store) }
+            for text in ["你知道画蛇添足吗", "给我讲一个画蛇添足的故事", "我想看动画片", "你喜欢看动画片吗", "我想看地图", "我把画弄丢了"] {
+                let model = FakeIllustrator([tools([call("illustrate_story"),call("show_picture",["id":"rain"])]),modern("我们可以聊聊这个。",narrative:false)])
+                var galleryReads = 0
+                let engine = CompanionEngine(store:store,model:model,image:{ _ in galleryReads += 1; return Data([1]) })
+                let reply = try await engine.turn(text)
+                try expect(reply.artwork == nil && reply.sceneID == nil && model.illustrationRequests.isEmpty && galleryReads == 0, "misread image intent: " + text)
+            }
+            try expect(PictureRequest("我想看动画片，还是请给我画一只兔子吧") == .drawing, "explicit correction was lost")
+            try expect(PictureRequest("请把刚才的兔子画出来") == .drawing, "explicit action was lost")
+        }),
+        ("AI-012 restored art travels only with a picture question and missing data has an honest fallback", {
+            let store = try fixture(); defer { remove(store) }
+            let bytes = try artworkFixtureData(jpeg:true)
+            let art = StoryArtwork(storyID:UUID().uuidString,title:"戴帽子的小熊",storyText:"小熊在公园",caption:"小熊戴了一顶蓝帽子。",fileExtension:"jpg")
+            try ArtworkArchive.save(art,data:bytes)
+            defer { ArtworkArchive.remove(art) }
+            let model = FakeModel((0..<3).map { _ in modern("我们一起看一看。",narrative:false) })
+            let engine = CompanionEngine(store:store,model:model)
+            engine.session.restoredArtwork = art
+            _ = try await engine.turn("这张画的帽子是什么颜色？")
+            _ = try await engine.turn("我们聊聊风筝吧。")
+            try FileManager.default.removeItem(at:art.url)
+            _ = try await engine.turn("这幅画里是谁？")
+
+            func visualInput(_ request: Int) -> [[String:String]] {
+                model.inputs[request].compactMap { $0["content"] as? [[String:String]] }.flatMap { $0 }
+            }
+            try expect(visualInput(0).contains { $0["image_url"] == "data:image/jpeg;base64," + bytes.base64EncodedString() }, "request did not attach the archived pixels")
+            try expect(visualInput(0).contains { $0["text"]?.contains("蓝帽子") == true }, "request did not include the archived caption")
+            try expect(visualInput(1).isEmpty, "unrelated conversation reattached or serialized a prior picture")
+            try expect(visualInput(2).count == 1 && visualInput(2)[0]["text"]?.contains("原图不可用") == true, "missing picture claimed available vision")
+        }),
+        ("AI-013 clearing local data removes artwork without a valid index", {
+            let store = try fixture(); defer { remove(store) }
+            let original = ArtworkArchive.directory
+            let directory = store.url.deletingLastPathComponent().appendingPathComponent("artwork",isDirectory:true)
+            ArtworkArchive.directory = directory
+            defer { ArtworkArchive.directory = original }
+            let complete = StoryArtwork(storyID:UUID().uuidString,title:"小熊",storyText:"小熊在看书。")
+            let bytes = try artworkFixtureData()
+            try ArtworkArchive.save(complete,data:bytes)
+            let orphan = directory.appendingPathComponent(UUID().uuidString + ".png")
+            let corruptID = UUID().uuidString
+            let brokenImage = directory.appendingPathComponent(corruptID + ".jpg")
+            let brokenIndex = directory.appendingPathComponent(corruptID + ".json")
+            let unrelated = directory.appendingPathComponent("example.txt")
+            try bytes.write(to:orphan)
+            try bytes.write(to:brokenImage)
+            try Data("incomplete".utf8).write(to:brokenIndex)
+            try Data("unmanaged".utf8).write(to:unrelated)
+            try store.clear()
+            let files = try FileManager.default.contentsOfDirectory(atPath:directory.path)
+            try expect(files == ["example.txt"],"clearing kept orphan artwork or removed unmanaged files")
+        }),
         ("AI-009 declining pictures or discussing drawing never opens an image even on a tool call", {
             let store = try fixture(); defer { remove(store) }
             for text in ["不想看图库里的《一颗种子的愿望》了，聊聊种子吧。","你会画画吗？","给我画一张图片这句话是什么意思？","先别给我看图。","画一只狐狸，算了不画了。","什么是插画？"] {

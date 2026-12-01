@@ -185,6 +185,62 @@ import Foundation
             try await waitFor({!call.active},seconds:1)
             try require(call.notice.contains("休息一下") && wire.closed,"call did not close cleanly after farewell finished")
         }),
+        ("VT-028 early local narration stops displaying speaking when a paragraph drains before more text arrives",{
+            let f=try await fixture();defer{close(f)}
+            try await f.call.sendText("给我讲个小兔送苹果的故事")
+            f.wire.emit(["type":"response.created","response":["id":"stream"]]);await settle()
+            f.wire.emit(["type":"response.output_text.delta","response_id":"stream","item_id":"story","delta":first+"\n\n奶奶拿出蓝盘子"]);await settle()
+            f.speech.requests.first?.chunk(Data(repeating:1,count:9600));await settle()
+            try require(f.call.state == .speaking,"first paragraph did not play")
+            f.speech.finish();await settle();f.audio.drainOutput();await settle()
+            try require(f.call.state == .thinking && f.call.outputLevel == 0 && f.call.canStopCurrentTurn,"silent response gap still looked like playback")
+            f.wire.emit(["type":"response.done","response":["id":"stream","status":"completed","output":[["id":"story","type":"message","content":[["type":"output_text","text":first+"\n\n"+second]]]]]]);await settle()
+            try await waitFor({f.speech.requests.count==2},seconds:1)
+            try require(f.speech.requests.last?.text==second,"narration did not resume at the next paragraph")
+        }),
+        ("VT-028 stop is available during prompt synthesis and late chunks do not begin playback",{
+            let wire=TestWire(),audio=SilentCallAudio(),speech=FakeTeacherSpeech(),store=try phoneFixture()
+            let call=RealtimeCall(store:store,wire:wire,audio:audio,voice:"teacher",teacherSpeech:speech)
+            defer{call.hangUp();speech.finish();try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent())}
+            try await call.connect(history:[],microphone:false)
+            wire.emit(["type":"session.created"]);await settle();wire.emit(["type":"session.updated"]);await settle()
+            try await waitFor({speech.requests.count==1},seconds:1)
+            try require(call.canStopCurrentTurn && call.state == .thinking && audio.received.isEmpty,"synthesizing prompt did not expose stop")
+            await call.stopCurrentTurn()
+            speech.requests.first?.chunk(Data(repeating:1,count:960));speech.finish();await settle()
+            try require(call.active && !call.canStopCurrentTurn && call.state == .listening && audio.received.isEmpty,"cancelled prompt began speaking on its late first chunk")
+        }),
+        ("VT-029 compatible voice verifies the fixed farewell, awaits playback and has a bounded text fallback",{
+            for mode in ["played","mismatch","timeout"] {
+                let store=try phoneFixture(),wire=TestWire(),audio=SilentCallAudio();audio.manualDrain=true
+                let call=RealtimeCall(store:store,wire:wire,audio:audio,voice:"coral",sessionDurationNanoseconds:100_000_000,farewellTimeout:mode=="timeout" ? 150_000_000 : 2_000_000_000)
+                defer{call.hangUp();try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent())}
+                var replies:[String]=[]
+                call.onAssistantText={_,text,_,_,_ in replies.append(text)}
+                try await call.connect(history:[],microphone:false,greet:false)
+                wire.emit(["type":"session.created"]);await settle();wire.emit(["type":"session.updated"]);await settle()
+                try await waitFor({count(wire,"response.create")==1},seconds:1)
+                let request=wire.sent.first{$0["type"] as? String=="response.create"}?["response"] as? [String:Any]
+                let config=wire.sent.first{$0["type"] as? String=="session.update"}?["session"] as? [String:Any]
+                let output=(config?["audio"] as? [String:Any])?["output"] as? [String:Any]
+                try require(replies.count==1 && request?["tool_choice"] as? String=="none" && output?["voice"] as? String=="coral","farewell did not reuse the chosen voice or supplied tools")
+                if mode != "timeout" {
+                    let pcm=Data(repeating:1,count:960)
+                    wire.emit(["type":"response.created","response":["id":"farewell"]]);await settle()
+                    wire.emit(["type":"response.output_audio.delta","response_id":"farewell","item_id":"audio","delta":pcm.base64EncodedString()]);await settle()
+                    let transcript=mode=="played" ? replies[0] : "给你讲一个新的故事。"
+                    await wire.finishAudioTranscript("farewell",item:"audio",text:transcript)
+                    try require(audio.received.isEmpty && call.windingDown,"unverified farewell audio played")
+                    wire.emit(["type":"response.done","response":["id":"farewell","status":"completed","output":[["id":"audio","type":"message","content":[["type":"output_audio","transcript":transcript]]]]]]);await settle()
+                    if mode=="played" {
+                        try require(audio.received==pcm && call.active && call.state == .speaking,"phone failed to wait for the approved farewell to drain")
+                        audio.drainOutput()
+                    }
+                }
+                try await waitFor({!call.active},seconds:1)
+                try require(wire.closed && replies.count==1 && call.notice.contains("休息一下") && (mode=="played" || audio.received.isEmpty),"farewell did not close cleanly with text fallback")
+            }
+        }),
         ("VT-016 a natural pause keeps the default conversation window open and renewed speech cancels the old deadline",{
             let wire=TestWire(),audio=SilentCallAudio()
             // Exercise the production default, rather than a shorter test delay.

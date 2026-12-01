@@ -2,7 +2,100 @@ import Foundation
 import AppKit
 
 @MainActor func conversationHistoryPhoneTestCases() -> [(String,@MainActor () async throws -> Void)] {
-    [("CH-009 reopening a text conversation in a call and then in text restores its own approved turns", {
+    [("CH-010 a failed typed call retry keeps a single message ID", {
+        let store = try phoneFixture(), wire = TestWire()
+        let app = AppModel(store:store,keyProvider:{"fixture"},callFactory:{ store,_,voice,session in
+            RealtimeCall(store:store,wire:wire,audio:SilentCallAudio(),permission:{true},voice:voice,session:session,inputCommitDelay:0)
+        })
+        defer { app.cancel(); try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent()) }
+        app.toggleCall(); try await backgroundWait { wire.connections == 1 }
+        wire.emit(["type":"session.created"]); await settle(); wire.emit(["type":"session.updated"])
+        try await backgroundWait { app.entryOrigin == .voice }
+        let typed="纸船想去风铃岛", id=app.selectedConversationID
+        wire.failingType="conversation.item.create"
+        app.send(typed); try await backgroundWait { app.draft == typed && !app.error.isEmpty }
+        guard let original=try store.messages(in:id).first(where:\.isUser) else { throw PartnerError.message("TEST: failed call lost its message") }
+        wire.failingType=nil
+        app.send()
+        try await backgroundWait { app.messages.first(where:\.isUser)?.contextApproved == true }
+        try require(try store.messages(in:id).filter(\.isUser).map(\.id) == [original.id],"retry added a second voice-call keyboard bubble")
+
+        let next="岛上有一只风筝"
+        @MainActor func sentCopies(of text:String) -> Int {
+            wire.sent.filter {
+                let item=$0["item"] as? [String:Any], content=item?["content"] as? [[String:Any]]
+                return $0["type"] as? String == "conversation.item.create" &&
+                    content?.first?["text"] as? String == text
+            }.count
+        }
+        await settle()
+        wire.failingType="response.create"
+        app.send(next); try await backgroundWait { app.draft == next && !app.error.isEmpty }
+        try require(sentCopies(of:next) == 1 && app.messages.last(where:\.isUser)?.contextApproved == true,
+                    "a reply-start failure lost an already transmitted input")
+        wire.failingType=nil
+        let responses=wire.sent.filter { $0["type"] as? String == "response.create" }.count
+        app.send()
+        try await backgroundWait { wire.sent.filter { $0["type"] as? String == "response.create" }.count > responses }
+        try require(sentCopies(of:next) == 1 && (try store.messages(in:id)).filter(\.isUser).map(\.text) == [typed,next],
+                    "retry after a failed response duplicated the already submitted typed input")
+    }),
+    ("CH-012 withdrawing a sole voice turn and cancelling edit preparation preserve the welcome and drafts", {
+        let store=try phoneFixture(),wire=TestWire(),audio=SilentCallAudio()
+        let app=AppModel(store:store,keyProvider:{"fixture"},callFactory:{store,_,voice,session in
+            RealtimeCall(store:store,wire:wire,audio:audio,permission:{true},voice:voice,session:session,inputCommitDelay:0)
+        })
+        defer { app.cancel(); try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent()) }
+        let id=app.selectedConversationID
+        app.toggleCall(); try await backgroundWait { wire.connections == 1 }
+        wire.emit(["type":"session.created"]); await settle(); wire.emit(["type":"session.updated"]); await settle()
+        wire.emit(["type":"response.created","response":["id":"greet"]]); await settle()
+        wire.emit(["type":"response.done","response":["id":"greet","status":"completed","output":[]]]); await settle()
+        await wire.finishInput("raw-first","今天说说彩虹")
+        try await backgroundWait { app.phone?.latestVoiceInputID != nil }
+        guard let item=app.phone?.latestVoiceInputID else { throw PartnerError.message("TEST: missing confirmed voice input") }
+        app.draft="主输入框的草稿"
+        wire.delayedTypes=["conversation.item.delete"]
+        app.editVoiceInput(item)
+        try await backgroundWait { !app.isConversationStarted && app.voiceCorrectionActive }
+        try require(app.conversations.isEmpty && audio.muted && !app.isCorrectingVoice,"withdrawal kept the placeholder or failed to pause microphone during edit preparation")
+        app.stopVoiceTurn()
+        try require(!audio.muted && app.isCorrectingVoice && app.voiceCorrectionText == "今天说说彩虹","cancelling edit preparation lost the correction or kept the microphone muted")
+        app.voiceCorrectionText="想聊橙色雨伞"
+        wire.failingType="conversation.item.create"
+        app.sendVoiceCorrection()
+        try await backgroundWait { app.isCorrectingVoice && !app.error.isEmpty }
+        try require(app.draft == "主输入框的草稿" && app.voiceCorrectionText == "想聊橙色雨伞","failed correction overwrote one of the two drafts")
+        app.toggleCall(); await settle()
+        try require(!app.inCall && app.draft == "主输入框的草稿" && app.isCorrectingVoice && app.voiceCorrectionText == "想聊橙色雨伞",
+                    "hangup lost one of the drafts")
+        try require(try store.messages(in:id).filter(\.isUser).map(\.text) == ["想聊橙色雨伞"],"withdrawn input returned in local history")
+    }),
+    ("CH-012 expiry keeps the correction and the main draft until the user can send again", {
+        let store=try phoneFixture(),wire=TestWire(),audio=SilentCallAudio()
+        let app=AppModel(store:store,keyProvider:{"fixture"},callFactory:{store,_,voice,session in
+            RealtimeCall(store:store,wire:wire,audio:audio,permission:{true},voice:voice,session:session,inputCommitDelay:0,
+                         sessionDurationNanoseconds:250_000_000,farewellTimeout:250_000_000)
+        })
+        defer { app.cancel(); try? FileManager.default.removeItem(at:store.url.deletingLastPathComponent()) }
+        app.toggleCall(); try await backgroundWait { wire.connections == 1 }
+        wire.emit(["type":"session.created"]); await settle(); wire.emit(["type":"session.updated"]); await settle()
+        wire.emit(["type":"response.created","response":["id":"greet"]]); await settle()
+        wire.emit(["type":"response.done","response":["id":"greet","status":"completed","output":[]]]); await settle()
+        await wire.finishInput("voice","一起找一片叶子")
+        try await backgroundWait { app.phone?.latestVoiceInputID != nil }
+        app.draft="想留下的文字"
+        app.editVoiceInput(app.phone?.latestVoiceInputID)
+        try await backgroundWait { app.isCorrectingVoice }
+        app.voiceCorrectionText="想找一片银杏叶"
+        try await backgroundWait { app.phone?.windingDown == true }
+        app.sendVoiceCorrection()
+        try require(app.draft == "想留下的文字" && app.voiceCorrectionText == "想找一片银杏叶","winding down replaced the main draft or consumed the correction")
+        try await backgroundWait { !app.inCall }
+        try require(app.isCorrectingVoice && app.voiceCorrectionText == "想找一片银杏叶" && app.draft == "想留下的文字" && app.phone?.muted == false,
+                    "expiry lost a draft or left a stale call mute")
+    }),
+    ("CH-009 reopening a text conversation in a call and then in text restores its own approved turns", {
         let store = try phoneFixture(), model = ControlledConversationModel(), wire = TestWire()
         var settings = try store.settings(); settings.speaks = false; try store.setSettings(settings)
         let writer = AppModel(store:store,keyProvider:{"fixture"},modelFactory:{_ in model})

@@ -27,7 +27,7 @@ for feature, prefix, suites in [
     ("005-conversation-deletion", "CD", [("ConversationDeletionTests.swift", "NativeTests.swift", "conversationDeletionTestCases()")]),
     ("008-conversation-labels", "CL", [("ConversationLabelsTests.swift", "NativeTests.swift", "conversationLabelsTestCases()"), ("ConversationLabelsPhoneTests.swift", "PhoneTests.swift", "conversationLabelsPhoneTestCases()")]),
     ("009-background-conversations", "BG", [("BackgroundConversationTests.swift", "NativeTests.swift", "backgroundConversationTestCases()"), ("BackgroundConversationPhoneTests.swift", "PhoneTests.swift", "backgroundConversationPhoneTestCases()")]),
-    ("004-conversation-artwork", "AI", [("ArtworkTests.swift", "NativeTests.swift", "artworkTestCases()")]),
+    ("004-conversation-artwork", "AI", [("ArtworkTests.swift", "NativeTests.swift", "artworkTestCases()"), ("ClassicalKnowledgePhoneTests.swift", "PhoneTests.swift", "classicalKnowledgePhoneTestCases()")]),
     ("002-lily-pet-behaviors", "PB", [("PetBehaviorTests.swift", "NativeTests.swift", "petBehaviorTestCases()")]),
     ("006-classical-knowledge", "CK", [("ClassicalKnowledgeTests.swift", "NativeTests.swift", "classicalKnowledgeTestCases()"), ("ClassicalKnowledgePhoneTests.swift", "PhoneTests.swift", "classicalKnowledgePhoneTestCases()")]),
     ("011-playful-main-ui", "UI", [("PlayfulUITests.swift", "NativeTests.swift", "playfulUITestCases()"), ("ConversationToolPhoneTests.swift", "PhoneTests.swift", "conversationToolPhoneTestCases()")]),

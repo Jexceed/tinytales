@@ -10,6 +10,8 @@ import AppKit
     var connections = 0
     var delayToolOutput = false
     var delayedTypes=Set<String>()
+    var holdNext=Set<String>()
+    private(set) var heldSends:[String:CheckedContinuation<Void,Never>]=[:]
     var failingType: String?
     var audioSends=0,maxAudioSends=0
     var deliveredAudio:[Data]=[]
@@ -20,11 +22,16 @@ import AppKit
         if type == failingType { throw URLError(.networkConnectionLost) }
         if type == "input_audio_buffer.append" {audioSends+=1;maxAudioSends=max(maxAudioSends,audioSends)}
         defer{if type == "input_audio_buffer.append" {audioSends-=1}}
+        if holdNext.remove(type) != nil {await withCheckedContinuation{heldSends[type]=$0}}
         if delayedTypes.contains(type) {try await Task.sleep(nanoseconds:70_000_000)}
         if delayToolOutput, (event["item"] as? [String: Any])?["type"] as? String == "function_call_output" { try await Task.sleep(nanoseconds: 70_000_000) }
         if type == "input_audio_buffer.append",let encoded=event["audio"] as? String,let bytes=Data(base64Encoded:encoded) {deliveredAudio.append(bytes)}
     }
-    func close() { closed = true }
+    func releaseSend(_ type:String) {heldSends.removeValue(forKey:type)?.resume()}
+    func close() {
+        closed = true
+        for type in Array(heldSends.keys) {releaseSend(type)}
+    }
     func emit(_ event: [String: Any]) { onEvent?(event) }
     func finishAudioTranscript(_ response:String, item:String, text:String) async {
         emit(["type":"response.output_audio_transcript.done","response_id":response,"item_id":item,"transcript":text])
@@ -165,9 +172,9 @@ func wav(_ pcm: Data) -> Data {
                 defer{app.cancel()}
                 app.draft="这句话还没有发送"
                 app.toggleCall();await settle()
-                try require(app.inCall && !app.showsOpeningOptions && app.entryOrigin == .voice,"calling first showed a text menu")
+                try require(app.connectingCall && !app.showsOpeningOptions && app.entryOrigin == .text,"connecting consumed the current text entry")
                 wire.emit(["type":"session.created"]);await settle();wire.emit(["type":"session.updated"]);await settle()
-                try require(wire.connections == 1 && audio.starts == 1,"mock call did not reach ready state")
+                try require(wire.connections == 1 && audio.starts == 1 && app.entryOrigin == .voice && !app.showsOpeningOptions,"ready call did not enter the voice conversation")
                 let session = wire.sent.first { $0["type"] as? String == "session.update" }?["session"] as? [String:Any]
                 let instructions = session?["instructions"] as? String ?? ""
                 try require(instructions.hasPrefix(LilyPersona.description), "phone entry did not send the shared persona")
@@ -177,12 +184,12 @@ func wav(_ pcm: Data) -> Data {
                 app.toggleCall();await settle()
                 try require(!app.inCall && !app.showsOpeningOptions && app.draft == "这句话还没有发送","hanging up reopened the first-entry menu or lost a draft")
             }),
-            ("a failed voice connection keeps the voice entry free of opening choices", {
+            ("BG-009 denying microphone access keeps the original text entry and opening choices", {
                 let store=try phoneFixture(),wire=TestWire(),audio=SilentCallAudio()
                 let app=AppModel(store:store,keyProvider:{"fixture"},callFactory:{store,_,voice,session in RealtimeCall(store:store,wire:wire,audio:audio,permission:{false},voice:voice,session:session)})
                 defer{app.cancel()}
                 app.toggleCall();await settle()
-                try require(!app.inCall && !app.showsOpeningOptions && app.entryOrigin == .voice,"failed voice entry fell back to a topic lobby")
+                try require(!app.inCall && app.showsOpeningOptions && app.entryOrigin == .text,"failed call did not restore the prior text entry")
                 try require(audio.starts == 0 && wire.connections == 0,"denied call opened audio or a paid connection")
             }),
             ("narration uses youthful output-only realtime and verifies the spoken words", {

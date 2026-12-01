@@ -3,12 +3,67 @@ import Foundation
 private final class DisconnectedInputReview: FakeModel {
     override func moderate(_ text: String) async throws -> Bool { throw URLError(.notConnectedToInternet) }
 }
+private final class RetryInputReview: FakeModel {
+    var disconnected = true
+    override func moderate(_ text: String) async throws -> Bool {
+        if disconnected {
+            disconnected = false
+            throw URLError(.networkConnectionLost)
+        }
+        return try await super.moderate(text)
+    }
+}
 
 @MainActor func conversationHistoryTestCases() -> [(String,@MainActor () async throws -> Void)] {
     func reopen(_ store:LocalStore) throws -> AppModel {
         AppModel(store:try LocalStore(url:store.url),keyProvider:{nil})
     }
     return [
+        ("CH-010 retry reuses the submission and an approved failed turn reaches the next reply", {
+            let store = try fixture(); defer { remove(store) }
+            var settings = try store.settings(); settings.speaks = false; try store.setSettings(settings)
+            let model = RetryInputReview([finish("纸船名叫松果灯。")])
+            let app = AppModel(store:store,keyProvider:{"fixture"},modelFactory:{_ in model})
+            let id = app.selectedConversationID, first = "我们给纸船取名松果灯。"
+            app.send(first); try await backgroundWait { !app.busy }
+            guard let initial = try store.messages(in:id).first else { throw PartnerError.message("TEST: failed review lost the submission") }
+            try expect(!initial.contextApproved && app.draft == first,"failed review lost its draft")
+            app.send(); try await backgroundWait { !app.busy }
+            let retried = try store.messages(in:id)
+            try expect(retried.filter(\.isUser).map(\.id) == [initial.id] && retried.first?.contextApproved == true,"retry duplicated its submission")
+
+            let held = ControlledConversationModel()
+            let cold = AppModel(store:try LocalStore(url:store.url),keyProvider:{"fixture"},modelFactory:{_ in held})
+            defer { cold.cancel(); held.releaseAll() }
+            cold.selectConversation(id)
+            let approved = "纸船的船帆是银杏叶。"
+            cold.send(approved); try await backgroundWait { held.requests.count == 1 }
+            held.fail(0); try await backgroundWait { !cold.busy }
+            guard let approvedMessage = try store.messages(in:id).last else { throw PartnerError.message("TEST: missing approved turn") }
+            try expect(approvedMessage.contextApproved,"reviewed failed turn was not saved")
+            cold.send(); try await backgroundWait { held.requests.count == 2 }
+            try expect(held.requests[1].input.filter { $0["content"] as? String == approved }.count == 1
+                       && cold.messages.filter { $0.isUser && $0.text == approved }.map(\.id) == [approvedMessage.id],
+                       "an approved retry was sent twice or changed message ID")
+            held.fail(1); try await backgroundWait { !cold.busy }
+            cold.send("船帆是什么？"); try await backgroundWait { held.requests.count == 3 }
+            try expect(held.requests[2].input.contains { $0["content"] as? String == approved },"next text turn lost the reviewed words in the same window")
+            held.finish(2,"船帆是银杏叶。"); try await backgroundWait { !cold.busy }
+        }),
+        ("CH-011 an invitation survives reload while their personal identity stays off disk", {
+            let store = try fixture(); defer { remove(store) }
+            var settings = try store.settings(); settings.speaks = false; try store.setSettings(settings)
+            let ordinary = "我叫小兔去森林玩"
+            let model = FakeModel([finish("你想让小兔走哪条小路？"), finish("我们来给故事里的小兔取个名字。")])
+            let app = AppModel(store:store,keyProvider:{"fixture"},modelFactory:{_ in model})
+            app.send(ordinary); try await backgroundWait { !app.busy }
+            let id = app.selectedConversationID
+            for words in ["我叫小明","我的学校是青橙幼儿园","我的电话是 12345678900"] {
+                app.send(words); try await backgroundWait { !app.busy }
+            }
+            let cold = try reopen(store); cold.selectConversation(id)
+            try expect(cold.messages.filter(\.isUser).map(\.text) == [ordinary] && cold.conversationTitle == ordinary,"history lost ordinary speech or retained a disclosure")
+        }),
         ("CH-005 send saves the child's words before the review task starts and a failed review stays local", {
             let store = try fixture(); defer { remove(store) }
             var settings = try store.settings(); settings.speaks = false; try store.setSettings(settings)
@@ -187,6 +242,30 @@ private final class DisconnectedInputReview: FakeModel {
             try await backgroundWait { cold.conversationMessages.count == 5 }
             try expect(cold.conversationMessages.map(\.source) == ["archive","archivedArtwork","archivedArtwork","cloud","cloud"] && cold.conversationMessages.compactMap { $0.artwork?.id } == [a.id,b.id],"continuation replaced the old excerpt or duplicated its pictures")
             try expect(cold.conversations.filter { $0.storyID == book.id }.count == 1 && (try Data(contentsOf:a.url)) == bytes,"continuing an old book changed its original file or duplicated the row")
+        }),
+        ("CH-003 asking about an opened old picture restores its context with and without the original file", {
+            let store = try fixture(); defer { remove(store) }
+            var settings = try store.settings(); settings.speaks = false; try store.setSettings(settings)
+            let art = StoryArtwork(storyID:"standalone",title:"纸熊的小帽子",storyText:"纸熊在木桥上。",caption:"纸熊戴着一顶蓝帽子。")
+            let bytes = try artworkFixtureData()
+            try ArtworkArchive.save(art,data:bytes); defer { ArtworkArchive.remove(art) }
+            let question="这张画里的帽子是什么颜色？"
+            let model=FakeModel([finish("我们来仔细看看。")])
+            let app=AppModel(store:store,keyProvider:{"fixture"},modelFactory:{_ in model})
+            let route="artwork:"+art.id
+            try await backgroundWait { app.conversations.contains(where:{$0.id == route}) }
+            app.selectConversation(route); app.send(question)
+            try await backgroundWait { !app.busy }
+            let withImage=try jsonString(model.inputs.first ?? [])
+            try expect(withImage.contains("data:image") && withImage.contains(art.caption),"opening the original picture did not select it for an explicit question")
+            let id=app.selectedConversationID
+            try FileManager.default.removeItem(at:art.url)
+            let fallback=FakeModel([finish("画的说明提到了蓝帽子。")])
+            let cold=AppModel(store:try LocalStore(url:store.url),keyProvider:{"fixture"},modelFactory:{_ in fallback})
+            cold.selectConversation(id); cold.send(question)
+            try await backgroundWait { !cold.busy }
+            let withoutImage=try jsonString(fallback.inputs.first ?? [])
+            try expect(withoutImage.contains(art.caption) && !withoutImage.contains("data:image"),"a missing image lost its retained caption or sent nonexistent pixels")
         }),
         ("CH-003 a verified picture written just before quit returns to its exact owner", {
             let store = try fixture(); defer { remove(store) }
