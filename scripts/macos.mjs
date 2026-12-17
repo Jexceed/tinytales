@@ -1,34 +1,45 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync, copyFileSync, cpSync, existsSync, utimesSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { mkdirSync, mkdtempSync, readdirSync, copyFileSync, cpSync, existsSync, utimesSync } from 'node:fs';
+import { resolve, join, relative } from 'node:path';
 
 const command=process.argv[2]||'build';
 const root=resolve(import.meta.dirname,'..');
-const app=join(root,'build/macos/小小故事屋.app');
+const intel=process.argv.includes('--intel');
+const levelA=process.argv.includes('--level-a');
+if(intel && !['build','test','phone-test'].includes(command)) throw new Error('--intel is for native builds and offline checks only.');
+if(levelA && command!=='build') throw new Error('Use mac:build -- --level-a for a separate app. The installer does not import books.');
 function run(cmd,args){const r=spawnSync(cmd,args,{cwd:root,stdio:'inherit'});if(r.status!==0)process.exit(r.status||1);}
 if(!['build','install','test','live','tts-test','phone-test','phone-live','greeting-live','story-live','experience-live','content-eval'].includes(command))throw new Error('Unknown macOS command.');
 run('python3',[join(root,'scripts/check-specs.py')]);
-mkdirSync(join(root,'build/native'),{recursive:true});
-const core=['ContentLibrary.swift','ClassicalKnowledge.swift','ContentQuality.swift','Models.swift','ConversationLabels.swift','LocalStore.swift','Credentials.swift','ResponseStream.swift','VoiceStyle.swift','VoiceIntent.swift','SpeechRecognition.swift','OpenAIClient.swift','CompanionEngine.swift','StoryArtwork.swift','PartnerTools.swift','LocalTTS.swift','TeacherSpeech.swift','PetSprites.swift','PetBehavior.swift','RealtimeWire.swift','VoiceTurns.swift','VoiceTurnPolicy.swift','RealtimeNarrator.swift','CallAudio.swift','RealtimeCall.swift','NativeVoice.swift','AppModel.swift','PlayfulUI.swift'].map(f=>join(root,'macos/Sources',f));
-const flags=['-swift-version','5','-target','arm64-apple-macosx14.0','-framework','AppKit','-framework','SwiftUI','-framework','AVFoundation','-framework','Security','-lsqlite3'];
+const native=join(root,intel?'build/native-intel':'build/native');
+mkdirSync(native,{recursive:true});
+const core=['ContentLibrary.swift','ClassicalKnowledge.swift','ContentQuality.swift','Models.swift','ConversationLabels.swift','LocalStore.swift','Credentials.swift','ResponseStream.swift','VoiceStyle.swift','VoiceIntent.swift','SpeechRecognition.swift','OpenAIClient.swift','CompanionEngine.swift','StoryArtwork.swift','PartnerTools.swift','LocalTTS.swift','TeacherSpeech.swift','PetSprites.swift','PetBehavior.swift','RealtimeWire.swift','VoiceTurns.swift','VoiceTurnPolicy.swift','RealtimeNarrator.swift','CallAudio.swift','RealtimeCall.swift','NativeVoice.swift','PictureBook.swift','PictureBookLesson.swift','PictureBookSpelling.swift','PictureBookPath.swift','PictureBookLevelB.swift','PictureBookLevelC.swift','PictureBookLevelD.swift','PictureBookPractice.swift','AppModel.swift','PlayfulUI.swift'].map(f=>join(root,'macos/Sources',f));
+const flags=['-swift-version','5','-target',intel?'x86_64-apple-macosx14.0':'arm64-apple-macosx14.0','-framework','AppKit','-framework','SwiftUI','-framework','AVFoundation','-framework','Speech','-framework','Security','-lsqlite3'];
 if(['test','live','tts-test','phone-test','phone-live','greeting-live','story-live','experience-live','content-eval'].includes(command)){
   const phone=command.startsWith('phone-');
   const evaluation=command==='content-eval';
-  const target=join(root,`build/native/${evaluation?'ContentEvals':phone?'PhoneTests':'NativeTests'}`);
+  const target=join(native,evaluation?'ContentEvals':phone?'PhoneTests':'NativeTests');
   if(phone || command==='test'){
     const scenes=join(root,'macos/Resources/Scenes');
-    cpSync(scenes,join(root,'build/native/Scenes'),{recursive:true,filter:path=>path===scenes||path.endsWith('-vision.png')});
+    cpSync(scenes,join(native,'Scenes'),{recursive:true,filter:path=>path===scenes||path.endsWith('-vision.png')});
   }
-  const extraTests=phone?['VoiceTurnTests.swift','TeacherSpeechTests.swift','NaturalTurnTests.swift','NaturalTurnLive.swift','DuplexLive.swift','VoiceLiveTests.swift','VoiceReliabilityTests.swift','VoiceReliabilityLive.swift','ArtworkPhoneLive.swift','SoftVoiceLive.swift','ClassicalKnowledgePhoneTests.swift','ConversationLabelsPhoneTests.swift','BackgroundConversationFixtures.swift','BackgroundConversationPhoneTests.swift','ConversationToolPhoneTests.swift','ConversationHistoryPhoneTests.swift','CallBoundaryTests.swift']:evaluation?[]:['TeacherVoiceEvals.swift','PetBehaviorTests.swift','ArtworkTests.swift','ArtworkLive.swift','ConversationDeletionTests.swift','ConversationHistoryTests.swift','ConversationLabelsTests.swift','BackgroundConversationFixtures.swift','BackgroundConversationTests.swift','ClassicalKnowledgeTests.swift','ConversationToolTests.swift','PlayfulUITests.swift'];
+  const extraTests=phone?['VoiceTurnTests.swift','TeacherSpeechTests.swift','NaturalTurnTests.swift','NaturalTurnLive.swift','DuplexLive.swift','VoiceLiveTests.swift','VoiceReliabilityTests.swift','VoiceReliabilityLive.swift','ArtworkPhoneLive.swift','SoftVoiceLive.swift','ClassicalKnowledgePhoneTests.swift','ConversationLabelsPhoneTests.swift','BackgroundConversationFixtures.swift','BackgroundConversationPhoneTests.swift','ConversationToolPhoneTests.swift','ConversationHistoryPhoneTests.swift','CallBoundaryTests.swift','PictureBookPhoneTests.swift']:evaluation?[]:['TeacherVoiceEvals.swift','PetBehaviorTests.swift','ArtworkTests.swift','ArtworkLive.swift','ConversationDeletionTests.swift','ConversationHistoryTests.swift','ConversationLabelsTests.swift','BackgroundConversationFixtures.swift','BackgroundConversationTests.swift','ClassicalKnowledgeTests.swift','ConversationToolTests.swift','PlayfulUITests.swift','PictureBookTests.swift'];
   run('xcrun',['swiftc',...flags,...core,join(root,`macos/Tests/${evaluation?'ContentEvals':phone?'PhoneTests':'NativeTests'}.swift`),...extraTests.map(f=>join(root,'macos/Tests',f)),'-o',target]);
   run(target,evaluation?process.argv.slice(3):command==='live'||command==='phone-live'?['--live']:command==='tts-test'?['--tts-local']:command==='greeting-live'?['--greeting-live']:command==='story-live'?['--story-live']:command==='experience-live'?['--experience-live']:[]);
 }else{
+  // A private build must never leave books or an Intel binary in the regular install tree.
+  const output=intel||levelA?mkdtempSync(join(root,'build/private-mac-')):join(root,'build/macos');
+  const app=join(output,'小小故事屋.app');
   run(process.execPath,['--import','tsx','scripts/native-assets.ts']);
   mkdirSync(join(app,'Contents/MacOS'),{recursive:true});mkdirSync(join(app,'Contents/Resources'),{recursive:true});
   const sources=readdirSync(join(root,'macos/Sources')).filter(f=>f.endsWith('.swift')).map(f=>join(root,'macos/Sources',f));
   run('xcrun',['swiftc','-O',...flags,...sources,'-o',join(app,'Contents/MacOS/TinyTales')]);
   copyFileSync(join(root,'macos/Info.plist'),join(app,'Contents/Info.plist'));
-  cpSync(join(root,'macos/Resources'),join(app,'Contents/Resources'),{recursive:true});
+  const resources=join(root,'macos/Resources');
+  const excluded=new Set(['Brand/imagegen.json','Companions/hoots.webp','Companions/provenance.json','Books']);
+  cpSync(resources,join(app,'Contents/Resources'),{recursive:true,
+    filter:path=>!(intel||levelA)||!excluded.has(relative(resources,path))});
+  if(levelA) run('python3',[join(root,'scripts/bundle-level-a.py'),join(app,'Contents/Resources/Books/raz-a')]);
   run('iconutil',['-c','icns',join(root,'build/TinyTales.iconset'),'-o',join(app,'Contents/Resources/TinyTales.icns')]);
   run('python3',[join(root,'scripts/sign-macos.py'),app]);
   run('codesign',['--verify','--deep','--strict',app]);

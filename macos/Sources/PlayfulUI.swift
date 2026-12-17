@@ -164,26 +164,57 @@ struct SoftRGB: Equatable {
     }
 }
 
-/// Main-window surfaces (0.20.1). Large areas stay soft cream / lavender instead
-/// of pure white so the page does not glare; text keeps AAA contrast.
+/// Main-window and book colors shared with UI-006 and UI-023.
 enum PlayfulSurfaces {
-    static let maxBackdropLuminance = 0.85
-    static let maxSurfaceLuminance = 0.93
+    static let maxBackdropLuminance = 0.83
+    static let maxSurfaceLuminance = 0.90
     static let minTextContrast = 7.0
-    static let ink = SoftRGB(0.25, 0.18, 0.35)
-    static let skyTop = SoftRGB(0.945, 0.925, 0.94)
-    static let skyMiddle = SoftRGB(0.925, 0.91, 0.955)
-    static let skyBottom = SoftRGB(0.915, 0.925, 0.955)
-    static let header = SoftRGB(0.94, 0.925, 0.95)
-    static let sidebarTop = SoftRGB(0.915, 0.89, 0.965)
-    static let sidebarMiddle = SoftRGB(0.94, 0.90, 0.925)
-    static let sidebarBottom = SoftRGB(0.905, 0.915, 0.96)
-    /// Lily bubble, composer, greeting, thinking pill, selected row, picture frame.
-    static let card = SoftRGB(0.975, 0.962, 0.952)
-    static let childBubble = SoftRGB(0.98, 0.89, 0.80)
-    static let cloudOpacityScale = 0.55
+    static let minAccentContrast = 4.5
+    static let white = SoftRGB(1, 1, 1)
+
+    // Ink & secondary text (warm cocoa-plum inspired by Lily's eyes)
+    static let ink = SoftRGB(0.23, 0.17, 0.27)
+    static let quiet = SoftRGB(0.38, 0.32, 0.42)
+
+    // Warm Rainbow Unicorn dawn sky & sidebar backdrops (R >= B, Lum ~0.76-0.82)
+    static let skyTop = SoftRGB(0.932, 0.906, 0.896)
+    static let skyMiddle = SoftRGB(0.918, 0.896, 0.914)
+    static let skyBottom = SoftRGB(0.922, 0.910, 0.888)
+    static let header = SoftRGB(0.934, 0.910, 0.908)
+    static let sidebarTop = SoftRGB(0.906, 0.878, 0.904)
+    static let sidebarMiddle = SoftRGB(0.924, 0.890, 0.884)
+    static let sidebarBottom = SoftRGB(0.908, 0.896, 0.886)
+
+    // Plush ivory card, child apricot bubble, soft paper, and warm-paper picture glaze
+    static let paper = SoftRGB(0.955, 0.935, 0.902)
+    static let card = SoftRGB(0.962, 0.944, 0.916)
+    static let childBubble = SoftRGB(0.948, 0.874, 0.800)
+    static let bookPaperTint = SoftRGB(0.968, 0.948, 0.915)
+
+    // Text and solid button colors.
+    static let sage = SoftRGB(0.45, 0.29, 0.58)
+    static let lilyPink = SoftRGB(0.66, 0.28, 0.46)
+    static let bookHeroStart = SoftRGB(0.76, 0.31, 0.34)
+    static let bookHeroEnd = SoftRGB(0.67, 0.27, 0.38)
+    static let micStart = SoftRGB(0.76, 0.30, 0.31)
+    static let micEnd = SoftRGB(0.67, 0.25, 0.32)
+    static let mintEdge = SoftRGB(0.19, 0.44, 0.34)
+    static let skyDeep = SoftRGB(0.22, 0.41, 0.58)
+    static let peach = SoftRGB(0.955, 0.872, 0.790)
+    static let sky = SoftRGB(0.845, 0.902, 0.935)
+    static let mint = SoftRGB(0.848, 0.915, 0.858)
+    static let peachEdge = SoftRGB(0.55, 0.27, 0.13)
+    static let lemonEdge = SoftRGB(0.59, 0.37, 0.09)
+    static let blushEdge = SoftRGB(0.68, 0.32, 0.46)
+    static let starGold = SoftRGB(0.75, 0.48, 0.10)
+    static let levelA = SoftRGB(0.18, 0.46, 0.36)
+    static let levelB = SoftRGB(0.21, 0.42, 0.62)
+    static let levelC = SoftRGB(0.66, 0.34, 0.19)
+
+    static let cloudOpacityScale = 0.45
     static var backdrops: [SoftRGB] { [skyTop, skyMiddle, skyBottom, header, sidebarTop, sidebarMiddle, sidebarBottom] }
-    static var surfaces: [SoftRGB] { [card, childBubble] }
+    static var surfaces: [SoftRGB] { [card, childBubble, paper] }
+    static var solidButtonAccents: [SoftRGB] { [sage, lilyPink, bookHeroStart, bookHeroEnd, micStart, micEnd, mintEdge, skyDeep, peachEdge, lemonEdge, levelA, levelB, levelC] }
 }
 
 // MARK: 0.21.0 child-perspective additions
@@ -271,6 +302,36 @@ enum PlayfulLayout {
         let spacing: Double = compact ? 10 * 2 + 2 : 16 * 2 + 8
         let top: Double = compact ? 12 : 44
         return top + stage + greeting + spacing + talkButtonHeight
+    }
+}
+
+/// The reader's two sidebars are already excluded from the proposed size.
+/// Measure outside the ScrollView so a short, wide window keeps its controls in reach.
+struct PictureBookDrillLayout {
+    let width: CGFloat
+    let scale: CGFloat
+
+    init(available: CGSize) {
+        width = max(0, min(960, available.width))
+        scale = max(1, min(1.5, width / 510, available.height / 535))
+    }
+
+    var inset: CGFloat { (16 * scale).rounded() }
+    var picture: CGFloat { (152 * scale).rounded() }
+    var sentenceFont: CGFloat { (29 * scale).rounded() }
+    var controlFont: CGFloat { min(21, (16 * scale).rounded()) }
+    var tileHeight: CGFloat { (66 * scale).rounded() }
+    var gap: CGFloat { (8 * scale).rounded() }
+    var innerWidth: CGFloat { max(0, width - 4 * inset) }
+
+    func letterGap(count: Int) -> CGFloat {
+        count > 10 ? max(3, (gap / 2).rounded()) : gap
+    }
+
+    func letterWidth(count: Int) -> CGFloat {
+        // Slots and keys use the same dimensions, including partially filled words.
+        let n = CGFloat(max(1, count))
+        return max(0, min(tileHeight + 4, ((innerWidth - (n - 1) * letterGap(count: count)) / n).rounded(.down)))
     }
 }
 

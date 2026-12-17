@@ -20,6 +20,7 @@ final class LocalStore {
         guard sqlite3_open(self.url.path, &database) == SQLITE_OK else { throw PartnerError.message("小屋的数据暂时打不开。") }
         try execute("PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS settings (id TEXT PRIMARY KEY, json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS usage (id TEXT PRIMARY KEY, json TEXT NOT NULL);")
         try execute("CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, json TEXT NOT NULL, messages TEXT NOT NULL)")
+        try execute("CREATE TABLE IF NOT EXISTS book_progress (id TEXT PRIMARY KEY, json TEXT NOT NULL)")
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.url.path)
     }
     deinit { sqlite3_close(database) }
@@ -27,7 +28,7 @@ final class LocalStore {
         guard sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK else { throw PartnerError.message("本机数据没有保存成功，请再试一次。") }
     }
     private func write<T: Encodable>(_ table: String, id: String, value: T) throws {
-        guard ["memories", "stories", "settings", "usage"].contains(table) else { throw PartnerError.message("无法保存这类数据。") }
+        guard ["memories", "stories", "settings", "usage", "book_progress"].contains(table) else { throw PartnerError.message("无法保存这类数据。") }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, "INSERT INTO \(table) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json", -1, &statement, nil) == SQLITE_OK else { throw PartnerError.message("本机数据暂时无法写入。") }
         defer { sqlite3_finalize(statement) }
@@ -36,7 +37,7 @@ final class LocalStore {
         guard sqlite3_step(statement) == SQLITE_DONE else { throw PartnerError.message("本机数据没有保存成功。") }
     }
     private func read<T: Decodable>(_ table: String, as: T.Type) throws -> [T] {
-        guard ["memories", "stories", "settings", "usage", "conversations"].contains(table) else { return [] }
+        guard ["memories", "stories", "settings", "usage", "conversations", "book_progress"].contains(table) else { return [] }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, "SELECT json FROM \(table)", -1, &statement, nil) == SQLITE_OK else { throw PartnerError.message("本机数据暂时无法读取。") }
         defer { sqlite3_finalize(statement) }
@@ -70,6 +71,8 @@ final class LocalStore {
         guard sqlite3_step(statement) == SQLITE_DONE else { throw PartnerError.message("这段对话暂时无法保存。") }
     }
     func stories() throws -> [Story] { try read("stories", as: Story.self).sorted { $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt > $1.updatedAt } }
+    func bookProgress() throws -> [PictureBookProgress] { try read("book_progress", as: PictureBookProgress.self) }
+    func saveBookProgress(_ progress: PictureBookProgress) throws { try write("book_progress", id: progress.bookID, value: progress) }
     func settings() throws -> PartnerSettings { try read("settings", as: PartnerSettings.self).first ?? PartnerSettings() }
     func setSettings(_ settings: PartnerSettings) throws {
         let old = try self.settings()
@@ -166,7 +169,7 @@ final class LocalStore {
         }
     }
     func clear() throws {
-        try transaction { try execute("DELETE FROM memories; DELETE FROM stories; DELETE FROM conversations") }
+        try transaction { try execute("DELETE FROM memories; DELETE FROM stories; DELETE FROM conversations; DELETE FROM book_progress") }
         ArtworkArchive.clear()
         revision += 1
         try? execute("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;")

@@ -507,7 +507,7 @@ func wav(_ pcm: Data) -> Data {
                 try await Task.sleep(nanoseconds:100_000_000)
                 try require(wire.sent.filter{$0["type"] as? String == "response.create"}.count == before,"old tool resumed in the new turn")
             })
-        ] + voiceTurnTestCases() + teacherSpeechTestCases() + naturalTurnTestCases() + classicalKnowledgePhoneTestCases() + voiceReliabilityTestCases() + conversationLabelsPhoneTestCases() + backgroundConversationPhoneTestCases() + conversationToolPhoneTestCases() + conversationHistoryPhoneTestCases() + callBoundaryTests()
+        ] + voiceTurnTestCases() + teacherSpeechTestCases() + naturalTurnTestCases() + classicalKnowledgePhoneTestCases() + voiceReliabilityTestCases() + conversationLabelsPhoneTestCases() + backgroundConversationPhoneTestCases() + conversationToolPhoneTestCases() + conversationHistoryPhoneTestCases() + callBoundaryTests() + pictureBookPhoneTestCases()
         for (name,test) in cases { do {try await test();passed += 1;print("PASS phone \(name)")}catch{print("FAIL phone \(name): \(error.localizedDescription)")} }
         print("Phone tests: \(passed)/\(cases.count) passed");if passed != cases.count {exit(1)}
     }

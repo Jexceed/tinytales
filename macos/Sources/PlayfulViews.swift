@@ -7,15 +7,17 @@ import AppKit
 
 extension Color {
     init(_ soft: SoftRGB) { self.init(red: soft.r, green: soft.g, blue: soft.b) }
-    /// Soft cream used for large main-window surfaces instead of pure white.
+    /// Soft plush-ivory cream used for large surfaces instead of pure white.
     static let card = Color(PlayfulSurfaces.card)
-    static let lemon = Color(red: 1, green: 0.94, blue: 0.68)
-    static let lemonEdge = Color(red: 0.95, green: 0.70, blue: 0.20)
-    static let blush = Color(red: 1, green: 0.87, blue: 0.92)
-    static let blushEdge = Color(red: 0.91, green: 0.47, blue: 0.64)
-    static let mintEdge = Color(red: 0.36, green: 0.72, blue: 0.52)
-    static let skyDeep = Color(red: 0.30, green: 0.58, blue: 0.86)
-    static let lilyPink = Color(red: 0.86, green: 0.42, blue: 0.68)
+    static let bookPaperTint = Color(PlayfulSurfaces.bookPaperTint)
+    static let lemon = Color(red: 0.960, green: 0.916, blue: 0.755)
+    static let lemonEdge = Color(PlayfulSurfaces.lemonEdge)
+    static let blush = Color(red: 0.950, green: 0.868, blue: 0.892)
+    static let blushEdge = Color(PlayfulSurfaces.blushEdge)
+    static let mintEdge = Color(PlayfulSurfaces.mintEdge)
+    static let skyDeep = Color(PlayfulSurfaces.skyDeep)
+    static let lilyPink = Color(PlayfulSurfaces.lilyPink)
+    static let starGold = Color(PlayfulSurfaces.starGold)
 }
 
 struct PlayfulTint {
@@ -43,6 +45,8 @@ extension OpeningPrompt {
 }
 
 let lilyGradient = LinearGradient(colors: [Color.sage, Color.lilyPink], startPoint: .topLeading, endPoint: .bottomTrailing)
+let bookHeroGradient = LinearGradient(colors: [Color(PlayfulSurfaces.bookHeroStart), Color(PlayfulSurfaces.bookHeroEnd)], startPoint: .topLeading, endPoint: .bottomTrailing)
+let micPrimaryGradient = LinearGradient(colors: [Color(PlayfulSurfaces.micStart), Color(PlayfulSurfaces.micEnd)], startPoint: .top, endPoint: .bottom)
 
 struct HoverLift: ViewModifier {
     @State private var hovering = false
@@ -87,7 +91,7 @@ struct VoiceFixChip: View {
     var symbol: String
     var emphasis: Emphasis = .secondary
     var action: () -> Void
-    private static let coral = Color(red: 0.93, green: 0.52, blue: 0.38)
+    private static let coral = Color(PlayfulSurfaces.bookHeroEnd)
     var body: some View {
         Button(action: action) {
             HStack(spacing: 3) {
@@ -415,7 +419,7 @@ struct WelcomeTalkButton: View {
                         .frame(width: 48, height: 48).background(Circle().fill(Color.card))
                     Text("和莉莉说话").font(.system(size: 24, weight: .heavy, design: .rounded)).foregroundStyle(.white)
                 }
-                .padding(.leading, 10).padding(.trailing, 30).frame(height: 68)
+                .padding(.leading, 10).padding(.trailing, 28).frame(height: 68)
                 .background(Capsule().fill(lilyGradient))
                 .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1.5))
                 .shadow(color: Color.sage.opacity(0.22 + glow * 0.2), radius: 8 + glow * 8, x: 0, y: 4)
@@ -423,6 +427,27 @@ struct WelcomeTalkButton: View {
         }
         .buttonStyle(StoryButtonStyle()).hoverLift()
         .help("给莉莉打电话").accessibilityLabel("和莉莉说话，开始通话")
+    }
+}
+
+/// Companion hero action on the welcome stage so pre-literate children spot picture books immediately.
+struct WelcomeBookButton: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        Button { model.bookReader.openShelf() } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "book.pages.fill").font(.system(size: 23, weight: .bold)).foregroundStyle(Color(PlayfulSurfaces.bookHeroStart))
+                    .frame(width: 48, height: 48).background(Circle().fill(Color.card))
+                Text("一起读绘本").font(.system(size: 24, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+            }
+            .padding(.leading, 10).padding(.trailing, 28).frame(height: 68)
+            .background(Capsule().fill(bookHeroGradient))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1.5))
+            .shadow(color: Color.peachEdge.opacity(0.36), radius: 10, x: 0, y: 4)
+        }
+        .buttonStyle(StoryButtonStyle()).hoverLift()
+        .help("打开绘本小书架（离线也可听原声、跟读和拼写）")
+        .accessibilityLabel("一起读绘本，打开绘本小书架")
     }
 }
 

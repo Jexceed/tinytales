@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.22.2</string>
+	<string>0.26.2</string>
 	<key>CFBundleVersion</key>
-	<string>49</string>
+	<string>59</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.education</string>
 	<key>LSMinimumSystemVersion</key>
@@ -25,6 +25,8 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>用于接通与莉莉的语音电话。只有你接通通话时才使用麦克风，挂断后立即停止。</string>
+	<string>用于接通与莉莉的语音电话，以及绘本本地跟读练习。只有你通话或点击“我来读”时才使用麦克风。</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>用于在本机离线识别绘本英文跟读，帮你判断哪些英文单词已经读准。</string>
 </dict>
 </plist>

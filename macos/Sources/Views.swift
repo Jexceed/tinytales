@@ -2,19 +2,19 @@ import SwiftUI
 import AppKit
 
 extension Color {
-    static let paper = Color(red: 1, green: 0.98, blue: 0.94)
-    static let sidebarPaper = Color(red: 0.94, green: 0.90, blue: 0.99)
-    static let ink = Color(red: 0.25, green: 0.18, blue: 0.35)
-    static let sage = Color(red: 0.49, green: 0.32, blue: 0.73)
-    static let softSage = Color(red: 0.91, green: 0.84, blue: 0.99)
-    static let quiet = Color(red: 0.39, green: 0.34, blue: 0.47)
-    static let lilac = Color(red: 0.92, green: 0.86, blue: 1)
-    static let lilacEdge = Color(red: 0.76, green: 0.63, blue: 0.93)
-    static let peach = Color(red: 1, green: 0.87, blue: 0.73)
-    static let peachEdge = Color(red: 0.94, green: 0.67, blue: 0.45)
-    static let sky = Color(red: 0.83, green: 0.93, blue: 1)
-    static let skyEdge = Color(red: 0.55, green: 0.77, blue: 0.92)
-    static let mint = Color(red: 0.85, green: 0.96, blue: 0.84)
+    static let paper = Color(PlayfulSurfaces.paper)
+    static let sidebarPaper = Color(PlayfulSurfaces.sidebarTop)
+    static let ink = Color(PlayfulSurfaces.ink)
+    static let sage = Color(PlayfulSurfaces.sage)
+    static let softSage = Color(red: 0.902, green: 0.862, blue: 0.922)
+    static let quiet = Color(PlayfulSurfaces.quiet)
+    static let lilac = Color(red: 0.905, green: 0.865, blue: 0.930)
+    static let lilacEdge = Color(red: 0.66, green: 0.55, blue: 0.76)
+    static let peach = Color(PlayfulSurfaces.peach)
+    static let peachEdge = Color(PlayfulSurfaces.peachEdge)
+    static let sky = Color(PlayfulSurfaces.sky)
+    static let skyEdge = Color(red: 0.48, green: 0.64, blue: 0.77)
+    static let mint = Color(PlayfulSurfaces.mint)
 }
 struct BrandImage: View {
     var body: some View {
@@ -51,13 +51,20 @@ struct StoryButtonStyle: ButtonStyle {
 struct StoryRainbow: View {
     var body: some View {
         Canvas { context, size in
-            let colors: [Color] = [.peachEdge, .lilacEdge, .skyEdge, .mint]
+            // Matte clay-pastel arcs echoing Lily's rainbow unicorn mane & tail.
+            let colors: [Color] = [
+                Color(red: 0.89, green: 0.62, blue: 0.66),
+                Color(red: 0.92, green: 0.75, blue: 0.56),
+                Color(red: 0.68, green: 0.82, blue: 0.73),
+                Color(red: 0.64, green: 0.77, blue: 0.86),
+                Color(red: 0.74, green: 0.62, blue: 0.83)
+            ]
             for (index, color) in colors.enumerated() {
-                let inset = CGFloat(index) * 0.095
+                let inset = CGFloat(index) * 0.082
                 var arc = Path()
                 arc.move(to: CGPoint(x: size.width * (0.08 + inset), y: size.height * 0.86))
-                arc.addCurve(to: CGPoint(x: size.width * (0.92 - inset), y: size.height * 0.86), control1: CGPoint(x: size.width * (0.08 + inset), y: size.height * (0.01 + inset)), control2: CGPoint(x: size.width * (0.92 - inset), y: size.height * (0.01 + inset)))
-                context.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: max(3, size.width * 0.065), lineCap: .round))
+                arc.addCurve(to: CGPoint(x: size.width * (0.92 - inset), y: size.height * 0.86), control1: CGPoint(x: size.width * (0.08 + inset), y: size.height * (0.02 + inset)), control2: CGPoint(x: size.width * (0.92 - inset), y: size.height * (0.02 + inset)))
+                context.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: max(3, size.width * 0.056), lineCap: .round))
             }
         }.accessibilityHidden(true).allowsHitTesting(false)
     }
@@ -84,7 +91,15 @@ struct MainView:View {
         HStack(spacing:0) {
             sidebar
             Divider().overlay(Color.lilacEdge.opacity(0.15))
-            conversationPane
+            if model.bookReader.isOpen {
+                PictureBookStageView(model: model, reader: model.bookReader)
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else if model.bookReader.shelfPresented {
+                PictureBookShelfView(reader: model.bookReader, onBackToChat: { model.bookReader.closeShelf() })
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else {
+                conversationPane
+            }
         }.foregroundStyle(Color.ink).background(Color.paper).frame(minWidth:1000,minHeight:600)
             .sheet(isPresented:$model.showParent) {ParentView(model:model)}
             .alert("删除这段对话？",isPresented:Binding(get:{deletionCandidate != nil},set:{if !$0 {deletionCandidate=nil}}),presenting:deletionCandidate) {item in
@@ -180,18 +195,49 @@ struct MainView:View {
                 Text("小小故事屋").font(.system(size:19,weight:.bold,design:.rounded))
                     .foregroundStyle(LinearGradient(colors:[Color.sage,Color.lilyPink],startPoint:.leading,endPoint:.trailing))
             }.padding(.top,2).padding(.bottom,2)
-            Button {model.newConversation()} label:{
-                HStack(spacing:9) {
-                    Image(systemName:"plus").font(.system(size:14,weight:.heavy)).frame(width:26,height:26).background(.white.opacity(0.28),in:Circle())
-                    Text("新对话").font(.system(size:17,weight:.bold,design:.rounded))
-                    Spacer(minLength:0)
-                    Image(systemName:"sparkles").font(.system(size:14,weight:.semibold)).opacity(0.85)
-                }.foregroundStyle(.white)
-                    .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.vertical,11)
-                    .background(lilyGradient,in:RoundedRectangle(cornerRadius:16))
-                    .overlay(RoundedRectangle(cornerRadius:16).strokeBorder(.white.opacity(0.35)))
-                    .shadow(color:Color.sage.opacity(0.28),radius:7,x:0,y:4)
-            }.buttonStyle(StoryButtonStyle()).hoverLift().disabled(model.inCall).opacity(model.inCall ? 0.5 : 1)
+            VStack(spacing:10) {
+                Button {model.newConversation()} label:{
+                    HStack(spacing:9) {
+                        Image(systemName:"plus").font(.system(size:14,weight:.heavy)).frame(width:26,height:26).background(.white.opacity(0.28),in:Circle())
+                        Text("新对话").font(.system(size:17,weight:.bold,design:.rounded))
+                        Spacer(minLength:0)
+                        Image(systemName:"sparkles").font(.system(size:14,weight:.semibold)).opacity(0.85)
+                    }.foregroundStyle(.white)
+                        .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.vertical,11)
+                        .background(lilyGradient,in:RoundedRectangle(cornerRadius:16))
+                        .overlay(RoundedRectangle(cornerRadius:16).strokeBorder(.white.opacity(0.35)))
+                        .shadow(color:Color.sage.opacity(0.28),radius:7,x:0,y:4)
+                }.buttonStyle(StoryButtonStyle()).hoverLift().disabled(model.inCall).opacity(model.inCall ? 0.5 : 1)
+
+                let inBooks = model.bookReader.isInBookSpace
+                Button {
+                    if model.bookReader.isOpen { model.bookReader.returnToShelf() }
+                    else { model.bookReader.openShelf() }
+                } label: {
+                    HStack(spacing:9) {
+                        Image(systemName:"book.pages.fill").font(.system(size:14,weight:.bold)).frame(width:26,height:26).background(.white.opacity(0.28),in:Circle())
+                        VStack(alignment:.leading,spacing:1) {
+                            Text("读绘本").font(.system(size:17,weight:.bold,design:.rounded))
+                            if let active = model.bookReader.activeBook {
+                                Text(active.title).font(.system(size:11,weight:.semibold,design:.rounded)).lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength:0)
+                        if !model.bookReader.summaries.isEmpty {
+                            Text(model.bookReader.shelfBadge)
+                                .font(.system(size:11,weight:.bold,design:.rounded))
+                                .padding(.horizontal,7).padding(.vertical,2)
+                                .foregroundStyle(Color.ink).background(Color.card,in:Capsule())
+                        }
+                    }.foregroundStyle(.white)
+                        .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.vertical,10)
+                        .background(bookHeroGradient,in:RoundedRectangle(cornerRadius:16))
+                        .overlay(RoundedRectangle(cornerRadius:16).strokeBorder(.white.opacity(inBooks ? 0.85 : 0.35),lineWidth:inBooks ? 2.2 : 1))
+                        .shadow(color:Color.peachEdge.opacity(inBooks ? 0.45 : 0.28),radius:inBooks ? 10 : 6,x:0,y:4)
+                }.buttonStyle(StoryButtonStyle()).hoverLift()
+                    .accessibilityAddTraits(inBooks ? [.isSelected] : [])
+                    .help("打开绘本小书架（离线也可听原声、跟读和拼写）")
+            }
             VStack(alignment:.leading,spacing:9) {
                 Text("会话").font(.system(size:15,weight:.semibold)).foregroundStyle(Color.quiet).padding(.horizontal,4)
                 ScrollView {
@@ -200,7 +246,7 @@ struct MainView:View {
                             Text("聊过的话题和故事会留在这里").font(.system(size:13)).foregroundStyle(Color.quiet.opacity(0.8)).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,6).padding(.vertical,8)
                         }
                         ForEach(model.conversations,id:\.navigationID) {item in
-                            let selected=model.selectedConversationID == item.id
+                            let selected = !model.bookReader.isInBookSpace && model.selectedConversationID == item.id
                             let tint=PlayfulTint.badge(for:item.navigationID)
                             HStack(spacing:0) {
                                 Button {model.selectConversation(item.id)} label:{
@@ -211,7 +257,7 @@ struct MainView:View {
                                             if reduceMotion { Image(systemName:"ellipsis").foregroundStyle(tint.edge) }
                                             else { ProgressView().controlSize(.small) }
                                         }
-                                        else if item.hasError {Image(systemName:"exclamationmark").foregroundStyle(Color(red:0.72,green:0.35,blue:0.14))}
+                                        else if item.hasError {Image(systemName:"exclamationmark").foregroundStyle(Color.peachEdge)}
                                         else if let thumbnail {Image(nsImage:thumbnail).resizable().scaledToFill().frame(width:34,height:34).clipShape(Circle()).accessibilityHidden(true)}
                                         else {Image(systemName:item.storyID == nil ? "bubble.left.fill" : "book.closed.fill").foregroundStyle(tint.edge)}
                                     }.font(.system(size:13,weight:.bold)).frame(width:34,height:34)
@@ -283,7 +329,7 @@ struct MainView:View {
                     Image(systemName:"exclamationmark.circle")
                     Text(model.error).lineSpacing(4)
                     Spacer()
-                    if !model.cloudAvailable { Button("去连接") { model.showParent = true }.buttonStyle(.bordered).controlSize(.small) }
+                    if !model.cloudAvailable { Button(model.connectionIssue == nil ? "去连接" : "更换连接") { model.showParent = true }.buttonStyle(.bordered).controlSize(.small) }
                     Button {model.error=""} label:{Image(systemName:"xmark")}.buttonStyle(.plain).accessibilityLabel("关闭提示")
                 }.font(.system(size:15)).padding(13).background(Color.peach.opacity(0.45),in:RoundedRectangle(cornerRadius:14))
             }
@@ -334,9 +380,18 @@ struct ConversationWelcome:View {
         VStack(spacing:compact ? 10 : 16) {
             LilyStageView(activity:model.inCall ? mode.stageActivity : .idle,level:model.inCall ? model.callVisualLevel : 0,halo:model.inCall ? mode.color : .lilacEdge,size:PlayfulLayout.stageSize(voice:voice,compact:compact),cheerOnAppear:CommandLine.arguments.contains("--verify-launch") && CommandLine.arguments.contains("--sample-lily-cheer"))
             GreetingBubble(title:PlayfulGreeting.title(hour:Calendar.current.component(.hour,from:Date()),voice:voice),subtitle:PlayfulGreeting.subtitle(voice:voice))
-            if model.showsWelcomeTalkButton {WelcomeTalkButton(model:model).padding(.top,compact ? 2 : 8)}
+            if model.showsWelcomeTalkButton {
+                if voice {
+                    WelcomeTalkButton(model:model).padding(.top,compact ? 2 : 8)
+                } else {
+                    HStack(spacing:16) {
+                        WelcomeTalkButton(model:model)
+                        WelcomeBookButton(model:model)
+                    }.padding(.top,compact ? 2 : 8)
+                }
+            }
             if model.showsOpeningOptions {OpeningOptions(model:model).frame(maxWidth:470).padding(.top,12)}
-        }.frame(maxWidth:540)
+        }.frame(maxWidth:620)
     }
 }
 struct PhoneButton: View {
@@ -347,12 +402,12 @@ struct PhoneButton: View {
             if compact {
                 CallActivityOrb(mode:model.callVisualMode,level:model.callVisualLevel,size:48,hangupBadge:model.inCall)
             } else {
-                let hangup=Color(red:0.81,green:0.28,blue:0.35)
+                let hangup = Color(PlayfulSurfaces.micEnd)
                 HStack(spacing:9) {
                     Image(systemName:model.inCall ? "phone.down.fill" : "phone.fill").font(.system(size:19,weight:.semibold))
                     Text(model.inCall ? "挂断" : "打电话").font(.system(size:19,weight:.bold,design:.rounded))
                 }.foregroundStyle(.white).frame(height:48).padding(.horizontal,18)
-                    .background(model.inCall ? AnyShapeStyle(LinearGradient(colors:[Color(red:0.90,green:0.40,blue:0.45),hangup],startPoint:.top,endPoint:.bottom)) : AnyShapeStyle(lilyGradient),in:RoundedRectangle(cornerRadius:18))
+                    .background(model.inCall ? AnyShapeStyle(micPrimaryGradient) : AnyShapeStyle(lilyGradient),in:RoundedRectangle(cornerRadius:18))
                     .overlay(RoundedRectangle(cornerRadius:18).strokeBorder(.white.opacity(0.3)))
                     .shadow(color:(model.inCall ? hangup : Color.sage).opacity(0.32),radius:7,x:0,y:4)
             }
@@ -384,6 +439,7 @@ struct NativeComposer: View {
             HStack(spacing: 13) {
                 if !model.inCall {
                     Menu {
+                        Button("一起读绘本") { model.bookReader.openShelf() }
                         Button("编一个新故事"){model.preparePrompt("我们编一个全新的故事吧，你先讲一个有趣的开头，我来接着编。")}
                         if model.storySession.current != nil {Button("把这个故事画出来"){model.preparePrompt("把我们刚刚讲的这个故事画出来吧。")}}
                         else if model.isConversationStarted {Button("把刚才聊的画出来"){model.preparePrompt("把我们刚才聊到的画面画出来吧。")}}
@@ -397,7 +453,7 @@ struct NativeComposer: View {
             }.padding(12).toyCard(.card, .lilacEdge.opacity(0.6), radius: 24)
                 .shadow(color: Color.lilacEdge.opacity(0.18), radius: 12, x: 0, y: 5)
             if let draftHint {
-                Text(draftHint).font(.system(size: 13)).foregroundStyle(model.draftLength > AppModel.messageLimit ? Color(red: 0.76, green: 0.33, blue: 0.12) : Color.quiet)
+                Text(draftHint).font(.system(size: 13)).foregroundStyle(model.draftLength > AppModel.messageLimit ? Color.peachEdge : Color.quiet)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14)
             }
         }.onAppear {inputFocused = !model.inCall}
@@ -432,7 +488,7 @@ struct MessageView: View {
                 HStack(spacing: 8) {
                     if message.isUser { ChildAvatar(size: 34) }
                     else { LilyAvatar(size: 34) }
-                    Text(message.speakerLabel).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(message.isUser ? Color(red: 0.70, green: 0.38, blue: 0.16) : Color.sage)
+                    Text(message.speakerLabel).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(message.isUser ? Color.peachEdge : Color.sage)
                     Spacer()
                     if message.isRetracted {Text("已撤回").font(.system(size:13)).foregroundStyle(Color.quiet)}
                     else if message.isInterrupted {Text("已停止").font(.system(size:13)).foregroundStyle(Color.quiet)}

@@ -101,6 +101,14 @@ func spriteAtlasFixture() throws -> URL {
         let artworkDirectory=FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-test-artwork-"+UUID().uuidString)
         ArtworkArchive.directory=artworkDirectory
         defer {try? FileManager.default.removeItem(at:artworkDirectory)}
+        if let index = CommandLine.arguments.firstIndex(where: { ["--check-raz-a", "--check-raz-b", "--check-raz-c", "--check-raz-d"].contains($0) }) {
+            let level = String(CommandLine.arguments[index].suffix(1))
+            let root = CommandLine.arguments.dropFirst(index + 1).first.map { URL(fileURLWithPath: $0) }
+                ?? PictureBookLibrary.defaultDirectory.appendingPathComponent("raz-" + level)
+            do { try checkPictureBookCourse(at: root, level: level.uppercased()) }
+            catch { print(error.localizedDescription); exit(1) }
+            return
+        }
         if CommandLine.arguments.contains("--classics-live") {await classicalKnowledgeLive();return}
         if CommandLine.arguments.contains("--artwork-eval") {await artworkComparisonLive();return}
         if CommandLine.arguments.contains("--teacher-live") {await teacherVoiceLive();return}
@@ -852,6 +860,7 @@ func spriteAtlasFixture() throws -> URL {
         cases += classicalKnowledgeTestCases()
         cases += conversationToolTestCases()
         cases += playfulUITestCases()
+        cases += pictureBookTestCases()
         for (name, test) in cases { do { try await test(); print("PASS \(name)") } catch { failed += 1; print("FAIL \(name): \(error.localizedDescription)") } }
         print("Native tests: \(cases.count - failed)/\(cases.count) passed")
         if failed > 0 { exit(1) }

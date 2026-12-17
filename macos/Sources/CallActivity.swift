@@ -3,7 +3,13 @@ import SwiftUI
 enum CallVisualMode: String, CaseIterable {
     case idle, connecting, listening, thinking, speaking, muted
     var color: Color {
-        switch self { case .idle, .connecting: return .sage; case .listening: return Color(red:0.12,green:0.60,blue:0.48); case .speaking: return Color(red:0.85,green:0.37,blue:0.51); case .thinking: return Color(red:0.78,green:0.53,blue:0.15); case .muted: return .quiet }
+        switch self {
+        case .idle, .connecting: return .sage
+        case .listening: return .mintEdge
+        case .speaking: return .lilyPink
+        case .thinking: return .lemonEdge
+        case .muted: return .quiet
+        }
     }
     var icon: String {
         switch self { case .idle,.connecting: return "phone.fill"; case .listening: return "mic.fill"; case .speaking: return "speaker.wave.2.fill"; case .thinking: return "sparkles"; case .muted: return "mic.slash.fill" }
@@ -79,7 +85,7 @@ struct CallActivityOrb: View {
                 }
             }.frame(width:size,height:size)
                 .overlay(alignment:.bottomTrailing) {
-                    if hangupBadge { Image(systemName:"phone.down.fill").font(.system(size:9,weight:.bold)).foregroundStyle(.white).frame(width:18,height:18).background(Color(red:0.82,green:0.24,blue:0.33),in:Circle()).overlay(Circle().stroke(Color.paper,lineWidth:2)).offset(x:3,y:3) }
+                    if hangupBadge { Image(systemName:"phone.down.fill").font(.system(size:9,weight:.bold)).foregroundStyle(.white).frame(width:18,height:18).background(Color(PlayfulSurfaces.micEnd),in:Circle()).overlay(Circle().stroke(Color.paper,lineWidth:2)).offset(x:3,y:3) }
                 }
         }.accessibilityLabel(mode.label)
     }
@@ -93,7 +99,7 @@ struct CallActivityPanel: View {
             VStack(alignment:.leading,spacing:6) {
                 Text(model.callStatusTitle).font(.system(size:21,weight:.bold,design:.rounded))
                 if let hint = model.callCorrectionHint {
-                    Text(hint).font(.system(size:15,weight:.medium)).foregroundStyle(Color(red:0.76,green:0.33,blue:0.12)).lineLimit(2)
+                    Text(hint).font(.system(size:15,weight:.medium)).foregroundStyle(Color.peachEdge).lineLimit(2)
                     if let preview = model.callTranscriptPreview {
                         Text(preview).font(.system(size:15)).foregroundStyle(Color.ink).lineLimit(2)
                     }
@@ -109,7 +115,7 @@ struct CallActivityPanel: View {
             }
             Spacer()
             if model.callVisualMode == .speaking {DuplexLevels(input:model.isCallListeningActive ? (model.phone?.inputLevel ?? 0) : 0,output:model.phone?.outputLevel ?? 0,muted:!model.isCallListeningActive)}
-            Button { model.phone?.toggleMute() } label: { Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash.fill" : "mic.fill").font(.system(size:17,weight:.medium)).padding(11).background(.white.opacity(0.8),in:Capsule()) }.buttonStyle(.plain).disabled(model.voiceCorrectionActive || model.phone?.windingDown == true)
+            Button { model.phone?.toggleMute() } label: { Label(model.phone?.muted == true ? "开麦" : "静音",systemImage:model.phone?.muted == true ? "mic.slash.fill" : "mic.fill").font(.system(size:17,weight:.medium)).padding(11).background(Color.card,in:Capsule()) }.buttonStyle(.plain).disabled(model.voiceCorrectionActive || model.phone?.windingDown == true)
           }
           VoiceCallControls(model:model)
         }.padding(17).foregroundStyle(Color.ink).toyCard(model.callVisualMode.color.opacity(0.12),model.callVisualMode.color.opacity(0.5),radius:22)
@@ -123,7 +129,7 @@ struct VoiceCallControls:View {
         VStack(alignment:.leading,spacing:10) {
             HStack(spacing:14) {
                 Button {model.stopVoiceTurn()} label:{Label("停下",systemImage:"stop.fill").font(.system(size:compact ? 15 : 17,weight:.semibold))}
-                    .buttonStyle(.borderedProminent).tint(Color(red:0.80,green:0.24,blue:0.32)).disabled(model.phone?.canStopCurrentTurn != true).help("停止本轮，保持电话接通")
+                    .buttonStyle(.borderedProminent).tint(Color(PlayfulSurfaces.micEnd)).disabled(model.phone?.canStopCurrentTurn != true).help("停止本轮，保持电话接通")
                 if model.phone?.hasPendingVoiceInput == true,!model.isCorrectingVoice {
                     Button("取消这句") {model.cancelVoiceInput()}
                     if !model.voiceCorrectionActive, model.phone?.inputTranscript.isEmpty == false {
@@ -164,7 +170,7 @@ struct VoiceCorrectionEditor:View {
             HStack {
                 if tooLong || model.inCall {
                     Text(tooLong ? "已超过 600 字，请精简后再发送" : model.holdingCallDraft ? "道别结束后就能发送这段话" : "修改时暂停收音")
-                        .font(.system(size:12)).foregroundStyle(tooLong ? Color(red:0.76,green:0.33,blue:0.12) : Color.quiet)
+                        .font(.system(size:12)).foregroundStyle(tooLong ? Color.peachEdge : Color.quiet)
                 }
                 Spacer()
                 Button("取消") {model.cancelVoiceCorrection()}.keyboardShortcut(.cancelAction)

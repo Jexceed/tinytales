@@ -289,6 +289,7 @@ enum StoryIntent {
     var current: Story?
     var currentPictureID:String?
     var restoredArtwork: StoryArtwork?
+    var pictureBookContext: PictureBookContext?
     func reset() { current = nil;currentPictureID=nil;restoredArtwork=nil }
 }
 protocol StoryIllustratingModel: PartnerModel {

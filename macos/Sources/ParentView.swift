@@ -16,30 +16,31 @@ struct ParentView: View {
             Picker("设置分类", selection: $tab) { Text(model.pendingCount > 0 ? "记忆小花园 (\(model.pendingCount))" : "记忆小花园").tag(0); Text("陪伴与声音").tag(1); Text("连接与数据").tag(2) }.labelsHidden().pickerStyle(.segmented).accessibilityLabel("设置分类")
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if !model.error.isEmpty { Text(model.error).font(.system(size: 15)).foregroundStyle(.orange) }
+                    if !model.error.isEmpty { Text(model.error).font(.system(size: 15)).foregroundStyle(Color.peachEdge) }
                     if tab == 0 { memoryTab }
                     if tab == 1 { settingsTab }
                     if tab == 2 { dataTab }
                 }.padding(.vertical, 6)
             }
         }.padding(28).frame(width: 780, height: 650).background(Color.paper).foregroundStyle(Color.ink)
-        .onAppear { if !model.cloudAvailable { tab = 2 } }
-        .alert("清空本机对话、配图、记忆和故事？", isPresented: $confirmClear) { Button("先留着", role: .cancel) {}; Button("确认清空", role: .destructive) { model.clearData() } } message: { Text("这会结束当前对话。今日调用计数和连接配置会保留。") }
+        .onAppear { if !model.cloudAvailable { tab = 2 }; changingKey = model.connectionIssue != nil }
+        .alert("清空这台 Mac 上的对话与资料？", isPresented: $confirmClear) { Button("先留着", role: .cancel) {}; Button("确认清空", role: .destructive) { model.clearData() } } message: { Text("当前对话将结束，对话记录、配图、记忆、故事和绘本进度将被删除。设置、连接和今日调用次数会保留。") }
         .alert("删除已保存的连接？", isPresented: $confirmForgetKey) { Button("取消", role: .cancel) {}; Button("确认删除", role: .destructive) { do { try model.forgetKey(); changingKey = false; keyMessage = "已删除本机连接。" } catch { keyMessage = error.localizedDescription } } } message: { Text("删除后需要重新填写密钥才能和莉莉聊天或打电话。") }
     }
     private var memoryTab: some View {
         VStack(alignment: .leading, spacing: 17) {
             if !model.settings.memoryEnabled {
-                note("记忆小花园当前已关闭，对话中不会读取这些记忆或新增候选；可在“陪伴与声音”中重新开启。", icon: "pause.circle")
+                note("记忆小花园已关闭。莉莉已暂停使用和添加记忆，可在“陪伴与声音”中重新开启。", icon: "pause.circle")
+            } else {
+                note("莉莉会把聊到的兴趣和词汇放在这里。点“记住”后，莉莉就能在以后的聊天中用到它们。", icon: "leaf")
             }
-            note("模型提出的候选，经你确认后才会在以后聊天中使用。兴趣与词汇可以留下，身份信息和能力标签不保存。", icon: "leaf")
             section("等待确认", count: model.memories.filter { $0.status == "pending" }.count)
             ForEach(model.memories.filter { $0.status == "pending" }) { memory in NativeMemoryRow(memory: memory, memoryEnabled: model.settings.memoryEnabled, onSave: model.updateMemory, onDelete: { model.removeMemory(memory) }) }
-            if !model.memories.contains(where: { $0.status == "pending" }) { empty("还没有候选记忆。莉莉会在合适的时候留下一个小线索。") }
+            if !model.memories.contains(where: { $0.status == "pending" }) { empty("还没有待确认的记忆。") }
             section("已经记住", count: model.memories.filter { $0.status == "approved" }.count)
             ForEach(model.memories.filter { $0.status == "approved" }) { memory in NativeMemoryRow(memory: memory, memoryEnabled: model.settings.memoryEnabled, onSave: model.updateMemory, onDelete: { model.removeMemory(memory) }) }
             if !model.memories.contains(where: { $0.status == "approved" }) { empty("这里还是一片空白，慢慢了解就好。") }
-            Text("确认新候选不会打断当前对话；修改或删除已记住的内容后会开启新对话，防止旧上下文继续引用已经纠正的信息。").font(.system(size: 14)).lineSpacing(5).foregroundStyle(Color.quiet)
+            Text("确认新记忆后可以接着聊。修改或删除已记住的内容后，会开启新对话。").font(.system(size: 14)).lineSpacing(5).foregroundStyle(Color.quiet)
         }
     }
     private var settingsTab: some View {
@@ -57,7 +58,7 @@ struct ParentView: View {
             row("靠近时回应", detail: "鼠标靠近会打招呼，轻轻来回移动可以摸摸莉莉。") { Toggle("靠近时回应", isOn: Binding(get: { model.settings.petFollowsPointer }, set: { var s = model.settings; s.petFollowsPointer = $0; model.updateSettings(s) })).labelsHidden().toggleStyle(.switch).disabled(!model.settings.desktopPetEnabled) }
             row("空闲小动作", detail: "看书、伸懒腰、玩星星；关闭后安静陪伴。") { Toggle("空闲小动作", isOn: Binding(get: { model.settings.petAmbientEnabled }, set: { var s = model.settings; s.petAmbientEnabled = $0; model.updateSettings(s) })).labelsHidden().toggleStyle(.switch).disabled(!model.settings.desktopPetEnabled) }
             row("每段对话", detail: "时间设置对新对话生效。") { Picker("时长", selection: Binding(get: { model.settings.sessionMinutes }, set: { var s = model.settings; s.sessionMinutes = $0; model.updateSettings(s) })) { Text("5 分钟").tag(5); Text("10 分钟").tag(10); Text("15 分钟").tag(15) }.labelsHidden().frame(width: 135) }
-            row("一点点英语", detail: "自然带入相关的词，不考试、不用汉字谐音教发音。") { Toggle("英语", isOn: Binding(get: { model.settings.english }, set: { var s = model.settings; s.english = $0; model.updateSettings(s) })).labelsHidden().toggleStyle(.switch) }
+            row("一点点英语", detail: "聊天时，莉莉会顺着话题教几个英语单词。") { Toggle("英语", isOn: Binding(get: { model.settings.english }, set: { var s = model.settings; s.english = $0; model.updateSettings(s) })).labelsHidden().toggleStyle(.switch) }
             row("自动朗读", detail: "文字对话收到回复后自动读出来。") { Toggle("自动朗读", isOn: Binding(get: { model.settings.speaks }, set: { var s = model.settings; s.speaks = $0; model.updateSettings(s) })).labelsHidden().toggleStyle(.switch) }
             row("记忆小花园", detail: "关闭后不再读取确认记忆或新增候选。") { Toggle("记忆", isOn: Binding(get: { model.settings.memoryEnabled }, set: { var s = model.settings; s.memoryEnabled = $0; model.updateSettings(s) })).labelsHidden().toggleStyle(.switch) }
             HStack { Text("今日云端调用").font(.system(size: 16)); Spacer(); Text("\(model.operations) 次").font(.system(size: 21, design: .rounded)).foregroundStyle(Color.sage) }
@@ -66,24 +67,23 @@ struct ParentView: View {
     private var dataTab: some View {
         let usingEnvironmentKey = !(ProcessInfo.processInfo.environment["OPENAI_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
         return VStack(alignment: .leading, spacing: 16) {
-            note("当前仅供成人用虚构内容研究。真实儿童个人数据的使用条件和项目零数据保留状态尚未核实。", icon: "hand.raised")
             HStack {
-                Text(model.cloudAvailable ? "已连接莉莉" : "连接莉莉").font(.system(size: 23, weight: .bold, design: .rounded))
+                Text(model.connectionIssue != nil ? "更换连接" : (model.cloudAvailable ? "已保存连接" : "连接莉莉")).font(.system(size: 23, weight: .bold, design: .rounded))
                 Spacer()
                 if model.cloudAvailable { Button(changingKey ? "收起" : "更换连接") { changingKey.toggle() }.font(.system(size: 16)) }
             }
-            Text(usingEnvironmentKey ? "当前使用临时测试配置。" : model.cloudAvailable ? "这台 Mac 会记住连接，重新打开就能聊。" : "保存一次连接，以后打开就能聊。").font(.system(size: 16)).foregroundStyle(Color.quiet)
+            Text(model.connectionIssue != nil ? "请输入新密钥并保存。" : (usingEnvironmentKey ? "当前使用环境变量中的密钥。" : model.cloudAvailable ? "这台 Mac 会自动使用已保存的连接。" : "保存连接后，就能和莉莉聊天、打电话和画画。")).font(.system(size: 16)).foregroundStyle(Color.quiet)
+            Text("聊天、通话和画画由 OpenAI 云端处理。绘本跟读录音在这台 Mac 上识别和回放。").font(.system(size: 15)).lineSpacing(6).foregroundStyle(Color.quiet)
             if !model.cloudAvailable || changingKey {
                 HStack { SecureField("OpenAI 密钥", text: $key).textFieldStyle(.roundedBorder); Button("保存连接") { do { try model.saveKey(key); key = ""; changingKey = false; keyMessage = "已保存，这台 Mac 会自动连接。" } catch { keyMessage = error.localizedDescription } }.disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }.font(.system(size: 16))
-                if !model.cloudAvailable { Button("恢复已保存的连接") { model.reconnectSavedKey() }.font(.system(size: 16)) }
+                if !model.cloudAvailable && model.connectionIssue == nil { Button("恢复已保存的连接") { model.reconnectSavedKey() }.font(.system(size: 16)) }
             }
             if !keyMessage.isEmpty { Text(keyMessage).font(.system(size: 14)).foregroundStyle(Color.quiet) }
             if changingKey { Button("删除已保存的连接…", role: .destructive) { confirmForgetKey = true }.font(.system(size: 16)) }
             Divider().padding(.vertical, 4)
             Text("本机数据").font(.system(size: 23, weight: .bold, design: .rounded))
-            Text("这台 Mac 会保存发出的文字、确认的语音转写、莉莉的回复和配图。可以在侧栏逐条删除对话。录音只在内存中处理。").font(.system(size: 15)).lineSpacing(6).foregroundStyle(Color.quiet)
+            Text("这台 Mac 会保存对话文字、确认的语音转写、配图、记忆、故事和绘本进度。在侧栏可以单独删除一段对话。").font(.system(size: 15)).lineSpacing(6).foregroundStyle(Color.quiet)
             HStack { Button("导出记忆、故事摘要与设置…") { model.exportData() }; Button("清空本机对话与资料…", role: .destructive) { confirmClear = true } }
-            Text("本机删除不等于删除云端留存。配置保存在本机，普通对话不需要重复确认。").font(.system(size: 14)).lineSpacing(5).foregroundStyle(Color.quiet)
         }
     }
     private func note(_ text: String, icon: String) -> some View { HStack(alignment: .top, spacing: 10) { Image(systemName: icon).foregroundStyle(Color.sage); Text(text).font(.system(size: 15)).lineSpacing(6).foregroundStyle(Color.quiet) }.padding(15).frame(maxWidth: .infinity, alignment: .leading).background(Color.softSage.opacity(0.55), in: RoundedRectangle(cornerRadius: 9)) }
@@ -97,7 +97,7 @@ struct VoiceStatusView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack { Text(voice.backendStatus).font(.system(size: 14)).foregroundStyle(Color.quiet); Spacer(); Button(inCall ? "通话结束后试听" : voice.speaking || voice.preparing ? "停止试听" : "试听这个声音") { if voice.speaking || voice.preparing { voice.stopSpeaking() } else { voice.speak(VoiceStyle.sample) } }.font(.system(size: 14)).disabled(inCall) }
-            if !voice.voiceNotice.isEmpty { Text(voice.voiceNotice).font(.system(size: 14)).foregroundStyle(.orange) }
+            if !voice.voiceNotice.isEmpty { Text(voice.voiceNotice).font(.system(size: 14)).foregroundStyle(Color.peachEdge) }
         }.padding(12).background(Color.softSage.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
     }
 }

@@ -14,3 +14,5 @@ __pycache__/
 .venv/
 # Optional local prototype asset; redistribution rights are not established.
 /macos/Resources/Companions/hoots.webp
+# Local commercial picture-book source materials imported into Application Support; never commit.
+resources/

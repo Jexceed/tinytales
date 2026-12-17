@@ -32,6 +32,7 @@ for feature, prefix, suites in [
     ("006-classical-knowledge", "CK", [("ClassicalKnowledgeTests.swift", "NativeTests.swift", "classicalKnowledgeTestCases()"), ("ClassicalKnowledgePhoneTests.swift", "PhoneTests.swift", "classicalKnowledgePhoneTestCases()")]),
     ("011-playful-main-ui", "UI", [("PlayfulUITests.swift", "NativeTests.swift", "playfulUITestCases()"), ("ConversationToolPhoneTests.swift", "PhoneTests.swift", "conversationToolPhoneTestCases()")]),
     ("010-conversation-tools", "TL", [("ConversationToolTests.swift", "NativeTests.swift", "conversationToolTestCases()"), ("ConversationToolPhoneTests.swift", "PhoneTests.swift", "conversationToolPhoneTestCases()"), ("CallBoundaryTests.swift", "PhoneTests.swift", "callBoundaryTests()")]),
+    ("013-picture-book-reading", "PBK", [("PictureBookTests.swift", "NativeTests.swift", "pictureBookTestCases()"), ("PictureBookPhoneTests.swift", "PhoneTests.swift", "pictureBookPhoneTestCases()")]),
 ]:
     spec = ROOT / f"specs/{feature}/spec.md"
     required = set(re.findall(rf"^\| ({prefix}-\d{{3}}) \|", spec.read_text(), re.MULTILINE))

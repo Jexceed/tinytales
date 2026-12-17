@@ -27,6 +27,28 @@ import Foundation
     }
     let first="小兔在花园里找到一把绿伞。", second="小熊把蓝盘子藏进山洞。"
     var cases: [(String, @MainActor () async throws -> Void)] = []
+    cases.append(("VR-020 welcome call distinguishes expired credentials from a temporary disconnect without dropping drafts", {
+        let store = try phoneFixture(), wire = TestWire(), audio = SilentCallAudio()
+        let app = AppModel(store: store, keyProvider: { "synthetic" }, callFactory: { store,_,voice,session in
+            RealtimeCall(store: store, wire: wire, audio: audio, permission: { true }, voice: voice, session: session)
+        })
+        defer { app.cancel(); try? FileManager.default.removeItem(at: store.url.deletingLastPathComponent()) }
+        app.draft = "还在写"
+        let previous = app.selectedConversationID
+        MainWindowActions.toggleCall(app, reveal: {})
+        try await waitFor({ wire.connections == 1 }, seconds: 2)
+        wire.onError?("网络中断")
+        await settle()
+        try require(app.connectionIssue == nil && app.cloudAvailable && !app.inCall, "transport error invalidated credentials")
+        MainWindowActions.toggleCall(app, reveal: {})
+        try await waitFor({ wire.connections == 2 }, seconds: 2)
+        wire.emit(["type": "error", "error": ["code": "expired_secret_key", "message": "never echo raw server error"]])
+        try await waitFor({ !app.inCall }, seconds: 2)
+        try require(!app.cloudAvailable && app.connectionIssue != nil && app.error.contains("过期") && !app.error.contains("never"), "auth error was hidden or leaked")
+        try require(app.draft == "还在写" && app.selectedConversationID == previous && !app.isConversationStarted, "dial attempt changed conversation")
+        MainWindowActions.toggleCall(app, reveal: {})
+        try require(app.showParent && wire.connections == 2, "blind retry with rejected credentials")
+    }))
     cases.append(("CH-010 failed typed transport stays out of phone history and a delivered retry reuses its server item", {
         let store=try phoneFixture(),wire=TestWire(),audio=SilentCallAudio()
         let call=RealtimeCall(store:store,wire:wire,audio:audio)

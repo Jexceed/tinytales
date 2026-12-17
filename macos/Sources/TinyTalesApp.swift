@@ -92,11 +92,15 @@ import AppKit
                 previewCall={store,_,voice,session in RealtimeCall(store:store,wire:ConversationPreviewWire(sample:sample),audio:ConversationPreviewAudio(),permission:{true},voice:"shimmer",session:session,illustrator:sample == "drawing" ? {request in request.progress?("莉莉在画画…");try await Task.sleep(nanoseconds:30_000_000_000);throw CancellationError()} : nil,inputCommitDelay:sample=="correction" ? 0 : VoiceTurns.continuationDelay)}
             } else {previewCall=nil}
             let backgroundPreview=testMode && args.contains("--sample-background-conversations") ? BackgroundConversationPreview(quick:args.contains("--sample-background-return")) : nil
+            let previewBooks = args.firstIndex(of: "--sample-books-root").flatMap { i -> URL? in
+                guard args.contains("--verify-launch"), args.indices.contains(i + 1) else { return nil }
+                return URL(fileURLWithPath: args[i + 1], isDirectory: true)
+            }
             let model = testMode ? AppModel(store: store, keyProvider: { "ui-fixture-no-network" },modelFactory:{key in
                 if let backgroundPreview {return backgroundPreview}
                 if args.contains("--sample-sent-message") {return BackgroundConversationPreview(quick:true)}
                 return OpenAIClient(key:key)
-            },callFactory:previewCall,replySpeaker:{_ in}) : AppModel(store: store)
+            },callFactory:previewCall,replySpeaker:{_ in},booksDirectory:previewBooks ?? PictureBookLibrary.defaultDirectory) : AppModel(store: store)
             if testMode { model.newConversation() }
             if reopenFixture != nil, let row=model.conversations.first { model.selectConversation(row.id) }
             if let _=backgroundPreview {
@@ -204,6 +208,53 @@ import AppKit
                 try store.remember(Memory(kind: "interest", text: "喜欢发光的小恐龙", evidence: "我喜欢发光的小恐龙"))
                 model.refresh()
             }
+            if testMode, args.contains(where: { $0.hasPrefix("--sample-book-") }) {
+                let reader = model.bookReader
+                reader.autoPlayOriginal = false
+                reader.autoLilyGuide = false
+                if let i = args.firstIndex(of: "--level"), args.indices.contains(i + 1) {
+                    reader.selectLevel(args[i + 1].uppercased())
+                }
+                let lesson = args.firstIndex(of: "--lesson").flatMap { args.indices.contains($0 + 1) ? Int(args[$0 + 1]) : nil }
+                if let book = reader.levelBooks.first(where: { $0.order == lesson }) ?? reader.levelBooks.first,
+                   !args.contains("--sample-book-shelf") {
+                    reader.openBook(book, startAt: args.contains("--sample-book-page1") ? 1 : (args.contains("--sample-book-page2") ? 2 : 0))
+                    if args.contains("--sample-book-drill") {
+                        let track: PictureBookReader.DrillTrack = args.contains("--drill-spell") ? .wordSpelling : (args.contains("--drill-sentence") ? .sentenceBuild : .readAloud)
+                        let index = args.firstIndex(of: "--drill-index").flatMap { args.indices.contains($0 + 1) ? Int(args[$0 + 1]) : nil } ?? 0
+                        reader.enterDrill(track: track, index: index)
+                        if args.contains("--sample-clue") { reader.requestClue() }
+                        if args.contains("--spell-solved"), let word = reader.currentWordSpellDrill?.word {
+                            for character in word { reader.handleSpellingKey(character) }
+                            reader.stopAllMedia()
+                        }
+                    } else if args.contains("--sample-book-listen") {
+                        reader.startListening()
+                        reader.stopAllMedia()
+                    } else if args.contains("--sample-book-review") || args.contains("--sample-book-results") {
+                        reader.startDrills(track: .wordSpelling)
+                        for _ in 0..<reader.exercises.count where reader.stage != .finished {
+                            if args.contains("--spell-solved"), let word = reader.currentWordSpellDrill?.word {
+                                for character in word { reader.handleSpellingKey(character) }
+                            }
+                            reader.nextPage()
+                        }
+                        if args.contains("--sample-book-review") { reader.startReview() }
+                    }
+                } else {
+                    if args.contains("--sample-shelf-resume"), let book = reader.continueReadingCandidate {
+                        reader.openBook(book, startAt: 1)
+                        reader.startDrills(track: .wordSpelling)
+                        reader.nextPage()
+                    }
+                    reader.openShelf()
+                    if args.contains("--sample-shelf-all") { reader.shelfScope = .wholeLevel }
+                    if args.contains("--sample-shelf-reviews") { reader.shelfScope = .review }
+                    if let i = args.firstIndex(of: "--shelf-search"), args.indices.contains(i + 1) {
+                        reader.shelfSearch = args[i + 1]
+                    }
+                }
+            }
             _model = StateObject(wrappedValue: model)
             AppDelegate.launchModel = model
             AppDelegate.openMainWindow = { MainWindowController.shared.show(model) }
@@ -224,6 +275,10 @@ import AppKit
                 CommandMenu("桌宠") {
                     Button(model.settings.desktopPetEnabled ? "隐藏桌宠" : "显示桌宠") { var s = model.settings; s.desktopPetEnabled.toggle(); model.updateSettings(s) }.keyboardShortcut("p", modifiers: [.command, .shift])
                     Button("打开桌宠聊天") { DesktopPetController.shared.showQuickChat() }
+                }
+                CommandMenu("绘本") {
+                    Button("打开绘本书架") { model.bookReader.openShelf(); AppDelegate.openMainWindow?() }.keyboardShortcut("b", modifiers: .command)
+                    Button("返回对话") { model.bookReader.exitBookSpace() }.disabled(!model.bookReader.isInBookSpace)
                 }
                 CommandMenu("通话") {
                     Button(model.inCall ? "挂断电话" : "和莉莉通话") { MainWindowActions.toggleCall(model, reveal: AppDelegate.showMainWindow) }
@@ -271,6 +326,9 @@ private final class BackgroundConversationPreview:StreamingPartnerModel {
         guard !scheduled, let index = args.firstIndex(of: "--verify-launch") ?? args.firstIndex(of: "--inspect-launch"), args.count > index + 1 else { return }
         scheduled = true
         // Let SwiftUI settle at the target width before capturing the window.
+        if args.contains("--verify-launch"), args.contains("--wide-window") {
+            NSApp.windows.first(where: { $0.title == "小小故事屋" })?.setContentSize(NSSize(width: 1440, height: 880))
+        }
         if args.contains("--minimum-window") { NSApp.windows.first(where: { $0.title == "小小故事屋" })?.setContentSize(NSSize(width: 1000, height: 600)) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             if args.contains("--verify-reopen") {
@@ -315,6 +373,14 @@ private final class BackgroundConversationPreview:StreamingPartnerModel {
                 if let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) {
                     view.cacheDisplay(in:view.bounds,to:bitmap)
                     if let png=bitmap.representation(using:.png,properties:[:]) {try? png.write(to:URL(fileURLWithPath:args[index+1]))}
+                }
+            }
+            if let index = args.firstIndex(of: "--capture-book-shelf"), args.count > index + 1 {
+                let view = NSHostingView(rootView: PictureBookShelfSheet(reader: model.bookReader).preferredColorScheme(.light))
+                view.frame = NSRect(x: 0, y: 0, width: 820, height: 640); view.layoutSubtreeIfNeeded()
+                if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: bitmap)
+                    try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[index + 1]))
                 }
             }
             var quickChatCaptured=false

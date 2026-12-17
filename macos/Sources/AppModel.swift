@@ -66,8 +66,10 @@ import Combine
     @Published private(set) var readingPreparing = false
     @Published private(set) var readingSpeaking = false
     @Published var voiceNotice = ""
-    let voice = NativeVoice()
+    let voice: NativeVoice
+    let bookReader: PictureBookReader
     private var voiceObservers: Set<AnyCancellable> = []
+    private var bookObserver: AnyCancellable?
     private var teacherSpeech:TeacherSpeechClient?
     let store: LocalStore
     private var conversationRuntimes:[String:ConversationRuntime]=[:]
@@ -87,7 +89,8 @@ import Combine
     private var archiveLoad: Task<Void,Never>?
     private var celebrations = ArtworkCelebrations()
     private var authorizedKey: String?
-    private var connectionKey: String? { authorizedKey }
+    @Published private(set) var connectionIssue: String?
+    private var connectionKey: String? { connectionIssue == nil ? authorizedKey : nil }
     private var engine:CompanionEngine? {conversationRuntimes[selectedConversationID]?.engine}
     private var callWork: Task<Void, Never>?
     private var phoneObserver: AnyCancellable?
@@ -213,27 +216,68 @@ import Combine
         if phone.muted { return "麦克风已静音" }
         switch phone.state { case .connecting: return "正在接通…"; case .listening: return "已接通，想说什么就说吧"; case .thinking: return "莉莉正在想一想…"; case .speaking: return "莉莉正在说，你也可以接话"; case .ended: return "通话已结束" }
     }
-    init(store: LocalStore, keyProvider: @escaping () -> String? = Credentials.load, modelFactory: @escaping (String) -> PartnerModel = { OpenAIClient(key: $0) }, callFactory: ((LocalStore,String,String,StorySession)->RealtimeCall)? = nil, now: @escaping () -> Date = Date.init, loadArtworkIndex: @escaping @Sendable (URL) -> ArtworkThumbnailIndex = { ArtworkThumbnailIndex.load(from:$0) }, replySpeaker:((String)->Void)? = nil) {
+    init(store: LocalStore, keyProvider: @escaping () -> String? = Credentials.load, modelFactory: @escaping (String) -> PartnerModel = { OpenAIClient(key: $0) }, callFactory: ((LocalStore,String,String,StorySession)->RealtimeCall)? = nil, now: @escaping () -> Date = Date.init, loadArtworkIndex: @escaping @Sendable (URL) -> ArtworkThumbnailIndex = { ArtworkThumbnailIndex.load(from:$0) }, replySpeaker:((String)->Void)? = nil, booksDirectory: URL = PictureBookLibrary.defaultDirectory, bookAudio: PictureBookAudioPlaying? = nil, englishRecognizer: EnglishReadAloudRecognizing? = nil, nativeVoice: NativeVoice? = nil) {
         self.store = store; self.keyProvider = keyProvider; self.modelFactory = modelFactory; self.callFactory=callFactory
+        self.voice = nativeVoice ?? NativeVoice()
         self.now=now
         self.replySpeaker=replySpeaker
         self.loadArtworkIndex=loadArtworkIndex
-        voice.$preparing.sink { [weak self] preparing in
-            guard let self else { return }
-            self.readingPreparing = preparing
-            if !preparing && !self.voice.speaking { self.readingTarget = nil }
-        }.store(in: &voiceObservers)
-        voice.$speaking.sink { [weak self] speaking in
-            guard let self else { return }
-            self.readingSpeaking = speaking
-            if !speaking && !self.voice.preparing { self.readingTarget = nil }
-        }.store(in: &voiceObservers)
+        self.bookReader = PictureBookReader(store: store, libraryRoot: booksDirectory, audio: bookAudio, englishRecognizer: englishRecognizer)
+        voice.$preparing.combineLatest(voice.$speaking)
+            .removeDuplicates { $0 == $1 }
+            .sink { [weak self] preparing, speaking in
+                guard let self else { return }
+                self.readingPreparing = preparing
+                self.readingSpeaking = speaking
+                if !preparing && !speaking {
+                    self.readingTarget = nil
+                    self.bookReader.lilySpeechDidFinish()
+                }
+            }.store(in: &voiceObservers)
         voice.$voiceNotice.sink { [weak self] notice in
             self?.voiceNotice = notice
         }.store(in: &voiceObservers)
+        voice.onRecordingLevel = { [weak self] level in
+            self?.bookReader.recordingLevel = level
+        }
+        bookObserver = bookReader.objectWillChange.sink { [weak self] _ in
+            Task { @MainActor in self?.objectWillChange.send() }
+        }
         authorizedKey = keyProvider()
         cloudAvailable = connectionKey != nil
+        wireBookReader()
         refresh(); newConversation()
+    }
+    private func wireBookReader() {
+        bookReader.speakLily = { [weak self] text in
+            guard let self, !self.inCall else { return }
+            if let replySpeaker = self.replySpeaker { replySpeaker(text) }
+            else { self.voice.speak(text, forBookGuide: true) }
+        }
+        bookReader.stopLilySpeech = { [weak self] in
+            self?.voice.stopSpeaking()
+        }
+        bookReader.startLocalRecording = { [weak self] onReady in
+            guard let self else { return }
+            try await self.voice.startRecording(onReady: onReady)
+        }
+        bookReader.finishLocalRecording = { [weak self] in
+            self?.voice.finishRecording()
+        }
+        bookReader.cancelLocalRecording = { [weak self] in
+            self?.voice.cancelRecording()
+        }
+        bookReader.isInCloudCall = { [weak self] in
+            self?.inCall ?? false
+        }
+        bookReader.onContextChanged = { [weak self] context in
+            self?.storySession.pictureBookContext = context
+        }
+        bookReader.onSendToCloudChat = { [weak self] prompt in
+            guard let self else { return }
+            if self.cloudAvailable { self.send(prompt) }
+            else { self.preparePrompt(prompt) }
+        }
     }
     func refresh() {
         do {
@@ -489,9 +533,9 @@ import Combine
     private func configureEngine() {
         let context=runtime(for:selectedConversationID)
         guard context.engine == nil,let key=connectionKey else{return}
-        let story=context.session.current,picture=context.session.currentPictureID,artwork=context.session.restoredArtwork
+        let story=context.session.current,picture=context.session.currentPictureID,artwork=context.session.restoredArtwork,bookContext=context.session.pictureBookContext
         context.engine=CompanionEngine(store:store,model:modelFactory(key),session:context.session,now:now)
-        context.session.current=story; context.session.currentPictureID=picture; context.session.restoredArtwork=artwork
+        context.session.current=story; context.session.currentPictureID=picture; context.session.restoredArtwork=artwork; context.session.pictureBookContext=bookContext
     }
     private func nameConversation(from text:String) {
         guard ConversationLabels.isPlaceholder(conversationTitle),
@@ -521,7 +565,10 @@ import Combine
     func selectConversation(_ id:String) {
         guard !inCall else{return}
         if conversationRevision != store.revision {newConversation(forgettingHistory:true);refresh()}
-        guard id != selectedConversationID else{return}
+        if id == selectedConversationID {
+            if bookReader.isInBookSpace { bookReader.exitBookSpace() }
+            return
+        }
         if id.hasPrefix("archive:") || id.hasPrefix("artwork:") {
             let rows = conversations
             if let existing = rows.first(where:{ $0.navigationID == id && $0.id != id }) { selectConversation(existing.id); return }
@@ -546,7 +593,7 @@ import Combine
             target = ConversationSnapshot(id:UUID().uuidString, title:entry.artwork.displayTitle, messages:[entry.message], draft:"", entry:.text,
                                           openingConsumed:true, story:nil, pictureID:nil, linkedStoryID:nil, hasStarted:true, navigationID:id, updatedAt:entry.modified)
         } else {return}
-        stopVoiceForNavigation();cacheCurrentConversation()
+        stopVoiceForNavigation();bookReader.exitBookSpace();cacheCurrentConversation()
         selectedConversationID=target.id;conversationTitle=target.title;linkedStoryID=target.linkedStoryID;isConversationStarted=target.hasStarted
         conversationUpdatedAt=target.updatedAt
         sidebarNavigationID=target.navigationID ?? target.id;associatedStoryIDs=target.associatedStoryIDs
@@ -624,6 +671,7 @@ import Combine
     }
     func newConversation(forgettingHistory:Bool=false) {
         stopVoiceForNavigation()
+        bookReader.exitBookSpace()
         if forgettingHistory || conversationRevision != store.revision {
             for context in conversationRuntimes.values {context.requestID=UUID();context.work?.cancel();context.engine?.interrupt()}
             conversationRuntimes.removeAll();conversationCache.removeAll();runtimeConversationIDs.removeAll();pendingNewDraft="";pendingNewCorrection=""
@@ -682,6 +730,7 @@ import Combine
         startingCall = false
         voiceControlWork?.cancel();voiceControlWork=nil
         voiceConversationStates=[:]
+        bookReader.stopAllMedia()
         voice.cancelRecording();voice.stopSpeaking()
         callWork?.cancel(); callWork = nil; phone?.hangUp()
         releaseVoiceCorrectionMute()
@@ -706,6 +755,16 @@ import Combine
         guard text.count <= Self.messageLimit else { error = "这一段有点长，请分成几句慢慢说。"; return }
         if holdingCallDraft {
             if !fromCorrection && draft.isEmpty { draft = text }
+            return
+        }
+        if !inCall && !bookReader.isOpen, let intent = PictureBookLibrary.matchIntent(for: text, in: bookReader.summaries, preferredLevel: bookReader.selectedLevel) {
+            error = ""
+            if fromCorrection { cancelVoiceCorrection() } else { draft = "" }
+            switch intent {
+            case .openShelf: bookReader.openShelf()
+            case .openLevel(let level): bookReader.openShelf(); bookReader.selectLevel(level)
+            case .openBook(let summary): bookReader.openBook(summary)
+            }
             return
         }
         let startingStory = choosingStory
@@ -838,8 +897,9 @@ import Combine
     func toggleCall() {
         if inCall { startingCall = false; callWork?.cancel(); phone?.hangUp(); return }
         guard canToggleCall else { return }
-        guard let key = connectionKey else { error = "先连接故事伙伴，之后点一次电话就能持续交流。"; showParent = true; return }
+        guard let key = connectionKey else { error = connectionIssue ?? "先连接故事伙伴，之后点一次电话就能持续交流。"; showParent = true; return }
         voiceConversationStates=[:]
+        bookReader.pauseForCallActivity()
         configureEngine();voice.shutdown();error=""
         let intentClient=OpenAIClient(key:key)
         intentClient.onVoiceIntentRequest={ [store] in try await MainActor.run{try store.recordCloudOperation()} }
@@ -850,6 +910,10 @@ import Combine
             return try await client.illustrate(story)
         },teacherSpeech:teacherSpeech,intentJudge:intentClient,finalRecognizer:intentClient,safetyJudge:intentClient)
         phone = call
+        call.onUserSpeechActivity = { [weak self, weak call] in
+            guard let self, let call, self.phone === call else { return }
+            self.bookReader.pauseForCallActivity()
+        }
         call.onReady = { [weak self, weak call] in
             guard let self, let call, self.phone === call else { return }
             self.enterVoiceConversation()
@@ -925,12 +989,18 @@ import Combine
         }
         call.onEnd = { [weak self, weak call] in
             guard let self, let call, self.phone === call else { return }
+            self.bookReader.pauseForCallActivity()
             for index in self.messages.indices {
                 if self.messages[index].isStreaming {self.messages[index].isInterrupted=true}
                 self.messages[index].isStreaming = false
             }
             self.endVoiceCorrectionForCall()
             self.syncConversationStory();self.saveHistory(in:self.selectedConversationID);self.refresh()
+            if call.credentialRejected {
+                self.connectionIssue = call.notice
+                self.cloudAvailable = false
+                self.voice.cloudSpeech = nil
+            }
             if !call.notice.isEmpty { self.error = call.notice }
         }
         let prior = history()
@@ -1055,10 +1125,33 @@ import Combine
         } catch { self.error = error.localizedDescription }
     }
     func deleteStory(_ story: Story) { do { try store.delete("stories", id: story.id); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
-    func clearData() { do { try store.clear(); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
-    func saveKey(_ key: String) throws { try Credentials.save(key); authorizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines); cloudAvailable = true; newConversation(forgettingHistory:true) }
-    func reconnectSavedKey() { if let key = Credentials.authorizeSavedKey() { authorizedKey = key; newConversation(forgettingHistory:true); showParent = false } else { error = "还没有找到可用的连接配置，请填写后保存。" } }
-    func forgetKey() throws { try Credentials.delete(); authorizedKey = keyProvider(); cloudAvailable = connectionKey != nil; newConversation(forgettingHistory:true) }
+    func clearData() { do { try store.clear(); bookReader.reloadProgress(); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
+    func saveKey(_ key: String) throws {
+        let updated = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let connectionIssue, updated == authorizedKey { throw PartnerError.message(connectionIssue) }
+        try Credentials.save(updated)
+        useUpdatedConnection(updated)
+    }
+
+    private func useUpdatedConnection(_ key: String?) {
+        let unsent = draft
+        authorizedKey = key
+        connectionIssue = nil
+        newConversation(forgettingHistory: true)
+        draft = unsent
+    }
+
+    func reconnectSavedKey() {
+        guard let key = Credentials.authorizeSavedKey() else { error = "还没有找到可用的连接配置，请填写后保存。"; return }
+        if let connectionIssue, key == authorizedKey { error = connectionIssue; return }
+        useUpdatedConnection(key)
+        showParent = false
+    }
+
+    func forgetKey() throws {
+        try Credentials.delete()
+        useUpdatedConnection(keyProvider())
+    }
     func exportData() {
         let panel = NSSavePanel(); panel.nameFieldStringValue = "小小故事屋-本机数据.json"
         if panel.runModal() == .OK, let url = panel.url { do { try store.export().write(to: url, options: .atomic) } catch { self.error = error.localizedDescription } }

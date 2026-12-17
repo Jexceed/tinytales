@@ -453,6 +453,34 @@ private final class ThumbnailLoadProbe: @unchecked Sendable {
             partner.finish(0, "这条纸船叫星星号。")
             try await backgroundWait { !composing.busy }
             try expect(composing.canToggleCall && composing.messages.last?.text == "这条纸船叫星星号。", "a refused call tap still lost the reply")
+        }),
+        ("UI-023 warm backgrounds, button gradients and book feedback meet contrast targets", {
+            let white = PlayfulSurfaces.white
+            for backdrop in PlayfulSurfaces.backdrops {
+                try expect(backdrop.r >= backdrop.b, "backdrop drifted cool blue-dominant: \(backdrop)")
+                try expect(backdrop.luminance <= PlayfulSurfaces.maxBackdropLuminance, "backdrop too bright: \(backdrop)")
+                try expect(SoftRGB.contrast(PlayfulSurfaces.ink, backdrop) >= PlayfulSurfaces.minTextContrast, "ink contrast low on backdrop \(backdrop)")
+            }
+            for surface in PlayfulSurfaces.surfaces {
+                try expect(surface != white && surface.r >= surface.b && surface.luminance <= PlayfulSurfaces.maxSurfaceLuminance, "surface glared or drifted cool: \(surface)")
+                try expect(SoftRGB.contrast(PlayfulSurfaces.ink, surface) >= PlayfulSurfaces.minTextContrast, "ink contrast low on surface \(surface)")
+            }
+            try expect(PlayfulSurfaces.bookPaperTint != white && PlayfulSurfaces.bookPaperTint.r > PlayfulSurfaces.bookPaperTint.b, "book paper glaze lost warm tint")
+            for accent in PlayfulSurfaces.solidButtonAccents {
+                let cr = SoftRGB.contrast(white, accent)
+                try expect(cr >= PlayfulSurfaces.minAccentContrast, "white text contrast below WCAG AA on accent \(accent): \(cr)")
+            }
+            let textPairs = [(PlayfulSurfaces.mintEdge, PlayfulSurfaces.mint),
+                             (PlayfulSurfaces.skyDeep, PlayfulSurfaces.sky),
+                             (PlayfulSurfaces.peachEdge, PlayfulSurfaces.peach),
+                             (PlayfulSurfaces.peachEdge, PlayfulSurfaces.childBubble)]
+            for (foreground, background) in textPairs {
+                try expect(SoftRGB.contrast(foreground, background) >= PlayfulSurfaces.minAccentContrast, "feedback lacks contrast")
+            }
+            for accent in [PlayfulSurfaces.sage, PlayfulSurfaces.mintEdge, PlayfulSurfaces.skyDeep, PlayfulSurfaces.peachEdge,
+                           PlayfulSurfaces.levelA, PlayfulSurfaces.levelB, PlayfulSurfaces.levelC] {
+                try expect(SoftRGB.contrast(accent, PlayfulSurfaces.card) >= PlayfulSurfaces.minAccentContrast, "low contrast on card")
+            }
         })
     ]
 }
