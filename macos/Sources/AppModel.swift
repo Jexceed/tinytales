@@ -68,8 +68,10 @@ import Combine
     @Published var voiceNotice = ""
     let voice: NativeVoice
     let bookReader: PictureBookReader
+    let courseEngine: PowerUpCourseEngine
     private var voiceObservers: Set<AnyCancellable> = []
     private var bookObserver: AnyCancellable?
+    private var courseObserver: AnyCancellable?
     private var teacherSpeech:TeacherSpeechClient?
     let store: LocalStore
     private var conversationRuntimes:[String:ConversationRuntime]=[:]
@@ -216,13 +218,14 @@ import Combine
         if phone.muted { return "麦克风已静音" }
         switch phone.state { case .connecting: return "正在接通…"; case .listening: return "已接通，想说什么就说吧"; case .thinking: return "莉莉正在想一想…"; case .speaking: return "莉莉正在说，你也可以接话"; case .ended: return "通话已结束" }
     }
-    init(store: LocalStore, keyProvider: @escaping () -> String? = Credentials.load, modelFactory: @escaping (String) -> PartnerModel = { OpenAIClient(key: $0) }, callFactory: ((LocalStore,String,String,StorySession)->RealtimeCall)? = nil, now: @escaping () -> Date = Date.init, loadArtworkIndex: @escaping @Sendable (URL) -> ArtworkThumbnailIndex = { ArtworkThumbnailIndex.load(from:$0) }, replySpeaker:((String)->Void)? = nil, booksDirectory: URL = PictureBookLibrary.defaultDirectory, bookAudio: PictureBookAudioPlaying? = nil, englishRecognizer: EnglishReadAloudRecognizing? = nil, nativeVoice: NativeVoice? = nil) {
+    init(store: LocalStore, keyProvider: @escaping () -> String? = Credentials.load, modelFactory: @escaping (String) -> PartnerModel = { OpenAIClient(key: $0) }, callFactory: ((LocalStore,String,String,StorySession)->RealtimeCall)? = nil, now: @escaping () -> Date = Date.init, loadArtworkIndex: @escaping @Sendable (URL) -> ArtworkThumbnailIndex = { ArtworkThumbnailIndex.load(from:$0) }, replySpeaker:((String)->Void)? = nil, booksDirectory: URL = PictureBookLibrary.defaultDirectory, bookAudio: PictureBookAudioPlaying? = nil, englishRecognizer: EnglishReadAloudRecognizing? = nil, nativeVoice: NativeVoice? = nil, coursesDirectory: URL = PowerUpLibrary.defaultDirectory, courseAudio: PowerUpAudioPlaying? = nil, courseEnglishSpeaker: PowerUpEnglishSpeaking? = nil) {
         self.store = store; self.keyProvider = keyProvider; self.modelFactory = modelFactory; self.callFactory=callFactory
         self.voice = nativeVoice ?? NativeVoice()
         self.now=now
         self.replySpeaker=replySpeaker
         self.loadArtworkIndex=loadArtworkIndex
         self.bookReader = PictureBookReader(store: store, libraryRoot: booksDirectory, audio: bookAudio, englishRecognizer: englishRecognizer)
+        self.courseEngine = PowerUpCourseEngine(store: store, coursesRoot: coursesDirectory, audio: courseAudio, englishRecognizer: englishRecognizer, englishSpeaker: courseEnglishSpeaker)
         voice.$preparing.combineLatest(voice.$speaking)
             .removeDuplicates { $0 == $1 }
             .sink { [weak self] preparing, speaking in
@@ -232,6 +235,7 @@ import Combine
                 if !preparing && !speaking {
                     self.readingTarget = nil
                     self.bookReader.lilySpeechDidFinish()
+                    self.courseEngine.lilySpeechDidFinish()
                 }
             }.store(in: &voiceObservers)
         voice.$voiceNotice.sink { [weak self] notice in
@@ -239,13 +243,18 @@ import Combine
         }.store(in: &voiceObservers)
         voice.onRecordingLevel = { [weak self] level in
             self?.bookReader.recordingLevel = level
+            self?.courseEngine.recordingLevel = level
         }
         bookObserver = bookReader.objectWillChange.sink { [weak self] _ in
+            Task { @MainActor in self?.objectWillChange.send() }
+        }
+        courseObserver = courseEngine.objectWillChange.sink { [weak self] _ in
             Task { @MainActor in self?.objectWillChange.send() }
         }
         authorizedKey = keyProvider()
         cloudAvailable = connectionKey != nil
         wireBookReader()
+        wireCourseEngine()
         refresh(); newConversation()
     }
     private func wireBookReader() {
@@ -278,6 +287,48 @@ import Combine
             if self.cloudAvailable { self.send(prompt) }
             else { self.preparePrompt(prompt) }
         }
+    }
+    private func wireCourseEngine() {
+        courseEngine.speakLily = { [weak self] text in
+            guard let self, !self.inCall else { return }
+            if let replySpeaker = self.replySpeaker { replySpeaker(text) }
+            else { self.voice.speak(text, forBookGuide: true) }
+        }
+        courseEngine.stopLilySpeech = { [weak self] in
+            self?.voice.stopSpeaking()
+        }
+        courseEngine.startLocalRecording = { [weak self] onReady in
+            guard let self else { return }
+            try await self.voice.startRecording(onReady: onReady)
+        }
+        courseEngine.finishLocalRecording = { [weak self] in
+            self?.voice.finishRecording()
+        }
+        courseEngine.cancelLocalRecording = { [weak self] in
+            self?.voice.cancelRecording()
+        }
+        courseEngine.isInCloudCall = { [weak self] in
+            self?.inCall ?? false
+        }
+        courseEngine.onContextChanged = { [weak self] context in
+            self?.storySession.powerUpContext = context
+        }
+        courseEngine.onSendToCloudChat = { [weak self] prompt in
+            guard let self else { return }
+            if self.cloudAvailable { self.send(prompt) }
+            else { self.preparePrompt(prompt) }
+        }
+        courseEngine.onEnterCourseSpace = { [weak self] in
+            self?.bookReader.exitBookSpace()
+        }
+    }
+    func openBookShelf() {
+        courseEngine.exitCourseSpace()
+        bookReader.openShelf()
+    }
+    func openCourseShelf() {
+        bookReader.exitBookSpace()
+        courseEngine.openShelf()
     }
     func refresh() {
         do {
@@ -533,9 +584,9 @@ import Combine
     private func configureEngine() {
         let context=runtime(for:selectedConversationID)
         guard context.engine == nil,let key=connectionKey else{return}
-        let story=context.session.current,picture=context.session.currentPictureID,artwork=context.session.restoredArtwork,bookContext=context.session.pictureBookContext
+        let story=context.session.current,picture=context.session.currentPictureID,artwork=context.session.restoredArtwork,bookContext=context.session.pictureBookContext,courseContext=context.session.powerUpContext
         context.engine=CompanionEngine(store:store,model:modelFactory(key),session:context.session,now:now)
-        context.session.current=story; context.session.currentPictureID=picture; context.session.restoredArtwork=artwork; context.session.pictureBookContext=bookContext
+        context.session.current=story; context.session.currentPictureID=picture; context.session.restoredArtwork=artwork; context.session.pictureBookContext=bookContext; context.session.powerUpContext=courseContext
     }
     private func nameConversation(from text:String) {
         guard ConversationLabels.isPlaceholder(conversationTitle),
@@ -567,6 +618,7 @@ import Combine
         if conversationRevision != store.revision {newConversation(forgettingHistory:true);refresh()}
         if id == selectedConversationID {
             if bookReader.isInBookSpace { bookReader.exitBookSpace() }
+            if courseEngine.isInCourseSpace { courseEngine.exitCourseSpace() }
             return
         }
         if id.hasPrefix("archive:") || id.hasPrefix("artwork:") {
@@ -593,7 +645,7 @@ import Combine
             target = ConversationSnapshot(id:UUID().uuidString, title:entry.artwork.displayTitle, messages:[entry.message], draft:"", entry:.text,
                                           openingConsumed:true, story:nil, pictureID:nil, linkedStoryID:nil, hasStarted:true, navigationID:id, updatedAt:entry.modified)
         } else {return}
-        stopVoiceForNavigation();bookReader.exitBookSpace();cacheCurrentConversation()
+        stopVoiceForNavigation();bookReader.exitBookSpace();courseEngine.exitCourseSpace();cacheCurrentConversation()
         selectedConversationID=target.id;conversationTitle=target.title;linkedStoryID=target.linkedStoryID;isConversationStarted=target.hasStarted
         conversationUpdatedAt=target.updatedAt
         sidebarNavigationID=target.navigationID ?? target.id;associatedStoryIDs=target.associatedStoryIDs
@@ -672,6 +724,7 @@ import Combine
     func newConversation(forgettingHistory:Bool=false) {
         stopVoiceForNavigation()
         bookReader.exitBookSpace()
+        courseEngine.exitCourseSpace()
         if forgettingHistory || conversationRevision != store.revision {
             for context in conversationRuntimes.values {context.requestID=UUID();context.work?.cancel();context.engine?.interrupt()}
             conversationRuntimes.removeAll();conversationCache.removeAll();runtimeConversationIDs.removeAll();pendingNewDraft="";pendingNewCorrection=""
@@ -731,6 +784,7 @@ import Combine
         voiceControlWork?.cancel();voiceControlWork=nil
         voiceConversationStates=[:]
         bookReader.stopAllMedia()
+        courseEngine.stopAllMedia()
         voice.cancelRecording();voice.stopSpeaking()
         callWork?.cancel(); callWork = nil; phone?.hangUp()
         releaseVoiceCorrectionMute()
@@ -757,9 +811,21 @@ import Combine
             if !fromCorrection && draft.isEmpty { draft = text }
             return
         }
+        if !inCall && !courseEngine.isOpen, let courseIntent = PowerUpLibrary.matchIntent(for: text, manifest: courseEngine.manifest) {
+            error = ""
+            if fromCorrection { cancelVoiceCorrection() } else { draft = "" }
+            bookReader.exitBookSpace()
+            switch courseIntent {
+            case .openCourseShelf: courseEngine.openShelf()
+            case .openUnit(let num):
+                if !courseEngine.openUnit(number: num) { courseEngine.openShelf() }
+            }
+            return
+        }
         if !inCall && !bookReader.isOpen, let intent = PictureBookLibrary.matchIntent(for: text, in: bookReader.summaries, preferredLevel: bookReader.selectedLevel) {
             error = ""
             if fromCorrection { cancelVoiceCorrection() } else { draft = "" }
+            courseEngine.exitCourseSpace()
             switch intent {
             case .openShelf: bookReader.openShelf()
             case .openLevel(let level): bookReader.openShelf(); bookReader.selectLevel(level)
@@ -900,6 +966,7 @@ import Combine
         guard let key = connectionKey else { error = connectionIssue ?? "先连接故事伙伴，之后点一次电话就能持续交流。"; showParent = true; return }
         voiceConversationStates=[:]
         bookReader.pauseForCallActivity()
+        courseEngine.pauseForCallActivity()
         configureEngine();voice.shutdown();error=""
         let intentClient=OpenAIClient(key:key)
         intentClient.onVoiceIntentRequest={ [store] in try await MainActor.run{try store.recordCloudOperation()} }
@@ -913,6 +980,7 @@ import Combine
         call.onUserSpeechActivity = { [weak self, weak call] in
             guard let self, let call, self.phone === call else { return }
             self.bookReader.pauseForCallActivity()
+            self.courseEngine.pauseForCallActivity()
         }
         call.onReady = { [weak self, weak call] in
             guard let self, let call, self.phone === call else { return }
@@ -990,6 +1058,7 @@ import Combine
         call.onEnd = { [weak self, weak call] in
             guard let self, let call, self.phone === call else { return }
             self.bookReader.pauseForCallActivity()
+            self.courseEngine.pauseForCallActivity()
             for index in self.messages.indices {
                 if self.messages[index].isStreaming {self.messages[index].isInterrupted=true}
                 self.messages[index].isStreaming = false
@@ -1125,7 +1194,7 @@ import Combine
         } catch { self.error = error.localizedDescription }
     }
     func deleteStory(_ story: Story) { do { try store.delete("stories", id: story.id); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
-    func clearData() { do { try store.clear(); bookReader.reloadProgress(); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
+    func clearData() { do { try store.clear(); bookReader.reloadProgress(); courseEngine.reloadProgress(); newConversation(forgettingHistory:true); refresh() } catch { self.error = error.localizedDescription } }
     func saveKey(_ key: String) throws {
         let updated = key.trimmingCharacters(in: .whitespacesAndNewlines)
         if let connectionIssue, updated == authorizedKey { throw PartnerError.message(connectionIssue) }

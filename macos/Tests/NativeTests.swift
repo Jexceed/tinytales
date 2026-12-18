@@ -101,6 +101,13 @@ func spriteAtlasFixture() throws -> URL {
         let artworkDirectory=FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-test-artwork-"+UUID().uuidString)
         ArtworkArchive.directory=artworkDirectory
         defer {try? FileManager.default.removeItem(at:artworkDirectory)}
+        if let index = CommandLine.arguments.firstIndex(of: "--check-power-up") {
+            let root = CommandLine.arguments.dropFirst(index + 1).first.map { URL(fileURLWithPath: $0) }
+                ?? PowerUpLibrary.defaultDirectory
+            do { try checkPowerUpCourse(at: root) }
+            catch { print(error.localizedDescription); exit(1) }
+            return
+        }
         if let index = CommandLine.arguments.firstIndex(where: { ["--check-raz-a", "--check-raz-b", "--check-raz-c", "--check-raz-d"].contains($0) }) {
             let level = String(CommandLine.arguments[index].suffix(1))
             let root = CommandLine.arguments.dropFirst(index + 1).first.map { URL(fileURLWithPath: $0) }
@@ -861,6 +868,7 @@ func spriteAtlasFixture() throws -> URL {
         cases += conversationToolTestCases()
         cases += playfulUITestCases()
         cases += pictureBookTestCases()
+        cases += powerUpCourseTestCases()
         for (name, test) in cases { do { try await test(); print("PASS \(name)") } catch { failed += 1; print("FAIL \(name): \(error.localizedDescription)") } }
         print("Native tests: \(cases.count - failed)/\(cases.count) passed")
         if failed > 0 { exit(1) }

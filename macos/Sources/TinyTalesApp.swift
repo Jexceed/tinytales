@@ -96,11 +96,15 @@ import AppKit
                 guard args.contains("--verify-launch"), args.indices.contains(i + 1) else { return nil }
                 return URL(fileURLWithPath: args[i + 1], isDirectory: true)
             }
+            let previewCourses = args.firstIndex(of: "--sample-courses-root").flatMap { i -> URL? in
+                guard args.contains("--verify-launch"), args.indices.contains(i + 1) else { return nil }
+                return URL(fileURLWithPath: args[i + 1], isDirectory: true)
+            }
             let model = testMode ? AppModel(store: store, keyProvider: { "ui-fixture-no-network" },modelFactory:{key in
                 if let backgroundPreview {return backgroundPreview}
                 if args.contains("--sample-sent-message") {return BackgroundConversationPreview(quick:true)}
                 return OpenAIClient(key:key)
-            },callFactory:previewCall,replySpeaker:{_ in},booksDirectory:previewBooks ?? PictureBookLibrary.defaultDirectory) : AppModel(store: store)
+            },callFactory:previewCall,replySpeaker:{_ in},booksDirectory:previewBooks ?? PictureBookLibrary.defaultDirectory,coursesDirectory:previewCourses ?? PowerUpLibrary.defaultDirectory) : AppModel(store: store)
             if testMode { model.newConversation() }
             if reopenFixture != nil, let row=model.conversations.first { model.selectConversation(row.id) }
             if let _=backgroundPreview {
@@ -255,6 +259,28 @@ import AppKit
                     }
                 }
             }
+            if testMode, args.contains(where: { $0.hasPrefix("--sample-course-") }) {
+                let engine = model.courseEngine
+                engine.quietMode = true
+                if args.contains("--sample-course-shelf") {
+                    engine.openShelf()
+                } else if let idx = args.firstIndex(of: "--sample-course-unit"), args.indices.contains(idx + 1),
+                          let unitNum = Int(args[idx + 1]) {
+                    _ = engine.openUnit(number: unitNum)
+                    if let lIdx = args.firstIndex(of: "--course-lesson"), args.indices.contains(lIdx + 1),
+                       let lessonIdx = Int(args[lIdx + 1]) {
+                        engine.selectLesson(lessonIdx)
+                    }
+                    if let cIdx = args.firstIndex(of: "--course-card"), args.indices.contains(cIdx + 1),
+                       let cardIdx = Int(args[cIdx + 1]) {
+                        engine.selectCard(cardIdx)
+                    }
+                    if let sIdx = args.firstIndex(of: "--course-subitem"), args.indices.contains(sIdx + 1),
+                       let subIdx = Int(args[sIdx + 1]) {
+                        engine.selectSubItem(subIdx)
+                    }
+                }
+            }
             _model = StateObject(wrappedValue: model)
             AppDelegate.launchModel = model
             AppDelegate.openMainWindow = { MainWindowController.shared.show(model) }
@@ -277,8 +303,12 @@ import AppKit
                     Button("打开桌宠聊天") { DesktopPetController.shared.showQuickChat() }
                 }
                 CommandMenu("绘本") {
-                    Button("打开绘本书架") { model.bookReader.openShelf(); AppDelegate.openMainWindow?() }.keyboardShortcut("b", modifiers: .command)
+                    Button("打开绘本书架") { model.openBookShelf(); AppDelegate.openMainWindow?() }.keyboardShortcut("b", modifiers: .command)
                     Button("返回对话") { model.bookReader.exitBookSpace() }.disabled(!model.bookReader.isInBookSpace)
+                }
+                CommandMenu("课程") {
+                    Button("打开 Power Up 英语课") { model.openCourseShelf(); AppDelegate.openMainWindow?() }.keyboardShortcut("e", modifiers: .command)
+                    Button("返回对话") { model.courseEngine.exitCourseSpace() }.disabled(!model.courseEngine.isInCourseSpace)
                 }
                 CommandMenu("通话") {
                     Button(model.inCall ? "挂断电话" : "和莉莉通话") { MainWindowActions.toggleCall(model, reveal: AppDelegate.showMainWindow) }

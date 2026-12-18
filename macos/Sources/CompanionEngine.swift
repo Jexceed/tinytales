@@ -88,7 +88,7 @@ enum LilyPersona {
         let startingNew = newStory || StoryIntent.startsNewStory(text)
         if startingNew { session.reset(); activeStory = nil }
         let settings = try store.settings()
-        let prompt = Self.instructions(english: settings.english, memory: settings.memoryEnabled, activeStory: session.current?.id ?? activeStory) + (try ClassicalKnowledge.reference(for:text)) + ContentLibrary.inspirationReference(for: text) + (session.pictureBookContext?.promptReference ?? "") + (session.current.map { "\n当前正在讲的准确片段（配图依据）：" + $0.summary } ?? "") + (startingNew ? "\n用户已在新故事创作界面确认当前选题。请根据用户输入开始一个全新故事，先讲短短的开头再让用户接着编；不要续接旧故事，保存时id为null。" : "")
+        let prompt = Self.instructions(english: settings.english, memory: settings.memoryEnabled, activeStory: session.current?.id ?? activeStory) + (try ClassicalKnowledge.reference(for:text)) + ContentLibrary.inspirationReference(for: text) + (session.pictureBookContext?.promptReference ?? "") + (session.powerUpContext?.promptReference ?? "") + (session.current.map { "\n当前正在讲的准确片段（配图依据）：" + $0.summary } ?? "") + (startingNew ? "\n用户已在新故事创作界面确认当前选题。请根据用户输入开始一个全新故事，先讲短短的开头再让用户接着编；不要续接旧故事，保存时id为null。" : "")
         var totalTools = 0
         var toolRounds = 0
         var repairNote = ""

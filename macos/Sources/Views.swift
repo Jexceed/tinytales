@@ -91,7 +91,13 @@ struct MainView:View {
         HStack(spacing:0) {
             sidebar
             Divider().overlay(Color.lilacEdge.opacity(0.15))
-            if model.bookReader.isOpen {
+            if model.courseEngine.isOpen {
+                PowerUpUnitStageView(model: model, engine: model.courseEngine)
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else if model.courseEngine.shelfPresented {
+                PowerUpCourseShelfView(engine: model.courseEngine, onBackToChat: { model.courseEngine.closeShelf() })
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else if model.bookReader.isOpen {
                 PictureBookStageView(model: model, reader: model.bookReader)
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
             } else if model.bookReader.shelfPresented {
@@ -212,7 +218,7 @@ struct MainView:View {
                 let inBooks = model.bookReader.isInBookSpace
                 Button {
                     if model.bookReader.isOpen { model.bookReader.returnToShelf() }
-                    else { model.bookReader.openShelf() }
+                    else { model.openBookShelf() }
                 } label: {
                     HStack(spacing:9) {
                         Image(systemName:"book.pages.fill").font(.system(size:14,weight:.bold)).frame(width:26,height:26).background(.white.opacity(0.28),in:Circle())
@@ -237,6 +243,33 @@ struct MainView:View {
                 }.buttonStyle(StoryButtonStyle()).hoverLift()
                     .accessibilityAddTraits(inBooks ? [.isSelected] : [])
                     .help("打开绘本小书架（离线也可听原声、跟读和拼写）")
+
+                let inCourse = model.courseEngine.isInCourseSpace
+                Button {
+                    if model.courseEngine.isOpen { model.courseEngine.returnToShelf() }
+                    else { model.openCourseShelf() }
+                } label: {
+                    HStack(spacing:9) {
+                        Image(systemName:"graduationcap.fill").font(.system(size:14,weight:.bold)).frame(width:26,height:26).background(.white.opacity(0.28),in:Circle())
+                        VStack(alignment:.leading,spacing:1) {
+                            Text("英语课").font(.system(size:17,weight:.bold,design:.rounded))
+                            if let unit = model.courseEngine.activeUnit {
+                                Text(unit.title).font(.system(size:11,weight:.semibold,design:.rounded)).lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength:0)
+                        Text(model.courseEngine.sidebarBadge)
+                            .font(.system(size:11,weight:.bold,design:.rounded))
+                            .padding(.horizontal,7).padding(.vertical,2)
+                            .foregroundStyle(Color.ink).background(Color.card,in:Capsule())
+                    }.foregroundStyle(.white)
+                        .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.vertical,10)
+                        .background(LinearGradient(colors:[Color(red:0.34,green:0.67,blue:0.60),Color(red:0.25,green:0.56,blue:0.64)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:16))
+                        .overlay(RoundedRectangle(cornerRadius:16).strokeBorder(.white.opacity(inCourse ? 0.85 : 0.35),lineWidth:inCourse ? 2.2 : 1))
+                        .shadow(color:Color.sage.opacity(inCourse ? 0.45 : 0.28),radius:inCourse ? 10 : 6,x:0,y:4)
+                }.buttonStyle(StoryButtonStyle()).hoverLift()
+                    .accessibilityAddTraits(inCourse ? [.isSelected] : [])
+                    .help("打开 Power Up 0 英语课")
             }
             VStack(alignment:.leading,spacing:9) {
                 Text("会话").font(.system(size:15,weight:.semibold)).foregroundStyle(Color.quiet).padding(.horizontal,4)
@@ -246,7 +279,7 @@ struct MainView:View {
                             Text("聊过的话题和故事会留在这里").font(.system(size:13)).foregroundStyle(Color.quiet.opacity(0.8)).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,6).padding(.vertical,8)
                         }
                         ForEach(model.conversations,id:\.navigationID) {item in
-                            let selected = !model.bookReader.isInBookSpace && model.selectedConversationID == item.id
+                            let selected = !model.bookReader.isInBookSpace && !model.courseEngine.isInCourseSpace && model.selectedConversationID == item.id
                             let tint=PlayfulTint.badge(for:item.navigationID)
                             HStack(spacing:0) {
                                 Button {model.selectConversation(item.id)} label:{
@@ -439,7 +472,8 @@ struct NativeComposer: View {
             HStack(spacing: 13) {
                 if !model.inCall {
                     Menu {
-                        Button("一起读绘本") { model.bookReader.openShelf() }
+                        Button("一起读绘本") { model.openBookShelf() }
+                        Button("上 Power Up 英语课") { model.openCourseShelf() }
                         Button("编一个新故事"){model.preparePrompt("我们编一个全新的故事吧，你先讲一个有趣的开头，我来接着编。")}
                         if model.storySession.current != nil {Button("把这个故事画出来"){model.preparePrompt("把我们刚刚讲的这个故事画出来吧。")}}
                         else if model.isConversationStarted {Button("把刚才聊的画出来"){model.preparePrompt("把我们刚才聊到的画面画出来吧。")}}

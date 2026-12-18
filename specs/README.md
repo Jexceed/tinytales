@@ -1,6 +1,7 @@
 # 当前规格
 
 - [产品基线](product.md)：跨版本保留的产品决定与约束。
+- [Power Up 0 原生交互式课程](014-power-up-course/spec.md)：第二版 Starter 资源取舍、Hello 至 Unit 2 共 24 课，单屏课堂和纸上选做活动（`PUC-001`–`PUC-024`）。
 - [交互式绘本共读](013-picture-book-reading/spec.md)：A 至 D 四级、37 个单元的学习路线、纯英原声与本机伴读、听句找图、读写拼练习、分项进度及间隔复习。
 - [本机对话历史](012-conversation-history/spec.md)记录双方发言、旧书签配图、重开和删除的行为。
 - [对话工具与设置](010-conversation-tools/spec.md)记录记忆、词卡、故事、配图及跨入口历史的执行约束。
