@@ -1092,7 +1092,7 @@ struct PowerUpUnitStageView: View {
         let hasControls = !card.usesSteppedActivityItems && (card.activityAudio != nil || card.activityAudio2 != nil)
         let refMaxH = stageSize.height - (hasControls ? 52 : 4)
 
-        return HStack(alignment: .top, spacing: 18) {
+        return HStack(alignment: .top, spacing: PowerUpStageLayout.referenceGap) {
             if hasRef, let ref = card.referenceImage, let url = unit.assetURL(for: ref) {
                 VStack(spacing: 8) {
                     WarmCourseImage(url: url, cornerRadius: 16)
@@ -1182,9 +1182,10 @@ struct PowerUpUnitStageView: View {
                 let item = items[safeIdx]
                 let solved = engine.isActivityItemSolved(item)
                 let wrong = engine.activityWrongItemID == item.id
+                let countingAnswer = engine.activeCountingAnswer
                 let hasSlice = item.audioStart != nil && item.audioEnd != nil
                 let slicePlayKey = "item:\(item.id)"
-                let playingSlice = engine.playingAudioID == slicePlayKey
+                let playingSlice = engine.isPlayingOrSpeaking(slicePlayKey)
                 let playingFull = card.activityAudio != nil && engine.playingAudioID == card.activityAudio
 
                 VStack(alignment: .leading, spacing: layout.gap) {
@@ -1230,27 +1231,49 @@ struct PowerUpUnitStageView: View {
 
                     HStack(spacing: layout.gap) {
                         if let img = item.image, let url = unit.assetURL(for: img) {
-                            WarmCourseImage(url: url, cornerRadius: 14)
-                                .frame(width: layout.compact ? 60 : 82, height: layout.compact ? 60 : 82)
+                            let side = mode == "pictureMatch" ? layout.matchingPictureSide : (layout.compact ? 60 : 82)
+                            // The circular cat illustrations share a page. Hide corners of neighboring pictures.
+                            WarmCourseImage(url: url, cornerRadius: card.id == "hello-cats" ? side * 0.38 : 14)
+                                .frame(width: side, height: side)
                                 .padding(4)
                                 .background(Color.card, in: RoundedRectangle(cornerRadius: 16))
                                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.lilacEdge.opacity(0.35)))
                         }
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: countingAnswer == nil ? 4 : layout.gap) {
                             Text(item.promptZh)
                                 .font(.system(size: layout.compact ? 17 : 19, weight: .bold, design: .rounded))
                                 .fixedSize(horizontal: false, vertical: true)
                             if !item.promptEn.isEmpty {
                                 Text(item.promptEn)
-                                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                    .font(.system(size: countingAnswer == nil ? 14 : 17, weight: .semibold, design: .rounded))
                                     .foregroundStyle(Color.quiet)
+                                    .lineLimit(countingAnswer == nil ? nil : 1)
+                                    .minimumScaleFactor(countingAnswer == nil ? 1 : 0.85)
+                            }
+                            if let countingAnswer {
+                                if solved {
+                                    Label(countingAnswer, systemImage: "checkmark.seal.fill")
+                                        .font(.system(size: layout.matchingPictureSide < 200 ? 19 : 24, weight: .heavy, design: .rounded))
+                                        .lineLimit(1).minimumScaleFactor(0.85)
+                                        .foregroundStyle(courseAccentGreen)
+                                }
+                                Button { engine.toggleActiveActivityItemAudio() } label: {
+                                    Label(playingSlice ? "停止朗读" : (solved ? "再听一遍" : "听题目"),
+                                          systemImage: playingSlice ? "stop.fill" : "speaker.wave.2.fill")
+                                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 13).padding(.vertical, 8)
+                                        .background(courseHeroGradient, in: Capsule())
+                                }.buttonStyle(StoryButtonStyle()).fixedSize()
                             }
                         }
-                        Spacer(minLength: 0)
-                        if solved {
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 28))
-                                .foregroundStyle(courseAccentGreen)
+                        if countingAnswer == nil {
+                            Spacer(minLength: 0)
+                            if solved {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .font(.system(size: 28))
+                                    .foregroundStyle(courseAccentGreen)
+                            }
                         }
                     }
 
@@ -1259,6 +1282,7 @@ struct PowerUpUnitStageView: View {
                         item: item,
                         unit: unit,
                         mode: mode,
+                        counting: countingAnswer != nil,
                         compact: layout.compact,
                         solved: solved
                     ) { idx in
@@ -2142,6 +2166,7 @@ private struct FlowOptionsRow: View {
     let item: PowerUpActivityItem
     let unit: PowerUpUnit
     let mode: String
+    let counting: Bool
     let compact: Bool
     let solved: Bool
     let onTap: (Int) -> Void
@@ -2158,7 +2183,9 @@ private struct FlowOptionsRow: View {
                options.allSatisfy({ $0.count <= 2 }) { return 68 }
             return 104
         }()
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: minTileWidth), spacing: 8)], alignment: .leading, spacing: compact ? 6 : 8) {
+        let columns = counting ? Array(repeating: GridItem(.flexible(), spacing: 8), count: options.count)
+                               : [GridItem(.adaptive(minimum: minTileWidth), spacing: 8)]
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: compact ? 6 : 8) {
             ForEach(order, id: \.self) { idx in
                 let label = options[idx]
                 let isRight = solved && idx == item.correctIndex
@@ -2176,7 +2203,7 @@ private struct FlowOptionsRow: View {
                                 .frame(width: compact ? 34 : 38, height: compact ? 34 : 38)
                         }
                         Text(label)
-                            .font(.system(size: (!hasLongLabels && (mode == "tickOrCross" || mode == "chooseNumber")) ? 20 : 14, weight: .bold, design: .rounded))
+                            .font(.system(size: (!hasLongLabels && (counting || mode == "tickOrCross" || mode == "chooseNumber")) ? 20 : 14, weight: .bold, design: .rounded))
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }

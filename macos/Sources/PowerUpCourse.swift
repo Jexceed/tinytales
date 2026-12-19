@@ -427,6 +427,7 @@ struct PowerUpWordRound {
 }
 
 struct PowerUpStageLayout {
+    static let referenceGap: CGFloat = 18
     let size: CGSize
     init(size: CGSize) { self.size = size }
     var compact: Bool { size.height < 590 || size.width < 840 }
@@ -434,6 +435,11 @@ struct PowerUpStageLayout {
     var gap: CGFloat { compact ? 8 : 14 }
     var videoHeight: CGFloat { max(1, min(610, (size.width - 2 * inset) * 9 / 16, size.height - 2 * inset - 3 * gap - 126)) }
     var referenceWidth: CGFloat { floor(min(650, size.width * (compact ? 0.45 : 0.51), size.height * 0.81)) }
+    var matchingPictureSide: CGFloat {
+        // The exercise panel and its question each have padding on both sides.
+        let innerWidth = size.width - referenceWidth - Self.referenceGap - 4 * inset
+        return floor(max(82, min(300, innerWidth * 0.49, size.height * 0.40)))
+    }
     var readingWidth: CGFloat { floor(min(560, max(328, size.width * 0.46))) }
     var pictureTile: CGFloat { floor(max(1, min((size.width * 0.53 - 12) / 2, (size.height - 12) / 2))) }
 
@@ -934,7 +940,7 @@ enum PowerUpLibrary {
         didSet {
             guard quietMode && !oldValue else { return }
             stopLilyGuide()
-            if activeCard?.readsEnglishOnEntry == true { stopAudio() }
+            if activeCard?.readsEnglishOnEntry == true || activeCountingAnswer != nil { stopAudio() }
         }
     }
     @Published var showSubtitles = true
@@ -1042,6 +1048,21 @@ enum PowerUpLibrary {
     var activeActivityItem: PowerUpActivityItem? {
         guard let card = activeCard, card.usesSteppedActivityItems, let items = card.items, !items.isEmpty else { return nil }
         return items[min(max(0, activeSubItemIndex), items.count - 1)]
+    }
+
+    // Only these two picture sets count objects. Other numeric choices can mean picture numbers.
+    var activeCountingAnswer: String? {
+        guard let card = activeCard, card.activityMode == "pictureMatch", card.activityAudio == nil,
+              let item = activeActivityItem, item.options.indices.contains(item.correctIndex) else { return nil }
+        let noun: String
+        switch card.id {
+        case "hello-cats": noun = "cat"
+        case "hello-dots": noun = "dot"
+        default: return nil
+        }
+        let words = ["One", "Two", "Three", "Four", "Five", "Six"]
+        guard let count = Int(item.options[item.correctIndex]), (1...words.count).contains(count) else { return nil }
+        return "\(words[count - 1]) \(noun)\(count == 1 ? "" : "s")."
     }
 
     var activeReadItem: PowerUpReadItem? {
@@ -1178,6 +1199,7 @@ enum PowerUpLibrary {
         guard count > 0, let card = activeCard else { return }
         let clamped = min(max(0, index), count - 1)
         if clamped == activeSubItemIndex && card.usesSpokenChoices { return }
+        if activeCountingAnswer != nil { stopLilyGuide() }
         stopAudio()
         stopMyRecordingReplay()
         cancelSpeakingPractice()
@@ -1484,6 +1506,11 @@ enum PowerUpLibrary {
             toggleAudioSegment(relativePath: file, start: s, end: e, playbackID: playbackID)
             return
         }
+        speakEnglish(text, playbackID: playbackID)
+    }
+
+    private func speakEnglish(_ text: String, playbackID: String, thenGuide: String? = nil) {
+        guard isInCloudCall?() != true else { return }
         videoPlayer?.pause()
         videoIsPlaying = false
         stopLilyGuide()
@@ -1494,14 +1521,18 @@ enum PowerUpLibrary {
         englishSpeaker.speak(text, slow: slowSpeed) { [weak self] in
             guard let self, self.mediaToken == token, self.speakingEnglishID == playbackID else { return }
             self.speakingEnglishID = nil
+            if let thenGuide, !self.quietMode { self.speakLilyGuide(thenGuide) }
         }
     }
 
     func toggleActiveActivityItemAudio() {
         guard let card = activeCard, let item = activeActivityItem else { return }
         let key = "item:\(item.id)"
-        if card.usesSpokenChoices {
-            playExactEnglish(text: item.promptEn, audioFile: nil, start: nil, end: nil, playbackID: key)
+        let answer = activeCountingAnswer
+        if card.usesSpokenChoices || answer != nil {
+            var text = item.promptEn
+            if let answer, isActivityItemSolved(item) { text += " \(answer)" }
+            playExactEnglish(text: text, audioFile: nil, start: nil, end: nil, playbackID: key)
             return
         }
         guard let file = card.activityAudio else { return }
@@ -1615,23 +1646,36 @@ enum PowerUpLibrary {
 
     @discardableResult
     func answerActivityItem(_ item: PowerUpActivityItem, choiceIndex: Int) -> Bool {
-        guard let unit = activeUnit, let card = activeCard else { return false }
-        if choiceIndex == item.correctIndex {
+        guard let unit = activeUnit, let card = activeCard, item == activeActivityItem,
+              item.options.indices.contains(choiceIndex) else { return false }
+        let correct = choiceIndex == item.correctIndex
+        let countingAnswer = activeCountingAnswer
+        var praise: String?
+        if correct {
             activityWrongItemID = nil
             var prog = progress(for: unit)
+            let repeatingCount = countingAnswer != nil && prog.activityAnswers[item.id] == choiceIndex
             prog.activityAnswers[item.id] = choiceIndex
             saveProgress(prog)
             statusBanner = item.feedbackZh
-            if let all = card.items, all.allSatisfy({ prog.activityAnswers[$0.id] == $0.correctIndex }) {
+            if !repeatingCount, let all = card.items, all.allSatisfy({ prog.activityAnswers[$0.id] == $0.correctIndex }) {
                 markCurrentCardVisited()
-                if !quietMode { speakLilyGuide("太棒啦，这一组练习全部答对啦！") }
+                praise = "太棒啦，这一组练习全部答对啦！"
             }
-            return true
         } else {
             activityWrongItemID = item.id
             statusBanner = (card.activityAudio == nil && !card.usesSpokenChoices) ? "再看看图，试一次吧！" : "再听一遍，试一次吧！"
-            return false
         }
+        if !quietMode {
+            if let answer = countingAnswer {
+                // A quick correction must replace a still-playing question, not toggle it off.
+                let text = correct ? "\(item.promptEn) \(answer)" : item.promptEn
+                speakEnglish(text, playbackID: "item:\(item.id)", thenGuide: praise)
+            } else if let praise {
+                speakLilyGuide(praise)
+            }
+        }
+        return correct
     }
 
     func isActivityItemSolved(_ item: PowerUpActivityItem) -> Bool {

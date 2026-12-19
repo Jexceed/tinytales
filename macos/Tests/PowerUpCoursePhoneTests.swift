@@ -75,6 +75,12 @@ private func makePhonePowerUpFixture(at root: URL) throws {
                             PowerUpReadItem(id: "clip", sentenceEn: "A red kite.", meaningZh: "红风筝", image: nil,
                                             audio: "audio/pb-1.01.mp3", audioStart: 1, audioEnd: 2)
                         ]
+                    ),
+                    PowerUpCard(
+                        id: "hello-cats", type: "officialActivity", titleEn: "Count", titleZh: "数猫",
+                        lilyGuideZh: "数一数。", activityMode: "pictureMatch",
+                        items: [PowerUpActivityItem(id: "cats", promptEn: "How many cats?", promptZh: "几只猫？",
+                            image: "cards/cat.jpg", options: ["1", "2"], optionImages: nil, correctIndex: 0, feedbackZh: "数对了！")]
                     )
                 ]
             )
@@ -211,6 +217,19 @@ private func makePhonePowerUpFixture(at root: URL) throws {
             try require(courseAudio.isPlaying, "sentence did not play after navigation")
             app.toggleCall(); await settle()
             try require(app.inCall && !courseAudio.isPlaying, "dialing did not stop the sentence clip")
+
+            // PUC-037. Saving an answer during a call should never queue its spoken feedback.
+            let engine = app.courseEngine
+            engine.selectCard(4)
+            try require(engine.answerActivityItem(engine.activeActivityItem!, choiceIndex: 0), "answer during call rejected")
+            engine.toggleActiveActivityItemAudio()
+            try require(!enSpeaker.isSpeaking && !engine.lilySpeaking, "answer or praise interrupted the call")
+            app.toggleCall(); await settle()
+            try require(!app.inCall && !enSpeaker.isSpeaking, "hangup replayed the suppressed answer")
+            engine.toggleActiveActivityItemAudio()
+            try require(enSpeaker.isSpeaking, "answer replay after hangup failed")
+            app.toggleCall(); await settle()
+            try require(app.inCall && !enSpeaker.isSpeaking, "dialing did not interrupt the answer")
         }),
     ]
 }

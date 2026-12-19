@@ -1023,6 +1023,85 @@ private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem
             try expect(engine.activeCardIndex == 1 && engine.activeSubItemIndex == 0, "last prompt did not lead to next card")
         }),
 
+        ("PUC-037 matching pictures grow with the window and share the row with the question", {
+            let small = PowerUpStageLayout(size: CGSize(width: 731, height: 500))
+            let large = PowerUpStageLayout(size: CGSize(width: 1245, height: 744))
+            try expect(small.matchingPictureSide >= 150 && large.matchingPictureSide >= 240, "matching picture is still a thumbnail")
+            for layout in [small, large] {
+                let panelWidth = layout.size.width - layout.referenceWidth - PowerUpStageLayout.referenceGap
+                let remaining = panelWidth - layout.inset * 4 - layout.matchingPictureSide - 8 - layout.gap
+                try expect(remaining >= 140, "no room for the question and replay control")
+            }
+        }),
+
+        ("PUC-037 counting pictures speak the question and correct count, with replay and uninterrupted final feedback", {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-037-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = try fixture(); defer { remove(store) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let file = root.appendingPathComponent("powerup-0/unit-00/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            unit.lessons[0].cards = ["cats", "dots"].map { noun in
+                PowerUpCard(id: "hello-\(noun)", type: "officialActivity", titleEn: "Count", titleZh: "数一数",
+                    lilyGuideZh: "看看图。", activityMode: "pictureMatch",
+                    items: [1, 0].enumerated().map { i, answer in
+                        PowerUpActivityItem(id: "\(noun)-\(i)", promptEn: "How many \(noun)?", promptZh: "有几个？",
+                            image: "cards/fc-25.jpg", options: ["3", "1"], optionImages: nil, correctIndex: answer, feedbackZh: "数对了！")
+                    })
+            }
+            try JSONEncoder().encode(unit).write(to: file)
+            let speaker = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: speaker)
+            var guides: [String] = []
+            engine.speakLily = { guides.append($0) }
+            try expect(engine.openUnit(number: 0), "missing counting exercise")
+            let first = engine.activeActivityItem!
+            try expect(engine.answerActivityItem(first, choiceIndex: 1), "correct count rejected")
+            try expect(speaker.spokenCalls == [.init(text: "How many cats? One cat.", slow: false)] && !engine.lilySpeaking,
+                       "selecting one must read the English question and singular answer once")
+            engine.nextSubItem()
+            let last = engine.activeActivityItem!
+            try expect(!speaker.isSpeaking && !engine.isActivityItemSolved(last), "previous answer leaked")
+            engine.toggleSpeed()
+            try expect(!engine.answerActivityItem(last, choiceIndex: 1) && !engine.isActivityItemSolved(last) &&
+                       speaker.spokenCalls.last == .init(text: "How many cats?", slow: true), "retry revealed the count")
+            guides.removeAll()
+            try expect(engine.answerActivityItem(last, choiceIndex: 0) && engine.isCardCompleted("hello-cats"), "group not completed")
+            try expect(speaker.spokenCalls.last == .init(text: "How many cats? Three cats.", slow: true) &&
+                       speaker.isSpeaking && guides.isEmpty, "the final answer was stopped by retry or group praise")
+            speaker.finishCurrent()
+            try expect(guides.count == 1 && engine.lilySpeaking, "group praise should follow the answer")
+            engine.toggleActiveActivityItemAudio()
+            try expect(!engine.lilySpeaking && speaker.spokenCalls.count == 4 && speaker.spokenCalls.last?.text == "How many cats? Three cats.",
+                       "solved item did not replay the full answer")
+            engine.toggleActiveActivityItemAudio()
+            try expect(!speaker.isSpeaking && guides.count == 1, "stopping replay repeated praise")
+            engine.selectCard(1)
+            engine.quietMode = true
+            engine.toggleActiveActivityItemAudio()
+            try expect(speaker.spokenCalls.last?.text == "How many dots?", "manual question leaked an answer")
+            speaker.finishCurrent()
+            try expect(engine.answerActivityItem(engine.activeActivityItem!, choiceIndex: 1) && speaker.spokenCalls.count == 5,
+                       "quiet answer started speech")
+            engine.toggleActiveActivityItemAudio()
+            try expect(speaker.spokenCalls.last?.text == "How many dots? One dot.", "manual quiet replay missed the answer")
+            engine.nextSubItem()
+            engine.quietMode = false
+            guides.removeAll()
+            try expect(engine.answerActivityItem(engine.activeActivityItem!, choiceIndex: 0) &&
+                       speaker.spokenCalls.last?.text == "How many dots? Three dots.", "dots answer was not plural")
+            engine.quietMode = true
+            engine.quietMode = false
+            try expect(!speaker.isSpeaking && guides.isEmpty && speaker.spokenCalls.count == 7, "muting queued praise or replay")
+            try expect(engine.answerActivityItem(engine.activeActivityItem!, choiceIndex: 0) && speaker.isSpeaking,
+                       "tapping the correct number again should repeat the answer")
+            speaker.finishCurrent()
+            try expect(guides.isEmpty, "tapping a solved count repeated the group celebration")
+            engine.toggleActiveActivityItemAudio()
+            engine.exitCourseSpace()
+            try expect(!speaker.isSpeaking && guides.isEmpty, "exit leaked answer feedback")
+        }),
+
         ("PUC-036 readAloud models the current word or sentence on entry, paging and selection without awarding credit", {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-036-\(UUID())")
             defer { try? FileManager.default.removeItem(at: root) }
@@ -1624,7 +1703,8 @@ private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem
 @MainActor func checkPowerUpCourse(at root: URL) throws {
     let store = try fixture(); defer { remove(store) }
     let audio = FakePowerUpAudio()
-    let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: FakeEnglishSpeaker())
+    let speaker = FakeEnglishSpeaker()
+    let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: speaker)
     engine.quietMode = true
     // Printed page -> PB identifiers, AB identifiers, supplement, video index.
     let syllabus: [(pb: [Int], ab: [Int], extra: String?, video: Int?)] = [
@@ -1867,6 +1947,17 @@ private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem
                             }
                             answers.append(item.options[item.correctIndex])
                             try expect(engine.answerActivityItem(item, choiceIndex: item.correctIndex), "cannot answer \(item.id)")
+                            if card.id == "hello-cats" || card.id == "hello-dots" {
+                                let plural = card.id == "hello-cats" ? "cats" : "dots"
+                                let words = unit.vocabulary.filter { $0.group == "numbers" }.sorted { $0.number < $1.number }
+                                let count = Int(item.options[item.correctIndex]) ?? 0
+                                try expect((1...6).contains(count) && words.count == 6 && unit.assetURL(for: item.image) != nil,
+                                           "invalid quantity or missing illustration \(item.id)")
+                                let noun = count == 1 ? String(plural.dropLast()) : plural
+                                engine.toggleActiveActivityItemAudio()
+                                try expect(speaker.spokenCalls.last?.text == "How many \(plural)? \(words[count - 1].word.capitalized) \(noun).",
+                                           "incorrect spoken count for \(item.id)")
+                            }
                             try expect(!item.feedbackZh.contains("大满贯") && !item.feedbackZh.contains("4 幅答对了"),
                                        "premature all-correct feedback on \(item.id): \(item.feedbackZh)")
                         }
