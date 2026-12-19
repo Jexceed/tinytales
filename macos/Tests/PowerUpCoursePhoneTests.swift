@@ -58,6 +58,23 @@ private func makePhonePowerUpFixture(at root: URL) throws {
                     PowerUpCard(
                         id: "u01-l01-c2", type: "flashcardSpeak", titleEn: "Say words", titleZh: "闪卡跟读",
                         lilyGuideZh: "跟着读", cardIDs: ["fc-26"]
+                    ),
+                    PowerUpCard(
+                        id: "choose", type: "officialActivity", titleEn: "Listen", titleZh: "听句选图",
+                        lilyGuideZh: "听句子。", activityMode: "listenAndSay",
+                        items: ["A red kite.", "A blue kite."].enumerated().map { n, text in
+                            PowerUpActivityItem(id: "kite-\(n)", promptEn: text, promptZh: "选图", image: nil,
+                                options: ["red", "blue", "green", "yellow"], optionImages: ["r.jpg", "b.jpg", "g.jpg", "y.jpg"],
+                                correctIndex: n, feedbackZh: "对了")
+                        }
+                    ),
+                    PowerUpCard(
+                        id: "read", type: "readAloud", titleEn: "Read", titleZh: "词句朗读", lilyGuideZh: "读一读。",
+                        readItems: [
+                            PowerUpReadItem(id: "word", kind: "word", sentenceEn: "kite", meaningZh: "风筝", image: nil, audio: nil),
+                            PowerUpReadItem(id: "clip", sentenceEn: "A red kite.", meaningZh: "红风筝", image: nil,
+                                            audio: "audio/pb-1.01.mp3", audioStart: 1, audioEnd: 2)
+                        ]
                     )
                 ]
             )
@@ -169,6 +186,31 @@ private func makePhonePowerUpFixture(at root: URL) throws {
             try require(!app.courseEngine.playingMyRecording && !courseAudio.isPlaying, "re-dialing did not interrupt recording replay")
             app.courseEngine.toggleMyRecordingReplay()
             try require(!app.courseEngine.playingMyRecording && !courseAudio.isPlaying, "recording replay restarted during active call")
+
+            // PUC-035. Neither entering nor switching questions may talk over the call.
+            app.courseEngine.quietMode = false
+            app.courseEngine.selectCard(2)
+            app.courseEngine.nextSubItem()
+            try require(!enSpeaker.isSpeaking, "question played during call")
+            app.toggleCall(); await settle()
+            try require(!app.inCall && !enSpeaker.isSpeaking, "hangup replayed a suppressed question")
+            app.courseEngine.previousSubItem()
+            try require(enSpeaker.isSpeaking, "question did not play on the next navigation")
+            app.toggleCall(); await settle()
+            try require(app.inCall && !enSpeaker.isSpeaking, "dialing did not stop the automatic question")
+
+            // PUC-036 covers both local speech and an original audio clip.
+            app.courseEngine.selectCard(3)
+            try require(!enSpeaker.isSpeaking, "word autoplay interrupted the call")
+            app.courseEngine.nextSubItem()
+            try require(!courseAudio.isPlaying, "sentence autoplay interrupted the call")
+            app.toggleCall(); await settle()
+            try require(!app.inCall && !courseAudio.isPlaying, "hangup replayed the sentence")
+            app.courseEngine.previousSubItem()
+            app.courseEngine.nextSubItem()
+            try require(courseAudio.isPlaying, "sentence did not play after navigation")
+            app.toggleCall(); await settle()
+            try require(app.inCall && !courseAudio.isPlaying, "dialing did not stop the sentence clip")
         }),
     ]
 }

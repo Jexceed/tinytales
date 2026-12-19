@@ -195,6 +195,7 @@ struct PowerUpCard: Codable, Identifiable, Equatable {
     var wordChoices: [String]? = nil
 
     var usesSpokenChoices: Bool { type == "officialActivity" && activityMode == "listenAndSay" }
+    var readsEnglishOnEntry: Bool { type == "readAloud" || usesSpokenChoices }
     var hasPaperActivity: Bool { printablePdf != nil || paperGuideZh != nil }
 
     /// Whether this officialActivity uses stepped single-question segmentation.
@@ -929,7 +930,13 @@ enum PowerUpLibrary {
     @Published private(set) var playingAudioID: String?
     @Published private(set) var speakingEnglishID: String?
     @Published var slowSpeed = false
-    @Published var quietMode = false
+    @Published var quietMode = false {
+        didSet {
+            guard quietMode && !oldValue else { return }
+            stopLilyGuide()
+            if activeCard?.readsEnglishOnEntry == true { stopAudio() }
+        }
+    }
     @Published var showSubtitles = true
     @Published private(set) var videoPlayer: AVPlayer?
     @Published private(set) var videoIsPlaying = false
@@ -1166,10 +1173,11 @@ enum PowerUpLibrary {
         prepareCurrentCard(autoGuide: !quietMode)
     }
 
-    func selectSubItem(_ index: Int, autoSpeak: Bool = false) {
+    func selectSubItem(_ index: Int) {
         let count = currentSubItemCount
-        guard count > 0 else { return }
+        guard count > 0, let card = activeCard else { return }
         let clamped = min(max(0, index), count - 1)
+        if clamped == activeSubItemIndex && card.usesSpokenChoices { return }
         stopAudio()
         stopMyRecordingReplay()
         cancelSpeakingPractice()
@@ -1179,13 +1187,7 @@ enum PowerUpLibrary {
         statusBanner = ""
         activeSubItemIndex = clamped
         prepareActiveSubItemState()
-        if autoSpeak && !quietMode && isInCloudCall?() != true {
-            if activeCard?.type == "readAloud" {
-                toggleActiveReadAudio()
-            } else if activeCard?.type == "wordSpell" {
-                toggleActiveSpellAudio()
-            }
-        }
+        readEnglishOnEntry(for: card)
     }
 
     func nextSubItem() {
@@ -1304,9 +1306,21 @@ enum PowerUpLibrary {
         }
         prepareActiveSubItemState()
         publishContext()
-        if autoGuide && isInCloudCall?() != true {
+        if card.readsEnglishOnEntry {
+            readEnglishOnEntry(for: card)
+        } else if autoGuide && isInCloudCall?() != true {
             let guide = activeCardIndex == 0 && card.activityMode != "selfEval" ? lesson.lilyOpeningZh : card.lilyGuideZh
             speakLilyGuide(guide)
+        }
+    }
+
+    // Use the same demonstration as manual replay. Leave the Chinese guide available on demand.
+    private func readEnglishOnEntry(for card: PowerUpCard) {
+        guard card.readsEnglishOnEntry, !quietMode, isInCloudCall?() != true else { return }
+        if card.usesSpokenChoices {
+            toggleActiveActivityItemAudio()
+        } else {
+            toggleActiveReadAudio()
         }
     }
 

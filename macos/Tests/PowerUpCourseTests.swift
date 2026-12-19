@@ -95,7 +95,7 @@ import AVFoundation
     }
 }
 
-private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool = false) throws {
+private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool = false, initialReadItems: [PowerUpReadItem]? = nil) throws {
     let courseDir = root.appendingPathComponent("powerup-0", isDirectory: true)
     let unit0Dir = courseDir.appendingPathComponent("unit-00", isDirectory: true)
     let unit1Dir = courseDir.appendingPathComponent("unit-01", isDirectory: true)
@@ -138,7 +138,7 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
                     PowerUpCard(
                         id: "u00-l01-c1", type: "readAloud", titleEn: "Read greetings", titleZh: "主动朗读",
                         lilyGuideZh: "大声读出来！",
-                        readItems: [
+                        readItems: initialReadItems ?? [
                             PowerUpReadItem(id: "u0-r1", sentenceEn: "Hello, Mum.", meaningZh: "你好，妈妈。", image: "cards/fc-24.jpg", audio: "audio/pb-0.01.mp3", audioStart: nil, audioEnd: nil)
                         ]
                     ),
@@ -330,6 +330,24 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
     try JSONEncoder().encode(unit0).write(to: unit0Dir.appendingPathComponent("unit.json"))
     try JSONEncoder().encode(unit1).write(to: unit1Dir.appendingPathComponent("unit.json"))
     try JSONEncoder().encode(manifest).write(to: courseDir.appendingPathComponent("course.json"))
+}
+
+private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem] {
+    try makeSyntheticPowerUpCourse(at: root)
+    let file = root.appendingPathComponent("powerup-0/unit-00/unit.json")
+    var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+    let photos = ["cards/fc-01.jpg", "cards/fc-07.jpg", "cards/fc-24.jpg", "cards/fc-25.jpg"]
+    let items = ["A red kite.", "One kite."].enumerated().map { n, text in
+        PowerUpActivityItem(id: "speak-p\(n)", promptEn: text, promptZh: "选图", image: nil,
+                            options: ["red", "one", "bus", "cat"], optionImages: photos, correctIndex: n, feedbackZh: "找到了")
+    }
+    unit.lessons[0].cards[0] = PowerUpCard(id: "speak", type: "officialActivity", titleEn: "Listen", titleZh: "听句选图",
+        lilyGuideZh: "听一句，选一张图。", activityMode: "listenAndSay", items: items, paperGuideZh: "在纸上画风筝。")
+    try expect(unit.validatesCurriculumAssets, "invalid game")
+    try JSONEncoder().encode(unit).write(to: file)
+    unit.lessons[0].cards[0].items?[0].optionImages = nil
+    try expect(!unit.validatesCurriculumAssets, "missing picture bank accepted")
+    return items
 }
 
 @MainActor func powerUpCourseTestCases() -> [(String, @MainActor () async throws -> Void)] {
@@ -1005,24 +1023,94 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
             try expect(engine.activeCardIndex == 1 && engine.activeSubItemIndex == 0, "last prompt did not lead to next card")
         }),
 
+        ("PUC-036 readAloud models the current word or sentence on entry, paging and selection without awarding credit", {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-036-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = try fixture(); defer { remove(store) }
+            try makeSyntheticPowerUpCourse(at: root, initialReadItems: [
+                PowerUpReadItem(id: "word", kind: "word", sentenceEn: "bus", meaningZh: "公交车", image: nil, audio: nil),
+                PowerUpReadItem(id: "clip", kind: "sentence", sentenceEn: "It's a bus.", meaningZh: "这是公交车。", image: nil,
+                                audio: "audio/pb-0.03.mp3", audioStart: 1.2, audioEnd: 2.8),
+                PowerUpReadItem(id: "text", kind: "sentence", sentenceEn: "A red bus.", meaningZh: "红色公交车。", image: nil, audio: nil)
+            ])
+            var progress = PowerUpProgress(unitID: "unit-00", courseID: "powerup-0")
+            progress.readSentenceIDs = ["word"]
+            try store.saveCourseProgress(progress)
+            let audio = FakePowerUpAudio(), speaker = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: speaker)
+            var guides: [String] = []
+            engine.speakLily = { guides.append($0) }
+            try expect(engine.openUnit(number: 0) && engine.isReadSentenceCompleted("word"), "missing saved word")
+            try expect(speaker.spokenCalls == [.init(text: "bus", slow: false)] && guides.isEmpty, "entry should read the passed word once")
+            engine.toggleSpeed()
+            engine.nextSubItem()
+            let clip = FakePowerUpAudio.PlayCall(file: "read:clip", start: 1.2, end: 2.8, rate: 0.8)
+            try expect(!speaker.isSpeaking && audio.playedCalls == [clip], "next must replace speech with the slow, trimmed sentence")
+            engine.previousSubItem()
+            engine.selectSubItem(2)
+            try expect(!audio.isPlaying && speaker.spokenCalls.map(\.text) == ["bus", "bus", "A red bus."] && speaker.spokenCalls.last?.slow == true, "previous or selection missed or repeated a prompt")
+            engine.startLocalRecording = { _ in }
+            engine.toggleSpeakingRecording(expectedText: "A red bus.", trackingID: "text")
+            try expect(engine.recording && !speaker.isSpeaking, "recording did not stop the example")
+            engine.previousSubItem()
+            try expect(!engine.recording && audio.isPlaying, "previous did not switch from recording to the clip")
+            engine.quietMode = true
+            try expect(!audio.isPlaying, "quiet mode did not stop the clip")
+            engine.previousSubItem()
+            engine.nextSubItem()
+            try expect(speaker.spokenCalls.count == 3 && audio.playedCalls.count == 2, "autoplay bypassed quiet mode")
+            engine.toggleActiveReadAudio()
+            try expect(audio.playedCalls == [clip, clip, clip] && audio.isPlaying, "manual replay in quiet mode failed")
+            try expect(!engine.isReadSentenceCompleted("clip") && !engine.isReadSentenceCompleted("text"), "demo awarded credit")
+            engine.exitCourseSpace()
+            try expect(!audio.isPlaying, "leaving did not stop the clip")
+        }),
+
+        ("PUC-035 spoken choices read once on entry, on question changes and on return, with replay and quiet controls", {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-035-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = try fixture(); defer { remove(store) }
+            let items = try makeSpokenChoiceCourse(at: root)
+            let speaker = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: speaker)
+            var guides: [String] = []
+            engine.speakLily = { guides.append($0) }
+            let first = items[0].promptEn, second = items[1].promptEn
+            try expect(engine.openUnit(number: 0), "missing course")
+            try expect(speaker.spokenCalls == [.init(text: first, slow: false)] && guides.isEmpty, "entry must read only the English question")
+            engine.selectSubItem(0)
+            try expect(speaker.isSpeaking && speaker.spokenCalls.count == 1 && !engine.isActivityItemSolved(items[0]), "same item restarted or revealed answer")
+            engine.toggleSpeed()
+            engine.nextSubItem()
+            try expect(speaker.spokenCalls.last == .init(text: second, slow: true), "next did not respect slow mode")
+            engine.previousSubItem()
+            engine.selectSubItem(1)
+            try expect(engine.answerActivityItem(items[1], choiceIndex: items[1].correctIndex), "picture answer rejected")
+            try expect(speaker.spokenCalls.map(\.text) == [first, second, first, second], "unexpected speech on answer or navigation")
+            engine.toggleActiveActivityItemAudio()
+            try expect(!speaker.isSpeaking, "stop did not interrupt automatic reading")
+            engine.toggleActiveActivityItemAudio()
+            try expect(speaker.spokenCalls.last?.text == second && speaker.isSpeaking, "manual replay failed")
+            engine.quietMode = true
+            try expect(!speaker.isSpeaking, "quiet mode left an automatic prompt playing")
+            engine.previousSubItem()
+            engine.quietMode = false
+            try expect(speaker.spokenCalls.count == 5, "quiet navigation queued a prompt")
+            engine.nextSubItem()
+            try expect(speaker.spokenCalls.count == 6 && engine.isActivityItemSolved(items[1]), "revisiting a solved question did not read it")
+            engine.nextSubItem()
+            try expect(!speaker.isSpeaking && speaker.spokenCalls.count == 6 && guides.count == 1, "speech leaked into the next activity")
+            engine.previousCardOrLesson()
+            try expect(speaker.spokenCalls.count == 7 && speaker.spokenCalls.last?.text == first, "returning to this card was silent")
+            engine.exitCourseSpace()
+            try expect(!speaker.isSpeaking, "leaving course did not stop the prompt")
+        }),
+
         ("PUC-024 hear a sentence, choose its picture, record and replay without needing the optional printout", {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-024-\(UUID())")
             defer { try? FileManager.default.removeItem(at: root) }
             let store = try fixture(); defer { remove(store) }
-            try makeSyntheticPowerUpCourse(at: root)
-            let file = root.appendingPathComponent("powerup-0/unit-00/unit.json")
-            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
-            let photos = ["cards/fc-01.jpg", "cards/fc-07.jpg", "cards/fc-24.jpg", "cards/fc-25.jpg"]
-            let items = ["A red kite.", "One kite."].enumerated().map { n, text in
-                PowerUpActivityItem(id: "speak-p\(n)", promptEn: text, promptZh: "选图", image: nil,
-                                    options: ["red", "one", "bus", "cat"], optionImages: photos, correctIndex: n, feedbackZh: "找到了")
-            }
-            unit.lessons[0].cards[0] = PowerUpCard(id: "speak", type: "officialActivity", titleEn: "Listen", titleZh: "听句选图",
-                lilyGuideZh: "听一句，选一张图。", activityMode: "listenAndSay", items: items, paperGuideZh: "在纸上画风筝。")
-            try expect(unit.validatesCurriculumAssets, "invalid game")
-            try JSONEncoder().encode(unit).write(to: file)
-            unit.lessons[0].cards[0].items?[0].optionImages = nil
-            try expect(!unit.validatesCurriculumAssets, "missing picture bank accepted")
+            let items = try makeSpokenChoiceCourse(at: root)
             let speaker = FakeEnglishSpeaker(), audio = FakePowerUpAudio(), rec = FakeCourseRecognizer()
             rec.nextResult = "A red kite."
             let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishRecognizer: rec, englishSpeaker: speaker)

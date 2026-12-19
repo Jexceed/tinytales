@@ -525,7 +525,7 @@ struct PowerUpUnitStageView: View {
                     .overlay(Capsule().strokeBorder(Color.lilacEdge.opacity(0.45)))
             }.buttonStyle(StoryButtonStyle()).fixedSize()
 
-            Button { engine.quietMode.toggle(); if engine.quietMode { engine.stopLilyGuide() } } label: {
+            Button { engine.quietMode.toggle() } label: {
                 Text(engine.quietMode ? "静默" : "伴读")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .padding(.horizontal, 9).padding(.vertical, 5)
@@ -927,7 +927,7 @@ struct PowerUpUnitStageView: View {
                         let active = idx == safeIdx
                         let done = engine.isReadSentenceCompleted(it.id)
                         let pillText = it.isWord ? it.sentenceEn : "句 \(items[...idx].filter { !$0.isWord }.count)"
-                        Button { engine.selectSubItem(idx, autoSpeak: true) } label: {
+                        Button { engine.selectSubItem(idx) } label: {
                             HStack(spacing: 4) {
                                 if done {
                                     Image(systemName: "checkmark.circle.fill")
