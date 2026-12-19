@@ -40,6 +40,11 @@ import AVFoundation
         cb?(false)
     }
 
+    func takeCompletion() -> (@MainActor (Bool) -> Void)? {
+        defer { pendingFinish = nil }
+        return pendingFinish
+    }
+
     func finishCurrent(completed: Bool = true) {
         isPlaying = false
         currentFile = nil
@@ -511,7 +516,8 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
             e1.sentenceTypedInput = "what's your name"
             _ = e1.checkTypedSentence()
             e1.selectLesson(1)
-            e1.selectCard(2)
+            e1.nextCardOrLesson()
+            e1.nextCardOrLesson()
             e1.chooseSelfEvaluation(3)
             e1.nextCardOrLesson()
 
@@ -1091,6 +1097,436 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
             )
             try expect(extUnit.validatesCurriculumAssets, "official Unit 1 Extension Test card schema failed validation")
         }),
+
+        ("PUC-028 ordered listening banks do not encode the answer sequence or change stored source indexes", {
+            let options = ["窗边", "椅子下", "床上", "门口", "桌上"]
+            let items = options.indices.map { i in
+                PowerUpActivityItem(id: "item-\(i)", promptEn: "Listen", promptZh: "听一听", image: nil, options: options,
+                                    optionImages: nil, correctIndex: i, feedbackZh: "对了")
+            }
+            let card = PowerUpCard(id: "positions", type: "officialActivity", titleEn: "Where?", titleZh: "在哪里？",
+                                   lilyGuideZh: "听音找位置", activityMode: "listenAndFind", items: items)
+            let display = card.presentationOrder(for: items[0])
+            try expect(display != Array(options.indices) && display.sorted() == Array(options.indices), "order disclosed every answer")
+            for item in items {
+                try expect(card.presentationOrder(for: item) == display && item.options == options, "choices moved between items")
+            }
+        }),
+
+        ("PUC-029 review and listening bingo allow six picks, retry, full coverage and an independent new round", {
+            let words = ["lamp", "ball", "tree", "fish", "sun", "bus", "bike", "doll"]
+            var round = PowerUpWordRound()
+            round.start(words: words)
+            try expect(!round.started, "empty round started")
+            for word in words { round.select(word) }
+            try expect(round.chosen.count == 6, "exceeded six choices")
+            round.select("bus")
+            round.select("bike")
+            round.start(words: words)
+            guard let first = round.current else { throw PartnerError.message("no first word") }
+            round.answer(!round.chosen.contains(first))
+            try expect(round.retry && round.current == first && round.marked.isEmpty, "wrong response advanced the draw")
+            for _ in words.indices {
+                if let current = round.current { round.answer(round.chosen.contains(current)) }
+            }
+            try expect(round.finished && round.marked == round.chosen, "review left words behind")
+            round = PowerUpWordRound()
+            for word in words.suffix(6) { round.select(word) }
+            round.start(words: words)
+            round.markHeard("lamp")
+            try expect(round.marked.isEmpty, "absent word was credited")
+            for word in words.suffix(6) { round.markHeard(word) }
+            try expect(round.finished, "bingo did not finish")
+            round.markHeard("fish")
+            try expect(!round.finished && round.marked.count == 5, "cannot undo an accidental tap")
+        }),
+
+        ("PUC-034 writing exercises keep spellable picture clues and preserve the bookmarked next activity after insertion", {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-034-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let store = try fixture(); defer { remove(store) }
+            let file = root.appendingPathComponent("powerup-0/unit-01/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            let next = unit.lessons[0].cards[2]
+            var old = PowerUpProgress(unitID: unit.id, courseID: unit.courseID)
+            old.lastLessonID = unit.lessons[0].id
+            old.lastCardIndex = 2
+            old.lastCardID = next.id
+            try store.saveCourseProgress(old)
+            let task = PowerUpCard(id: "write", type: "wordSpell", titleEn: "Write", titleZh: "看图写词", lilyGuideZh: "补全短语",
+                                    spellItems: [PowerUpSpellItem(id: "write-a", word: "blue", hintZh: "蓝色", sentenceFrameEn: "____ boat", image: "cards/fc-26.jpg", audio: nil),
+                                                 PowerUpSpellItem(id: "write-b", word: "boat", hintZh: "小船", sentenceFrameEn: "blue ____", image: "cards/fc-26.jpg", audio: nil)])
+            unit.lessons[0].cards.insert(task, at: 2)
+            try JSONEncoder().encode(unit).write(to: file)
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 1) && engine.activeCard?.id == next.id, "inserted writing step hijacked bookmark")
+            engine.previousCardOrLesson()
+            for word in ["blue", "boat"] {
+                for letter in word { try expect(engine.handleSpellKey(letter), "letter missing from bank") }
+                try expect(engine.spellSolved, "could not finish phrase")
+                engine.nextSubItem()
+            }
+            try expect(engine.activeCard?.id == next.id, "missing next activity")
+        }),
+
+        ("PUC-033 the complete shelf reserves space for all ten unit buttons without losing the final row", {
+            for height: CGFloat in [532, 620, 630, 780, 900] {
+                let layout = PowerUpShelfGrid(height: height, units: 10)
+                let occupied = layout.rowHeight * 5 + layout.gap * 4 + layout.padding * 2
+                try expect(layout.rows == 5 && layout.rowHeight >= 88 && occupied <= height, "Unit 9 is below the fold")
+            }
+        }),
+
+        ("PUC-032 scene playback is separate from the word and sentence on its hotspots", {
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-032-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let speaker = FakeEnglishSpeaker(), audio = FakePowerUpAudio()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: speaker)
+            engine.quietMode = true
+            guard engine.openUnit(number: 1), let track = engine.activeCard?.audioTracks?.first else {
+                throw PartnerError.message("missing story recording")
+            }
+            let phrase = PowerUpHotspot(id: "hungry", labelEn: "Rabbit", labelZh: "小兔子", x: 0.5, y: 0.5, radius: 0.08,
+                                       spokenEn: "I'm very hungry!", audio: track.file, audioStart: 13.64, audioEnd: 15.70)
+            engine.toggleAudioTrack(track)
+            engine.tapHotspot(phrase)
+            try expect(audio.playedCalls.count == 2 && audio.playedCalls[0].start == nil &&
+                       audio.playedCalls[1].start == 13.64 && audio.playedCalls[1].end == 15.70, "point played the whole story")
+            engine.tapHotspot(PowerUpHotspot(id: "object", labelEn: "clock", labelZh: "钟", x: 0.2, y: 0.4,
+                                              radius: 0.1, spokenEn: "A watermelon clock."))
+            try expect(speaker.spokenCalls.last?.text == "A watermelon clock." && !audio.isPlaying, "word audio replaced the full sentence")
+        }),
+
+        ("PUC-030 jumping to the final activity does not complete missing lessons or announce unit mastery", {
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-030-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 1), "missing unit")
+            engine.selectLesson(1)
+            engine.selectCard(2)
+            engine.nextCardOrLesson()
+            try expect(!engine.isLessonCompleted("u01-l02") && !engine.statusBanner.contains("全部"), "last card credited a skipped lesson")
+            engine.selectLesson(0)
+            for lesson in engine.activeUnit!.lessons {
+                for _ in lesson.cards { engine.nextCardOrLesson() }
+                try expect(engine.isLessonCompleted(lesson.id), "missing credit after visiting every step")
+            }
+            try expect(engine.statusBanner.contains("全部"), "missing completed unit announcement")
+        }),
+
+        ("PUC-031 a plain turn cannot acquire a course opened after send", {
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-031-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let model = FakeModel([finish("雪花落在了树上。")])
+            let app = AppModel(store: store, keyProvider: { "fixture" }, modelFactory: { _ in model },
+                               replySpeaker: { _ in }, booksDirectory: root, coursesDirectory: root,
+                               courseAudio: FakePowerUpAudio(), courseEnglishSpeaker: FakeEnglishSpeaker())
+            defer { app.cancel() }
+            app.courseEngine.quietMode = true
+            app.send("讲一个小雪花的故事")
+            try expect(app.courseEngine.openUnit(number: 1), "course not opened")
+            for _ in 0..<100 where app.busy { try await Task.sleep(nanoseconds: 10_000_000) }
+            try expect(model.prompts.count == 1 && !model.prompts[0].contains("powerup_course_context"), "late course leaked into chat")
+        }),
+
+        ("PUC-031 delayed audio completion cannot clear a replay or credit a different page", {
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-031-audio-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let audio = FakePowerUpAudio()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 1), "course not opened")
+            let file = "audio/pb-1.01.mp3"
+            engine.toggleAudio(relativePath: file)
+            let delayed = audio.takeCompletion()
+            engine.stopAudio()
+            engine.toggleAudio(relativePath: file)
+            delayed?(true)
+            try expect(delayed != nil && engine.playingAudioID == file && !engine.isCardCompleted("u01-l01-c1"), "old completion affected replay")
+            audio.finishCurrent()
+            try expect(engine.isCardCompleted("u01-l01-c1"), "current playback was not credited")
+        }),
+
+        ("PUC-031 queued video end cannot mark the following card as visited", {
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-031-video-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let file = root.appendingPathComponent("powerup-0/unit-01/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            unit.lessons[0].cards.insert(PowerUpCard(id: "video", type: "videoPlayer", titleEn: "Movie", titleZh: "视频",
+                lilyGuideZh: "", videoFile: "audio/pb-1.01.mp3"), at: 0)
+            try JSONEncoder().encode(unit).write(to: file)
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            guard engine.openUnit(number: 1), let item = engine.videoPlayer?.currentItem else { throw PartnerError.message("missing player") }
+            NotificationCenter.default.post(name: .AVPlayerItemDidPlayToEndTime, object: item)
+            engine.selectCard(1)
+            await Task.yield()
+            try expect(!engine.isCardCompleted("u01-l01-c1"), "finished video completed unseen card")
+        }),
+
+        ("PUC-025 role-play handoff preserves single-turn context without intent hijack, TTS isolates stale cancel, listenAndSay prompts replay, matchPairs/multiPick restore and derange", {
+            // 1. Role-play starter containing "Power Up 0 第一单元" must NOT bounce back into Unit 1,
+            //    must inject Unit 1 context into that turn, and must clear context for subsequent turns.
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-025-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let unit1URL = root.appendingPathComponent("powerup-0/unit-01/unit.json")
+            var unit1 = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: unit1URL))
+            unit1.lessons[0].cards.append(PowerUpCard(
+                id: "u01-roleplay-handoff", type: "rolePlayMission",
+                titleEn: "Talk to Cameron", titleZh: "和卡梅隆聊聊天", lilyGuideZh: "试试开口说",
+                speakingPromptsEn: ["Hello, Cameron!"],
+                cloudStarterZh: "我刚学完 Power Up 0 第一单元第 2 课，能像小猫 Cameron 一样问问我的名字吗？"
+            ))
+            try JSONEncoder().encode(unit1).write(to: unit1URL)
+
+            let model = FakeModel([finish("Hello! What's your name?"), finish("好的，我们聊月亮故事吧！")])
+            let app = AppModel(
+                store: store, keyProvider: { "fixture" }, modelFactory: { _ in model },
+                replySpeaker: { _ in }, booksDirectory: root, coursesDirectory: root,
+                courseAudio: FakePowerUpAudio(), courseEnglishSpeaker: FakeEnglishSpeaker()
+            )
+            defer { app.cancel() }
+            app.courseEngine.quietMode = true
+            try expect(app.courseEngine.openUnit(number: 1), "open unit 1")
+            let rpIdx = app.courseEngine.activeLesson!.cards.count - 1
+            app.courseEngine.selectCard(rpIdx)
+            app.courseEngine.sendRolePlayToCloudLily()
+            try expect(!app.courseEngine.isInCourseSpace && app.storySession.powerUpContext == nil,
+                       "role-play handoff should exit course space and clear session context immediately")
+            for _ in 0..<100 where app.busy || model.prompts.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+            try expect(!app.courseEngine.isInCourseSpace && model.prompts.count == 1,
+                       "role-play handoff was hijacked by PowerUpLibrary.matchIntent instead of sending to Lily")
+            try expect(model.prompts[0].contains("Friends and family") && model.prompts[0].contains("What's your name?"),
+                       "role-play starter turn lost active Power Up context")
+
+            app.send("讲个月亮故事")
+            for _ in 0..<100 where app.busy || model.prompts.count < 2 { try await Task.sleep(nanoseconds: 10_000_000) }
+            try expect(!model.prompts[1].contains("Friends and family"),
+                       "Power Up context leaked past the role-play starter turn")
+
+            // 2. NativePowerUpEnglishSpeaker ignores stale utterance callbacks after rapid switch
+            let nativeSpeaker = NativePowerUpEnglishSpeaker()
+            var finishes = 0
+            let staleUtterance = AVSpeechUtterance(string: "old")
+            nativeSpeaker.speak("cat", slow: false) { finishes += 1 }
+            try expect(nativeSpeaker.isSpeaking, "native speaker did not mark speaking")
+            nativeSpeaker.handleSynthesizerCallback(utteranceID: ObjectIdentifier(staleUtterance))
+            try expect(nativeSpeaker.isSpeaking && finishes == 0,
+                       "stale utterance cancel/finish cleared active native speaker state")
+            nativeSpeaker.stop()
+            try expect(!nativeSpeaker.isSpeaking, "native speaker did not stop cleanly")
+
+            // 3. listenAndSay wrong choice shows replay-audio prompt (not visual-only prompt)
+            let spokenCard = PowerUpCard(
+                id: "listen-say-test", type: "officialActivity", titleEn: "Listen", titleZh: "听句选图", lilyGuideZh: "",
+                activityMode: "listenAndSay",
+                items: [PowerUpActivityItem(id: "ls-0", promptEn: "A cat and a bus.", promptZh: "听句子选图",
+                                            image: nil, options: ["bus", "boat"], optionImages: nil, correctIndex: 0, feedbackZh: "对了")]
+            )
+            // 4. matchPairs derangedPairs has no fixed points, and matchPairs/multiPick restore state on revisit
+            let pairsCard = PowerUpCard(
+                id: "mp-test", type: "officialActivity", titleEn: "Match", titleZh: "首音连线", lilyGuideZh: "",
+                activityMode: "matchPairs",
+                pairs: [
+                    PowerUpMatchPair(id: "p1", leftEn: "Cameron", leftImage: nil, rightEn: "café", rightImage: nil),
+                    PowerUpMatchPair(id: "p2", leftEn: "Matt", leftImage: nil, rightEn: "mum", rightImage: nil),
+                    PowerUpMatchPair(id: "p3", leftEn: "brother", leftImage: nil, rightEn: "book", rightImage: nil),
+                ]
+            )
+            let deranged = pairsCard.derangedPairs
+            try expect(deranged.count == 3 && zip(pairsCard.pairs!, deranged).allSatisfy { $0.id != $1.id },
+                       "matchPairs right column kept a fixed point across from its match")
+            let multiCard = PowerUpCard(
+                id: "multi-test", type: "officialActivity", titleEn: "Pick", titleZh: "找家人", lilyGuideZh: "",
+                activityMode: "multiPick",
+                items: [
+                    PowerUpActivityItem(id: "m1", promptEn: "Dad", promptZh: "爸爸", image: nil, options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "m2", promptEn: "Friend", promptZh: "朋友", image: nil, options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "m3", promptEn: "Mum", promptZh: "妈妈", image: nil, options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                ],
+                multiPickTargetIDs: ["m1", "m3"]
+            )
+            let unit2URL = root.appendingPathComponent("powerup-0/unit-00/unit.json")
+            var unit0 = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: unit2URL))
+            unit0.lessons[0].cards = [spokenCard, pairsCard, multiCard]
+            try JSONEncoder().encode(unit0).write(to: unit2URL)
+
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 0), "open unit 0")
+            try expect(!engine.answerActivityItem(spokenCard.items![0], choiceIndex: 1) && engine.statusBanner.contains("再听一遍"),
+                       "listenAndSay wrong choice showed look-only prompt: \(engine.statusBanner)")
+
+            engine.selectCard(1)
+            for pair in pairsCard.pairs! {
+                engine.tapMatchLeft(pair.id)
+                try expect(engine.tapMatchRight(pair.id), "match pair \(pair.id) failed")
+            }
+            engine.selectCard(2)
+            engine.toggleMultiPick("m1")
+            engine.toggleMultiPick("m3")
+            try expect(engine.submitMultiPick(), "multiPick failed")
+
+            // Revisit both cards -> completed selections must restore cleanly
+            engine.selectCard(1)
+            try expect(engine.matchedPairIDs == Set(["p1", "p2", "p3"]), "matchPairs did not restore completed state on revisit")
+            engine.selectCard(2)
+            try expect(engine.multiPickSelected == Set(["m1", "m3"]), "multiPick did not restore completed selections on revisit")
+        }),
+
+        ("PUC-026 all ten units open via shelf and natural intents with independent bookmarks, T-shirt mixed-case keyboard spelling, and generic matchPairs/multiPick copy", {
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-026-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let courseDir = root.appendingPathComponent("powerup-0", isDirectory: true)
+            let titles: [(Int, String, String)] = [
+                (3, "Food shopping", "买食物"), (4, "At home", "在家里"), (5, "My body", "我的身体"),
+                (6, "My toys", "我的玩具"), (7, "Free time", "自由时光"),
+                (8, "We're having fun!", "玩得真开心"), (9, "Moving to the farm", "搬去农场")
+            ]
+            var manifest = PowerUpLibrary.loadCourse(from: root)!
+            for (n, en, zh) in titles {
+                let uDir = courseDir.appendingPathComponent(String(format: "unit-%02d", n), isDirectory: true)
+                try FileManager.default.createDirectory(at: uDir, withIntermediateDirectories: true)
+                let cards: [PowerUpCard] = [
+                    PowerUpCard(id: "u\(n)-spell", type: "wordSpell", titleEn: "Spell", titleZh: "拼词", lilyGuideZh: "拼一拼",
+                                spellItems: [PowerUpSpellItem(id: "u\(n)-sp-1", word: n == 9 ? "T-shirt" : "watermelon", hintZh: "测试词", sentenceFrameEn: nil, image: nil, audio: nil)]),
+                    PowerUpCard(id: "u\(n)-match", type: "officialActivity", titleEn: "Match", titleZh: "实物配对", lilyGuideZh: "配对",
+                                activityMode: "matchPairs",
+                                pairs: [
+                                    PowerUpMatchPair(id: "u\(n)-mp1", leftEn: "cow", leftImage: nil, rightEn: "milk", rightImage: nil),
+                                    PowerUpMatchPair(id: "u\(n)-mp2", leftEn: "bee", leftImage: nil, rightEn: "honey", rightImage: nil),
+                                ]),
+                    PowerUpCard(id: "u\(n)-multi", type: "officialActivity", titleEn: "Pick", titleZh: "多选练习", lilyGuideZh: "多选",
+                                activityMode: "multiPick",
+                                items: [
+                                    PowerUpActivityItem(id: "u\(n)-m1", promptEn: "dog", promptZh: "小狗", image: nil, options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                                    PowerUpActivityItem(id: "u\(n)-m2", promptEn: "cat", promptZh: "小猫", image: nil, options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                                ],
+                                multiPickTargetIDs: ["u\(n)-m1"])
+                ]
+                let unit = PowerUpUnit(
+                    id: String(format: "unit-%02d", n), courseID: "powerup-0", unitNumber: n,
+                    title: en, titleZh: zh, literacyStage: "active_read_spell",
+                    outcomesZh: [zh], keyPatterns: ["I want a \(en)."], phonicsFocus: "Review", crossCurricularTopic: en,
+                    vocabulary: [],
+                    lessons: [PowerUpLesson(id: "u0\(n)-l01", order: 1, kind: "vocabulary1", badge: en, title: en, titleZh: zh, pbPage: 28, abPage: 28, outcomeZh: zh, lilyOpeningZh: zh, cards: cards)],
+                    homeBookletPages: [], craftPdf: nil, craftPreviewImage: nil
+                )
+                try JSONEncoder().encode(unit).write(to: uDir.appendingPathComponent("unit.json"))
+                manifest.units.append(PowerUpUnitSummary(
+                    id: unit.id, unitNumber: n, title: en, titleZh: zh, subtitleZh: zh,
+                    literacyStage: "active_read_spell", coverImage: nil, folder: unit.id,
+                    available: true, lessonCount: 1, videoCount: 0, vocabPreview: [en]
+                ))
+            }
+            manifest.units[2].available = true
+            let u2Dir = courseDir.appendingPathComponent("unit-02", isDirectory: true)
+            try FileManager.default.createDirectory(at: u2Dir, withIntermediateDirectories: true)
+            try Data(contentsOf: courseDir.appendingPathComponent("unit-01/unit.json")).write(to: u2Dir.appendingPathComponent("unit.json"))
+            try JSONEncoder().encode(manifest).write(to: courseDir.appendingPathComponent("course.json"))
+
+            let reloaded = PowerUpLibrary.loadCourse(from: root)!
+            try expect(reloaded.availableUnits.map(\.unitNumber) == Array(0...9), "10-unit shelf incomplete")
+            let intents: [(String, Int)] = [
+                ("英语课第三单元", 3), ("Power Up Unit 4", 4), ("上英语第 5 单元", 5),
+                ("Power Up My toys", 6), ("PowerUp Unit7", 7), ("Power Up We're having fun!", 8), ("英语课第九单元", 9)
+            ]
+            for (query, expected) in intents {
+                try expect(PowerUpLibrary.matchIntent(for: query, manifest: reloaded) == .openUnit(expected), "intent failed: \(query)")
+            }
+
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 9), "failed to open unit 9")
+            // Lowercase keyboard input must spell "T-shirt" even though 't' appears twice in mixed case!
+            for ch in "t-shirt" {
+                try expect(engine.handleSpellKey(ch), "failed mixed-case keyboard char '\(ch)' on T-shirt")
+            }
+            try expect(engine.isWordSpelled("u9-sp-1"), "T-shirt spelling not marked solved")
+
+            // Generic non-phonics matchPairs and non-family multiPick must NOT show Unit 1 family/phonics copy
+            engine.selectCard(1)
+            engine.tapMatchLeft("u9-mp1")
+            try expect(engine.tapMatchRight("u9-mp1") && !engine.statusBanner.contains("开头声音"), "non-phonics matchPairs showed phonics wording")
+            engine.selectCard(2)
+            engine.toggleMultiPick("u9-m1")
+            try expect(engine.submitMultiPick() && !engine.multiPickFeedback.contains("吉姆"), "non-family multiPick showed Jim family wording")
+
+            // Independent bookmark across units
+            try expect(engine.openUnit(number: 3), "open unit 3")
+            engine.selectCard(1)
+            try expect(engine.openUnit(number: 9) && engine.activeCardIndex == 2, "unit 9 bookmark lost")
+            try expect(engine.openUnit(number: 3) && engine.activeCardIndex == 1, "unit 3 bookmark lost")
+        }),
+
+        ("PUC-027 stage review lessons 11 and 12 format menu titles, persist bookmarks, and validate multi-unit structure", {
+            let store = try fixture(); defer { remove(store) }
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-027-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let courseDir = root.appendingPathComponent("powerup-0", isDirectory: true)
+            let u3Dir = courseDir.appendingPathComponent("unit-03", isDirectory: true)
+            try FileManager.default.createDirectory(at: u3Dir, withIntermediateDirectories: true)
+            let lessons: [PowerUpLesson] = (1...12).map { idx in
+                let isRev = idx >= 11
+                let title = isRev ? "阶段复习 1–3（\(idx == 11 ? "上" : "下")）" : "第 \(idx) 课"
+                return PowerUpLesson(
+                    id: String(format: "u03-l%02d", idx), order: idx,
+                    kind: isRev ? "stageReview\(idx - 10)" : "lesson",
+                    badge: isRev ? "Review Units 1–3" : "Lesson \(idx)",
+                    title: isRev ? "Review Units 1–3" : "Lesson \(idx)", titleZh: title,
+                    pbPage: 27 + idx, abPage: 27 + idx, outcomeZh: "巩固复习", lilyOpeningZh: "开始复习",
+                    cards: [PowerUpCard(id: "u03-l\(idx)-c1", type: "rolePlayMission", titleEn: "Say", titleZh: "说一说",
+                                        lilyGuideZh: "跟着说", speakingPromptsEn: ["There are three apples."])]
+                )
+            }
+            let unit3 = PowerUpUnit(
+                id: "unit-03", courseID: "powerup-0", unitNumber: 3,
+                title: "Food shopping", titleZh: "买食物", literacyStage: "active_read_spell",
+                outcomesZh: ["认识食物", "阶段复习 1–3"], keyPatterns: ["There's / There are ..."],
+                phonicsFocus: "b, c", crossCurricularTopic: "Where food comes from",
+                vocabulary: [], lessons: lessons, homeBookletPages: [], craftPdf: nil, craftPreviewImage: nil
+            )
+            try expect(unit3.validatesCurriculumAssets, "12-lesson stage-review unit failed validation")
+            try expect(lessons[10].menuTitle(in: 3) == "Unit 3 · 第11课 · 阶段复习 1–3（上）" &&
+                       lessons[11].menuTitle(in: 3) == "Unit 3 · 第12课 · 阶段复习 1–3（下）",
+                       "stage review lesson menu title unexpected")
+            try JSONEncoder().encode(unit3).write(to: u3Dir.appendingPathComponent("unit.json"))
+            var manifest = PowerUpLibrary.loadCourse(from: root)!
+            manifest.units.append(PowerUpUnitSummary(
+                id: "unit-03", unitNumber: 3, title: "Food shopping", titleZh: "买食物",
+                subtitleZh: "水果食物与阶段复习", literacyStage: "active_read_spell",
+                coverImage: nil, folder: "unit-03", available: true, lessonCount: 12, videoCount: 6, vocabPreview: ["apple"]
+            ))
+            try JSONEncoder().encode(manifest).write(to: courseDir.appendingPathComponent("course.json"))
+
+            let e1 = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            e1.quietMode = true
+            try expect(e1.openUnit(number: 3), "open unit 3")
+            e1.selectLesson(11)
+            try expect(e1.activeLesson?.id == "u03-l12" && e1.activeLesson?.pbPage == 39, "did not reach lesson 12")
+            let e2 = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            e2.quietMode = true
+            try expect(e2.openUnit(number: 3) && e2.activeLessonIndex == 11 && e2.activeLesson?.id == "u03-l12",
+                       "lesson 12 stage-review bookmark did not restore across restart")
+        }),
     ]
 }
 
@@ -1112,7 +1548,38 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
         ([1, 2, 3], [1], "ws-04", 1), ([4, 5, 6], [2, 3], nil, 2), ([7, 8], [4, 5], "ws-05", 3),
         ([9, 10, 11, 12], [6, 7], "ws-06", 4), ([13], [8], nil, nil), ([13], [9], nil, nil),
         ([14, 15, 16], [10], nil, nil), ([17, 18], [], nil, 5), ([19], [11], nil, 6),
-        ([20, 21], [12], "ext-tr02", nil)
+        ([20, 21], [12], "ext-tr02", nil),
+        // Unit 3 and Review 1–3, pages 28–39
+        ([1,2,3], [1], "ws-07", 1), ([4,5,6], [2,3], "ws-08", 2), ([7,8], [4,5], nil, 3),
+        ([9,10,11,12], [6], "ws-09", 4), ([13], [], nil, nil), ([13], [], nil, nil),
+        ([14,15], [], nil, nil), ([16,17], [], nil, 5), ([18], [7], nil, 6), ([19,20], [8], "ext-tr03", nil),
+        ([21,22], [9,10], nil, nil), ([23], [], "rev-tr04", nil),
+        // Unit 4, pages 40–49
+        ([1,2,3], [1], "ws-10", 1), ([4,5,6], [2,3,4], nil, 2), ([7,8], [5,6], nil, 3),
+        ([9,10,11,12], [7,8], "ws-11", 4), ([13], [9], nil, nil), ([13], [10], nil, nil),
+        ([14,15,16], [11,12], nil, nil), ([17,18], [], nil, 5), ([19], [13], nil, 6), ([20,21], [14], "ext-tr05", nil),
+        // Unit 5, pages 50–59
+        ([1,2,3], [1], nil, 1), ([4,5,6], [2,3], "ws-12", 2), ([7,8], [4,5], "ws-13", 3),
+        ([9,10,11,12], [6,7], nil, 4), ([13], [], nil, nil), ([13], [], nil, nil),
+        ([14,15], [8,9], nil, nil), ([16,17], [], nil, 5), ([18], [10], nil, 6), ([19,20], [11], "ext-tr06", nil),
+        // Unit 6 and Review 4–6, pages 60–71
+        ([1,2,3], [1], "ws-14", 1), ([4,5,6], [2,3], nil, 2), ([7,8,9], [4], nil, 3),
+        ([10,11,12,13], [5], "ws-15", 4), ([14], [], nil, nil), ([14], [6], nil, nil),
+        ([15,16], [7,8], nil, nil), ([17,18,19], [], nil, 5), ([20], [9], nil, 6), ([21], [10], "ext-tr07", nil),
+        ([22,23], [11], nil, nil), ([24], [], "rev-tr08", nil),
+        // Unit 7, pages 72–81
+        ([1,2,3], [1], nil, 1), ([4,5,6], [2,3], "ws-16", 2), ([7,8], [4,5], nil, 3),
+        ([9,10,11,12], [6,7], "ws-17", 4), ([13], [8], nil, nil), ([13], [], nil, nil),
+        ([14,15,16], [9,10], nil, nil), ([17], [], nil, 5), ([18], [11], nil, 6), ([19], [12], "ext-tr09", nil),
+        // Unit 8, pages 82–91
+        ([1,2,3], [], nil, 1), ([4,5,6], [1,2], "ws-18", 2), ([7,8], [3], nil, 3),
+        ([9,10,11,12], [4], nil, 4), ([13], [], nil, nil), ([13], [5], nil, nil),
+        ([14,15,16], [6,7,8,9], nil, nil), ([17,18], [], nil, 5), ([19], [10], nil, 6), ([20,21], [11], "ext-tr10", nil),
+        // Unit 9 and Review 7–9, pages 92–103. PB 9.23 is the farm colouring activity.
+        ([1,2,3], [], nil, 1), ([4,5,6], [1], "ws-19", 2), ([7,8,9], [2], nil, 3),
+        ([10,11,12,13], [3,4], "ws-20", 4), ([14], [], nil, nil), ([14], [], nil, nil),
+        ([15,16,17,18], [5,6,7], nil, nil), ([19,20], [], nil, 5), ([21], [8], nil, 6), ([22,23], [9], "ext-tr11", nil),
+        ([24,25], [10], nil, nil), ([], [], "rev-tr12", nil)
     ]
     // TB4–27, AB and worksheet keys, Extension tests and home activities. Order is the
     // on-screen question order, including worked examples. Compare semantic answers.
@@ -1153,16 +1620,44 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
         "school-test-find": "1 2 6 4 5 3", "school-home-count": "3 5 6", "school-home-colour": "red yellow blue",
         "school-home-hidden": "chair cupboard"
     ]
+    let allKeys = keys.merging(PowerUpCourseKeys.answers) { _, _ in preconditionFailure("duplicate Power Up answer key") }
     var checked = Set<String>()
-    try expect(engine.manifest?.availableUnits.map(\.unitNumber) == [0, 1, 2], "unexpected course shelf")
-    for (number, start) in [4, 8, 18].enumerated() {
+    var checkedPairs = Set<String>(), checkedMulti = Set<String>(), boards = Set<String>()
+    var demoPhrases = [String: String]()
+    let availableNumbers = engine.manifest?.availableUnits.map(\.unitNumber) ?? []
+    try expect(availableNumbers == Array(0...9), "unexpected course shelf: \(availableNumbers)")
+    struct ExtendedUnitCheck {
+        let number: Int
+        let startPage: Int
+        let lessons: Int
+        let pbCount: Int
+        let abCount: Int
+        let fcStart: Int
+        let extras: [String]
+        let hbPages: [Int]
+        let hasReview: Bool
+    }
+    let extendedSpecs: [Int: ExtendedUnitCheck] = [
+        3: ExtendedUnitCheck(number: 3, startPage: 28, lessons: 12, pbCount: 23, abCount: 10, fcStart: 46, extras: ["ws-07", "ws-08", "ws-09", "ext-tr03", "rev-tr04"], hbPages: [6, 7], hasReview: true),
+        4: ExtendedUnitCheck(number: 4, startPage: 40, lessons: 10, pbCount: 21, abCount: 14, fcStart: 56, extras: ["ws-10", "ws-11", "ext-tr05"], hbPages: [8, 9], hasReview: false),
+        5: ExtendedUnitCheck(number: 5, startPage: 50, lessons: 10, pbCount: 20, abCount: 11, fcStart: 66, extras: ["ws-12", "ws-13", "ext-tr06"], hbPages: [10, 11], hasReview: false),
+        6: ExtendedUnitCheck(number: 6, startPage: 60, lessons: 12, pbCount: 24, abCount: 11, fcStart: 76, extras: ["ws-14", "ws-15", "ext-tr07", "rev-tr08"], hbPages: [12, 13], hasReview: true),
+        7: ExtendedUnitCheck(number: 7, startPage: 72, lessons: 10, pbCount: 19, abCount: 12, fcStart: 86, extras: ["ws-16", "ws-17", "ext-tr09"], hbPages: [14, 15], hasReview: false),
+        8: ExtendedUnitCheck(number: 8, startPage: 82, lessons: 10, pbCount: 21, abCount: 11, fcStart: 96, extras: ["ws-18", "ext-tr10"], hbPages: [16, 17], hasReview: false),
+        9: ExtendedUnitCheck(number: 9, startPage: 92, lessons: 12, pbCount: 25, abCount: 10, fcStart: 106, extras: ["ws-19", "ws-20", "ext-tr11", "rev-tr12"], hbPages: [18, 19], hasReview: true),
+    ]
+    let unitStarts = [4, 8, 18, 28, 40, 50, 60, 72, 82, 92]
+    var totalQuestionsAll = 0, totalCardsAll = 0, totalSlicesAll = 0
+    for (number, start) in unitStarts.enumerated() {
         guard engine.openUnit(number: number), let unit = engine.activeUnit else {
             throw PartnerError.message("Unable to load Power Up unit \(number)")
         }
         try expect(unit.validatesCurriculumAssets, "\(unit.id) invalid choices, pages or slices")
-        try expect(unit.lessons.count == (number == 0 ? 4 : 10), "\(unit.id) missing lesson")
+        let expectedLessonCount = extendedSpecs[number]?.lessons ?? (number == 0 ? 4 : 10)
+        try expect(unit.lessons.count == expectedLessonCount, "\(unit.id) lesson count mismatch: \(unit.lessons.count) != \(expectedLessonCount)")
         var durations = [String: Double]()
         var cards = Set<String>(), questions = Set<String>(), pages = Set<String>(), prints = Set<String>()
+        var unitRecordings = Set<String>()
         var videoCount = 0, slices = 0
         func media(_ file: String?, _ from: Double?, _ to: Double?) throws {
             guard let file else {
@@ -1181,11 +1676,8 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
         }
         for (index, lesson) in unit.lessons.enumerated() {
             engine.selectLesson(index)
-            let page = start + index, source = syllabus[page - 4]
+            let page = start + index
             try expect(lesson.pbPage == page && lesson.abPage == page, "printed page mismatch: \(lesson.id)")
-            let required = source.pb.map { String(format: "audio/pb-%d.%02d.mp3", number, $0) }
-                + source.ab.map { String(format: "audio/ab-%d.%02d.mp3", number, $0) }
-                + [source.extra].compactMap { $0.map { "audio/\($0).mp3" } }
             var recordings = Set<String>(), visible = Set<String>()
             var videos: [String] = []
             for (step, card) in lesson.cards.enumerated() {
@@ -1208,12 +1700,31 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
                     visible.formUnion(card.pageImages ?? [])
                     for track in card.audioTracks ?? [] {
                         try media(track.file, track.audioStart, track.audioEnd)
-                        if track.audioStart == nil || track.file == "audio/pb-0.01.mp3" || track.file == "audio/pb-1.01.mp3" {
+                        if track.audioStart == nil || track.file == String(format: "audio/pb-%d.01.mp3", number) {
                             recordings.insert(track.file)
                         }
                     }
-                    for h in card.hotspots ?? [] { try media(h.audio, h.audioStart, h.audioEnd) }
+                    for h in card.hotspots ?? [] {
+                        try media(h.audio, h.audioStart, h.audioEnd)
+                        if let file = h.audio, let from = h.audioStart, let to = h.audioEnd {
+                            let key = "\(file)@\(from)-\(to)"
+                            let phrase = h.effectiveSpokenEn.lowercased().filter(\.isLetter)
+                            try expect(demoPhrases[key] == nil || demoPhrases[key] == phrase, "different prompts share a clip: \(h.id)")
+                            demoPhrases[key] = phrase
+                            let scene = card.audioTracks?.contains { $0.file == file && $0.audioStart == from && $0.audioEnd == to }
+                            try expect(scene != true || to - from < 5, "whole scene used as phrase: \(h.id)")
+                        }
+                    }
+                    if number >= 3 && lesson.order == 9 {
+                        let scenes = (card.audioTracks ?? []).filter { $0.audioStart != nil }
+                        try expect(scenes.count == 6, "\(card.id) missing cartoon dialogue")
+                    }
                 case "rolePlayMission":
+                    if let choices = card.wordChoices {
+                        try expect(card.hasPaperActivity && Set(choices).count >= 6, "missing word board: \(card.id)")
+                        boards.insert(card.id)
+                    }
+                    try expect(!card.lilyGuideZh.contains("打印") && !card.lilyGuideZh.contains("剪下"), "paper step in class: \(card.id)")
                     visible.formUnion(card.previewImages ?? [])
                     if card.hasPaperActivity, let page = card.referenceImage { visible.insert(page) }
                     try expect(engine.currentSubItemCount > 0, "no on-screen activity: \(card.id)")
@@ -1234,6 +1745,25 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
                     }
                     if let image = card.referenceImage { visible.insert(image) }
                     if let file = card.activityAudio { recordings.insert(file) }
+                    if let file2 = card.activityAudio2 { recordings.insert(file2) }
+                    if card.activityMode == "matchPairs" {
+                        try expect((card.pairs ?? []).allSatisfy { !$0.rightEn.contains(" · ") }, "matchPairs right column prefix spoiler on \(card.id)")
+                    }
+                    if let pairs = card.pairs, card.activityMode == "matchPairs" {
+                        let values = pairs.map { "\($0.leftEn)=\($0.rightEn)" }
+                        try expect(values == PowerUpCourseKeys.pairs[card.id], "pair key for \(card.id)")
+                        for pair in pairs {
+                            if let image = pair.rightImage { visible.insert(image) }
+                            if let image = pair.leftImage { visible.insert(image) }
+                        }
+                        checkedPairs.insert(card.id)
+                    }
+                    if card.activityMode == "multiPick" {
+                        let targets = Set(card.multiPickTargetIDs ?? [])
+                        try expect(targets == PowerUpCourseKeys.multi[card.id] &&
+                                   targets.isSubset(of: (card.items ?? []).map(\.id)), "multi key for \(card.id)")
+                        checkedMulti.insert(card.id)
+                    }
                     if card.usesSteppedActivityItems {
                         var answers: [String] = []
                         for (i, item) in (card.items ?? []).enumerated() {
@@ -1249,24 +1779,30 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
                             }
                             answers.append(item.options[item.correctIndex])
                             try expect(engine.answerActivityItem(item, choiceIndex: item.correctIndex), "cannot answer \(item.id)")
+                            try expect(!item.feedbackZh.contains("大满贯") && !item.feedbackZh.contains("4 幅答对了"),
+                                       "premature all-correct feedback on \(item.id): \(item.feedbackZh)")
                         }
-                        try expect(answers.joined(separator: " ") == keys[card.id], "check answer key for \(card.id)")
+                        let fields = number <= 2 ? " " : "|"
+                        try expect(answers.joined(separator: fields) == allKeys[card.id], "check answer key for \(card.id)")
                         checked.insert(card.id)
                     }
                 case "readAloud", "wordSpell", "sentenceBuild":
                     for r in card.readItems ?? [] { try media(r.audio, r.audioStart, r.audioEnd) }
-                    for r in card.spellItems ?? [] { try media(r.audio, r.audioStart, r.audioEnd) }
+                    for r in card.spellItems ?? [] {
+                        try media(r.audio, r.audioStart, r.audioEnd)
+                        if let image = r.image { visible.insert(image) }
+                    }
                     for r in card.sentenceItems ?? [] { try media(r.audio, r.audioStart, r.audioEnd) }
-                    if number == 2 {
+                    if number >= 2 {
                         for (i, item) in (card.spellItems ?? []).enumerated() {
                             engine.selectSubItem(i)
-                            for ch in item.word { try expect(engine.handleSpellKey(ch), "cannot spell \(item.word)") }
+                            for ch in item.word.lowercased() { try expect(engine.handleSpellKey(ch), "cannot spell \(item.word) on \(card.id)") }
                             try expect(engine.isWordSpelled(item.id), "missing spelling credit: \(item.id)")
                         }
                         for (i, item) in (card.sentenceItems ?? []).enumerated() {
                             engine.selectSubItem(i)
                             engine.sentenceTypedInput = item.sentenceEn
-                            try expect(engine.checkTypedSentence(), "cannot type \(item.sentenceEn)")
+                            try expect(engine.checkTypedSentence(), "cannot type \(item.sentenceEn) on \(card.id)")
                         }
                     }
                 default: throw PartnerError.message("Unsupported step \(card.id)")
@@ -1278,8 +1814,13 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
             }
             let expectedPages = ["pb", "ab"].map { String(format: "pages/%@-%02d.jpg", $0, page) }
             try expect(visible.isSuperset(of: expectedPages), "\(lesson.id) missing page \(Set(expectedPages).subtracting(visible))")
-            try expect(recordings == Set(required), "\(lesson.id) recording mismatch \(recordings.symmetricDifference(required))")
             for file in recordings { try media(file, nil, nil) }
+            unitRecordings.formUnion(recordings)
+            let source = syllabus[page - 4]
+            let required = source.pb.map { String(format: "audio/pb-%d.%02d.mp3", number, $0) }
+                + source.ab.map { String(format: "audio/ab-%d.%02d.mp3", number, $0) }
+                + [source.extra].compactMap { $0.map { "audio/\($0).mp3" } }
+            try expect(recordings == Set(required), "\(lesson.id) recording mismatch \(recordings.symmetricDifference(required))")
             let expectedVideos = source.video.map { ["videos/u\(number)-0\($0)-"] } ?? []
             try expect(videos.count == expectedVideos.count && zip(videos, expectedVideos).allSatisfy { $0.hasPrefix($1) },
                        "wrong animation on \(lesson.id)")
@@ -1296,16 +1837,56 @@ private func makeSyntheticPowerUpCourse(at root: URL, includeInvalidSlice: Bool 
             try expect(steps.first { $0.id == "u01-l10-c4" }?.spellItems?.map(\.word) == ["cat", "woman", "boy", "man", "girl", "family"], "Extension writing")
             let extras = ["vocab-1", "vocab-2", "language-1", "language-2", "ext-01", "ext-02", "hb-02", "hb-03", "craft-01", "poster-1", "poster-2"]
             try expect(pages.isSuperset(of: extras.map { "pages/\($0).jpg" }), "missing supplement")
+            for cid in ["extension-lines", "u01-l10-c5", "home-balloons", "home-grow"] {
+                try expect(steps.first(where: { $0.id == cid })?.printablePdf != nil, "missing printablePdf on \(cid)")
+            }
         }
         if number == 2 {
             try checkSchoolMaterials(unit, pages: pages, prints: prints)
+        } else if let ext = extendedSpecs[number] {
+            let expectedAudio = Set((1...ext.pbCount).map { String(format: "audio/pb-%d.%02d.mp3", number, $0) })
+                .union((1...ext.abCount).map { String(format: "audio/ab-%d.%02d.mp3", number, $0) })
+                .union(ext.extras.map { "audio/\($0).mp3" })
+            try expect(unitRecordings == expectedAudio, "\(unit.id) audio mismatch \(unitRecordings.symmetricDifference(expectedAudio))")
+            try expect(videoCount == 6, "\(unit.id) expected 6 videos, got \(videoCount)")
+            try expect(unit.vocabulary.count == 10, "\(unit.id) expected 10 vocabulary flashcards")
+            for (i, term) in unit.vocabulary.enumerated() {
+                let path = String(format: "cards/fc-%02d.jpg", ext.fcStart + i)
+                try expect(term.image == path && unit.assetURL(for: path).flatMap { NSImage(contentsOf: $0) } != nil,
+                           "\(unit.id) bad flashcard \(path)")
+            }
+            var reqSupp = ["vocab-1", "vocab-2", "language-1", "language-2", String(format: "craft-%02d", number), "poster", "ext-01", "ext-02"]
+                + ext.hbPages.map { String(format: "hb-%02d", $0) }
+            if ext.hasReview { reqSupp += ["rev-01", "rev-02"] }
+            try expect(pages.isSuperset(of: reqSupp.map { "pages/\($0).jpg" }), "\(unit.id) missing supplement pages")
+            try expect(prints.isSuperset(of: reqSupp.map { "docs/\($0).pdf" }), "\(unit.id) missing supplement printables")
+            let steps = unit.lessons.flatMap(\.cards)
+            let pictures: [String: [Int]] = [
+                "u06-l12-ab-spell": [60, 69, 57, 63, 70, 64],
+                "u06-l10-ext2-spell": [22, 76, 76, 77, 78, 79, 80],
+                "u08-l10-ab-write": [104, 83, 77], "u09-l10-ext-write": [107, 108, 110, 36, 106, 109]
+            ]
+            for (id, ids) in pictures where id.hasPrefix(String(format: "u%02d-", number)) {
+                let writing = steps.first { $0.id == id }
+                try expect(writing?.spellItems?.compactMap(\.image) == ids.map { "cards/fc-\($0).jpg" } &&
+                           writing?.printablePdf != nil, "missing writing picture or page: \(id)")
+            }
+            for id in ["u04-l10-c6", "u06-l10-ext1-write", "u09-l10-c7"] where id.hasPrefix(String(format: "u%02d-", number)) {
+                try expect(steps.first { $0.id == id }?.sentenceItems?.count == 6, "missing sentence on \(id)")
+            }
+            try expect(steps.filter { $0.activityMode == "selfEval" }.count >= 3, "\(unit.id) missing self-evaluations")
         } else {
             try expect(prints.count == (number == 0 ? 1 : 11), "missing print task")
         }
+        totalCardsAll += cards.count
+        totalQuestionsAll += questions.count
+        totalSlicesAll += slices
         print("\(unit.id): \(unit.lessons.count) lessons, \(cards.count) steps, \(questions.count) choices, \(durations.count) audio, \(slices) clip references, \(videoCount) videos with VTT, \(prints.count) print files")
     }
-    try expect(checked == Set(keys.keys), "missing exercise: \(Set(keys.keys).subtracting(checked))")
-    print("Power Up: \(checked.count) answer groups checked with isolated progress.")
+    try expect(checked == Set(allKeys.keys), "missing exercise: \(Set(allKeys.keys).subtracting(checked))")
+    try expect(checkedPairs == Set(PowerUpCourseKeys.pairs.keys) && checkedMulti == Set(PowerUpCourseKeys.multi.keys), "missing matching or selection activity")
+    try expect(boards == ["u03-l12-c3", "u06-l12-ab-game", "u09-l07-c5", "u09-l12-c3"], "missing on-screen word activity")
+    print("Power Up ALL 10 UNITS: \(totalCardsAll) steps, \(totalQuestionsAll) choices, \(totalSlicesAll) clip references, \(checked.count) answer groups, \(checkedPairs.count) matching sets and \(checkedMulti.count) multi-select sets verified.")
 }
 
 // PUC-019–021. A full lesson can still work with a missing printout, word or story panel.
@@ -1333,9 +1914,12 @@ private func checkSchoolMaterials(_ unit: PowerUpUnit, pages: Set<String>, print
                "school supplement missing")
     try expect(cards.first { $0.id == "school-sound" }?.activityAudio == "audio/pb-2.15.mp3" &&
                cards.first { $0.id == "school-check-b" }?.missionAudio == "audio/pb-2.16.mp3", "phonics key played during the question")
-    let written = cards.first { $0.id == "school-test-write" }?.sentenceItems?.map(\.sentenceEn)
+    let writeCard = cards.first { $0.id == "school-test-write" }
+    let written = writeCard?.sentenceItems?.map(\.sentenceEn)
     try expect(written == ["The pencil is in the bag.", "The bag is on the chair.", "The crayon is on the table.",
                            "The boat is in the cupboard.", "The books are on the bookcase.", "The pencil is under the book."],
                "check Extension 2 picture order and writing")
+    try expect((writeCard?.sentenceItems ?? []).allSatisfy { $0.image == "pages/ext-02.jpg" } && writeCard?.printablePdf == "docs/ext-02.pdf",
+               "Extension 2 writing missing reference page or printable PDF")
     try expect(cards.filter { $0.activityMode == "selfEval" }.count == 3, "missing school self-evaluation")
 }

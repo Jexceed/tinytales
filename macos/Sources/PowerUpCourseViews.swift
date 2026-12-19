@@ -35,12 +35,30 @@ private struct NativeVideoPlayerView: NSViewRepresentable {
     }
 }
 
+private enum CourseImageCache {
+    private static let cache: NSCache<NSURL, NSImage> = {
+        let storage = NSCache<NSURL, NSImage>()
+        storage.countLimit = 96
+        return storage
+    }()
+
+    static func image(for url: URL) -> NSImage? {
+        let key = url as NSURL
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+        guard let decoded = NSImage(contentsOf: url) else { return nil }
+        cache.setObject(decoded, forKey: key)
+        return decoded
+    }
+}
+
 private struct WarmCourseImage: View {
     let url: URL
     var cornerRadius: CGFloat = 14
 
     var body: some View {
-        if let image = NSImage(contentsOf: url) {
+        if let image = CourseImageCache.image(for: url) {
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)
@@ -100,6 +118,99 @@ private struct CourseWrapLayout: Layout {
     }
 }
 
+// AB 39/71/103 use a shuffled word draw. AB 98 keeps the original caller recording.
+private struct CourseWordBoard: View {
+    @ObservedObject var engine: PowerUpCourseEngine
+    let words: [String]
+    let bingo: Bool
+    let page: URL?
+    let layout: PowerUpStageLayout
+    @State private var round = PowerUpWordRound()
+    @State private var showPage = false
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text(round.started ? "找到 \(round.marked.count) / 6" : "选词 \(round.chosen.count) / 6")
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                Spacer()
+                if page != nil {
+                    Button(showPage ? "回到词卡" : "看原图") { showPage.toggle() }
+                }
+                Button("重选") {
+                    engine.stopAudio()
+                    round = PowerUpWordRound()
+                    showPage = false
+                }.disabled(round.chosen.isEmpty)
+            }
+            if showPage, let page {
+                WarmCourseImage(url: page)
+                    .frame(maxWidth: .infinity, maxHeight: layout.size.height - 78)
+            } else {
+                let choices = round.started ? words.filter(round.chosen.contains) : words
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(choices, id: \.self) { word in
+                        let found = round.marked.contains(word)
+                        let chosen = round.chosen.contains(word)
+                        Button {
+                            if !round.started { round.select(word) }
+                            else if bingo { round.markHeard(word) }
+                            else { engine.togglePromptEnglish(word, id: "review-\(word)") }
+                        } label: {
+                            Text(word)
+                                .font(.system(size: layout.compact ? 15 : 18, weight: .bold, design: .rounded))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, minHeight: layout.compact ? 46 : 58)
+                                .foregroundStyle(found ? .white : Color.ink)
+                                .background(found ? courseAccentGreen : (chosen ? Color.mint : Color.paper), in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? courseAccentGreen : Color.lilacEdge.opacity(0.5), lineWidth: chosen ? 2 : 1))
+                        }
+                        .buttonStyle(StoryButtonStyle())
+                        .disabled(!round.started && !chosen && round.chosen.count == PowerUpWordRound.goal)
+                        .accessibilityValue(found ? "已找到" : (chosen ? "已选" : "未选"))
+                    }
+                }
+                if !round.started {
+                    Button { round.start(words: words) } label: {
+                        Label(bingo ? "开始宾果" : "开始抽词", systemImage: "play.fill")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 18).padding(.vertical, 9)
+                            .background(courseHeroGradient, in: Capsule())
+                    }.buttonStyle(StoryButtonStyle()).disabled(round.chosen.count != PowerUpWordRound.goal)
+                } else if round.finished {
+                    Label(bingo ? "Bingo!" : "六个词都找到了！", systemImage: "star.fill")
+                        .font(.title3.bold()).foregroundStyle(courseAccentGreen)
+                } else if bingo {
+                    Text("点右边的「听原声」，听到哪个词就点亮它。再点一次可以取消。")
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let word = round.current {
+                    Button { engine.togglePromptEnglish(word, id: "draw-\(word)") } label: {
+                        Label(word, systemImage: "speaker.wave.2.fill")
+                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .foregroundStyle(Color.ink)
+                            .padding(12).background(Color.sky.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
+                    }.buttonStyle(StoryButtonStyle())
+                    Text(round.retry ? "再看看上面选过的词。" : "你选过这个词吗？")
+                    HStack(spacing: 12) {
+                        ForEach([true, false], id: \.self) { yes in
+                            Button { engine.stopAudio(); round.answer(yes) } label: {
+                                Text(yes ? "Yes" : "No")
+                                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                                    .padding(.horizontal, 24).padding(.vertical, 8)
+                                    .background(yes ? Color.mint : Color.peach, in: Capsule())
+                            }.buttonStyle(StoryButtonStyle())
+                        }
+                    }
+                }
+            }
+        }
+        .frame(width: layout.referenceWidth - 2 * layout.inset)
+        .padding(layout.inset)
+        .toyCard(Color.card, Color.lilacEdge.opacity(0.5), radius: 20)
+    }
+}
+
 // MARK: - Unit Shelf View
 
 struct PowerUpCourseShelfView: View {
@@ -112,15 +223,21 @@ struct PowerUpCourseShelfView: View {
             Divider().overlay(Color.lilacEdge.opacity(0.2))
             if let units = engine.manifest?.availableUnits, !units.isEmpty {
                 GeometryReader { bounds in
-                    let columns = Array(repeating: GridItem(.flexible(), spacing: 18), count: min(3, units.count))
+                    let fullCourse = units.count > 3
+                    let grid = PowerUpShelfGrid(height: bounds.size.height, units: units.count)
+                    let columns = fullCourse ? 2 : units.count
                     ScrollView {
-                        LazyVGrid(columns: columns, spacing: 18) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: columns), spacing: grid.gap) {
                             ForEach(units) { unit in
-                                unitCard(unit, coverHeight: min(320, max(170, bounds.size.height * 0.39)))
+                                if fullCourse {
+                                    unitRow(unit, height: grid.rowHeight)
+                                } else {
+                                    unitCard(unit, coverHeight: min(320, max(170, bounds.size.height * 0.39)))
+                                }
                             }
                         }
-                        .frame(maxWidth: CGFloat(min(3, units.count)) * 398)
-                        .padding(22)
+                        .frame(maxWidth: fullCourse ? 1240 : CGFloat(columns) * 398)
+                        .padding(fullCourse ? grid.padding : 22)
                         .frame(maxWidth: .infinity)
                     }
                 }
@@ -151,10 +268,70 @@ struct PowerUpCourseShelfView: View {
         .background(Color.paper.opacity(0.92))
     }
 
+    private func unitTint(_ unit: PowerUpUnitSummary) -> Color {
+        let tints: [Color] = [.peach, .lilac, .mint, .sky, .lemon]
+        return tints[max(0, unit.unitNumber) % tints.count]
+    }
+
+    private func unitRow(_ unit: PowerUpUnitSummary, height: CGFloat) -> some View {
+        let done = engine.completedLessonCount(for: unit)
+        let started = engine.progress(for: unit).lastLessonID != nil || done > 0
+        let roomy = height >= 124
+        let tint = unitTint(unit)
+        return Button { engine.openUnit(unit) } label: {
+            HStack(spacing: roomy ? 16 : 11) {
+                if let url = PowerUpLibrary.coverImageURL(for: unit, from: engine.coursesRoot) {
+                    WarmCourseImage(url: url, cornerRadius: 6)
+                        .frame(width: (height - 26) * 0.79, height: height - 26)
+                        .padding(5)
+                        .background(tint.opacity(0.72), in: RoundedRectangle(cornerRadius: 10))
+                }
+                VStack(alignment: .leading, spacing: roomy ? 6 : 3) {
+                    HStack(spacing: 7) {
+                        Text("Unit \(unit.unitNumber)")
+                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                            .padding(.horizontal, 8).padding(.vertical, 2)
+                            .background(tint, in: Capsule())
+                        Text(unit.titleZh).font(.system(size: 13, weight: .semibold, design: .rounded))
+                        Spacer(minLength: 0)
+                        Text("\(done)/\(unit.lessonCount) 课")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(Color.quiet)
+                    }
+                    Text(unit.title)
+                        .font(.system(size: roomy ? 22 : 17, weight: .bold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                    if roomy {
+                        Text(unit.subtitleZh)
+                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .lineLimit(1).minimumScaleFactor(0.88)
+                    }
+                    Text(unit.vocabPreview.prefix(3).joined(separator: "  ·  "))
+                        .font(.system(size: roomy ? 14 : 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color.quiet)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                }
+                Image(systemName: started ? "arrow.right" : "play.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 32, height: 32)
+                    .background(courseHeroGradient, in: Circle())
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, 9).padding(.trailing, 13)
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+            .toyCard(Color.card, Color.lilacEdge.opacity(0.55), radius: 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StoryButtonStyle())
+        .help(started ? "继续上课" : "开始上课")
+        .accessibilityLabel("Unit \(unit.unitNumber) · \(unit.title) · \(unit.titleZh)，已完成 \(done) / \(unit.lessonCount) 课")
+    }
+
     private func unitCard(_ unit: PowerUpUnitSummary, coverHeight: CGFloat) -> some View {
         let done = engine.completedLessonCount(for: unit)
         let started = engine.progress(for: unit).lastLessonID != nil || done > 0
-        let tint: Color = unit.unitNumber == 0 ? .peach : (unit.unitNumber == 1 ? .lilac : .mint)
+        let tint = unitTint(unit)
         return Button { engine.openUnit(unit) } label: {
             VStack(alignment: .leading, spacing: 11) {
                 HStack {
@@ -431,9 +608,9 @@ struct PowerUpUnitStageView: View {
             case "chooseNumber": return card.activityAudio == nil ? "选一选" : "听一听，选一选"
             case "tickOrCross": return "判对错"
             case "colourPick": return "选颜色"
-            case "matchPairs": return "首音连线"
+            case "matchPairs": return card.titleZh.contains("首音") ? "首音连线" : "连线配对"
             case "whoIsSpeaking": return "猜谁说的"
-            case "multiPick": return "找家人"
+            case "multiPick": return card.id == "u01-l03-c5" ? "找家人" : "多选练习"
             case "selfEval": return "心情自评"
             default: return "练习"
             }
@@ -589,7 +766,7 @@ struct PowerUpUnitStageView: View {
                     }.pickerStyle(.segmented).labelsHidden()
                 }
                 if images.indices.contains(safePageIdx),
-                   let url = unit.assetURL(for: images[safePageIdx]), let page = NSImage(contentsOf: url) {
+                   let url = unit.assetURL(for: images[safePageIdx]), let page = CourseImageCache.image(for: url) {
                     interactivePageCanvas(image: page, hotspots: safePageIdx == 0 ? spots : [],
                                           maxHeight: stageSize.height - (images.count > 1 ? 40 : 4))
                 }
@@ -608,9 +785,9 @@ struct PowerUpUnitStageView: View {
                             let playing = engine.playingAudioID == "track:\(track.id)"
                             Button { engine.toggleAudioTrack(track) } label: {
                                 Label(track.titleZh, systemImage: playing ? "stop.fill" : "play.fill")
-                                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                    .font(.system(size: layout.compact ? 12 : 13, weight: .semibold, design: .rounded))
                                     .foregroundStyle(playing ? .white : Color.ink)
-                                    .padding(.horizontal, 10).padding(.vertical, 7)
+                                    .padding(.horizontal, layout.compact ? 8 : 10).padding(.vertical, layout.compact ? 4 : 7)
                                     .background(playing ? AnyShapeStyle(courseHeroGradient) : AnyShapeStyle(Color.sky.opacity(0.60)), in: Capsule())
                             }
                             .buttonStyle(StoryButtonStyle()).help(track.titleEn)
@@ -621,7 +798,7 @@ struct PowerUpUnitStageView: View {
                     let count = spots.filter { engine.isHotspotFound($0.id) }.count
                     Text("点读词句 · \(count)/\(spots.count)")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: 6) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: layout.compact ? 4 : 6) {
                         ForEach(spots) { spot in
                             let selected = engine.activeHotspot?.id == spot.id
                             let found = engine.isHotspotFound(spot.id)
@@ -629,13 +806,13 @@ struct PowerUpUnitStageView: View {
                                 HStack(spacing: 5) {
                                     Image(systemName: selected ? "speaker.wave.2.fill" : (found ? "checkmark.circle.fill" : "speaker.wave.1"))
                                     Text(spot.effectiveSpokenEn)
-                                        .lineLimit(2).minimumScaleFactor(0.88)
+                                        .lineLimit(2).minimumScaleFactor(0.84)
                                         .multilineTextAlignment(.leading)
                                 }
-                                .font(.system(size: layout.compact ? 13 : 15, weight: .bold, design: .rounded))
-                                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+                                .font(.system(size: layout.compact ? 12 : 15, weight: .bold, design: .rounded))
+                                .frame(maxWidth: .infinity, minHeight: layout.compact ? 18 : 22, alignment: .leading)
                                 .foregroundStyle(selected ? .white : Color.ink)
-                                .padding(.horizontal, 8).padding(.vertical, 6)
+                                .padding(.horizontal, layout.compact ? 7 : 8).padding(.vertical, layout.compact ? 4 : 6)
                                 .background(selected ? AnyShapeStyle(courseHeroGradient) : AnyShapeStyle(found ? Color.mint.opacity(0.5) : Color.paper), in: RoundedRectangle(cornerRadius: 10))
                             }
                             .buttonStyle(StoryButtonStyle()).help("\(spot.effectiveSpokenEn) · \(spot.labelZh)")
@@ -648,7 +825,7 @@ struct PowerUpUnitStageView: View {
                     Label("点图或词条，听一听，跟着读。", systemImage: "hand.tap.fill")
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Color.quiet)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, layout.compact ? 4 : 6)
                 }
             }
             .frame(width: layout.readingWidth - 2 * layout.inset)
@@ -659,31 +836,31 @@ struct PowerUpUnitStageView: View {
 
     private func spotlight(_ spot: PowerUpHotspot, compact: Bool) -> some View {
         let playing = engine.isPlayingOrSpeaking("hs:\(spot.id)")
-        return VStack(alignment: .leading, spacing: 8) {
-            spokenText(spot.effectiveSpokenEn, fontSize: compact ? 21 : 25)
-            Text(spot.labelZh).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Color.quiet)
+        return VStack(alignment: .leading, spacing: compact ? 5 : 8) {
+            spokenText(spot.effectiveSpokenEn, fontSize: compact ? 17 : 25)
+            Text(spot.labelZh).font(.system(size: compact ? 12 : 13, weight: .medium, design: .rounded)).foregroundStyle(Color.quiet)
             HStack(spacing: 8) {
                 Button { engine.toggleHotspotAudio(spot) } label: {
                     Label(playing ? "停止" : "再听一次", systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
-                        .padding(.horizontal, 11).padding(.vertical, 8)
+                        .padding(.horizontal, 11).padding(.vertical, compact ? 5 : 8)
                         .background(Color.sky.opacity(0.8), in: Capsule())
                 }.buttonStyle(StoryButtonStyle())
                 Button { engine.toggleSpeakingRecording(expectedText: spot.effectiveSpokenEn, trackingID: spot.id) } label: {
                     Label(engine.recording ? "停止录音" : "跟着读", systemImage: engine.recording ? "stop.circle.fill" : "mic.fill")
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 11).padding(.vertical, 8)
+                        .padding(.horizontal, 11).padding(.vertical, compact ? 5 : 8)
                         .background(courseHeroGradient, in: Capsule())
                 }.buttonStyle(StoryButtonStyle())
                 if engine.recordedAudioData != nil {
                     Button { engine.toggleMyRecordingReplay() } label: {
                         Image(systemName: engine.playingMyRecording ? "stop.fill" : "waveform")
-                            .padding(9).background(Color.mint, in: Circle())
+                            .padding(compact ? 6 : 9).background(Color.mint, in: Circle())
                     }.buttonStyle(StoryButtonStyle()).help("听我的录音").accessibilityLabel("听我的录音")
                 }
             }.font(.system(size: 13, weight: .bold, design: .rounded))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
+        .padding(compact ? 8 : 10)
         .background(Color.mint.opacity(0.28), in: RoundedRectangle(cornerRadius: 14))
     }
 
@@ -739,9 +916,10 @@ struct PowerUpUnitStageView: View {
     private func readAloudCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
         let items = card.readItems ?? []
         let safeIdx = min(max(0, engine.activeSubItemIndex), max(0, items.count - 1))
-        let imgSize = floor(min(420, stageSize.width * 0.395, stageSize.height * 0.66))
+        let compact = stageSize.height < 590 || stageSize.width < 840
+        let imgSize = floor(min(420, stageSize.width * 0.395, stageSize.height * (compact ? 0.60 : 0.66)))
 
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: compact ? 10 : 14) {
             // Named word/sentence selector pills (clicking immediately pronounces exact English!)
             if items.count > 1 {
                 CourseWrapLayout(spacing: 6) {
@@ -784,7 +962,7 @@ struct PowerUpUnitStageView: View {
                             .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(done ? courseAccentGreen : Color.lilacEdge.opacity(0.4), lineWidth: done ? 2 : 1))
                     }
 
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: compact ? 11 : 16) {
                         HStack(spacing: 8) {
                             Text(item.isWord ? "核心词认读" : "核心句朗读")
                                 .font(.system(size: 12, weight: .heavy, design: .rounded))
@@ -801,18 +979,18 @@ struct PowerUpUnitStageView: View {
                         }
 
                         if let result = engine.speechResult {
-                            CourseWrapLayout(spacing: 8) {
+                            CourseWrapLayout(spacing: compact ? 6 : 8) {
                                 ForEach(result.words) { w in
                                     Text(w.word)
-                                        .font(.system(size: item.isWord ? 44 : 36, weight: .heavy, design: .rounded))
+                                        .font(.system(size: item.isWord ? (compact ? 36 : 44) : (compact ? 26 : 36), weight: .heavy, design: .rounded))
                                         .foregroundStyle(w.matched ? courseAccentGreen : Color.peachEdge)
-                                        .padding(.horizontal, 12).padding(.vertical, 6)
+                                        .padding(.horizontal, compact ? 9 : 12).padding(.vertical, compact ? 4 : 6)
                                         .background(w.matched ? Color.mint.opacity(0.65) : Color.peach.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
                                 }
                             }
                         } else {
                             Text(item.sentenceEn)
-                                .font(.system(size: item.isWord ? 50 : 40, weight: .heavy, design: .rounded))
+                                .font(.system(size: item.isWord ? (compact ? 42 : 50) : (compact ? 32 : 40), weight: .heavy, design: .rounded))
                                 .lineLimit(item.isWord ? 1 : nil)
                                 .minimumScaleFactor(0.72)
                                 .foregroundStyle(Color.ink)
@@ -862,7 +1040,7 @@ struct PowerUpUnitStageView: View {
                 }
             }
         }
-        .padding(18)
+        .padding(compact ? 14 : 18)
         .toyCard(Color.card, Color.lilacEdge.opacity(0.45), radius: 20)
     }
 
@@ -1036,6 +1214,17 @@ struct PowerUpUnitStageView: View {
                                         .overlay(Capsule().strokeBorder(Color.lilacEdge.opacity(0.45)))
                                 }.buttonStyle(StoryButtonStyle())
                             }
+
+                            if let a2 = card.activityAudio2 {
+                                let playing2 = engine.playingAudioID == a2
+                                Button { engine.toggleAudio(relativePath: a2) } label: {
+                                    Label(playing2 ? "停止前导" : "先听前导录音", systemImage: playing2 ? "stop.fill" : "play.fill")
+                                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                                        .foregroundStyle(Color.ink)
+                                        .padding(.horizontal, 11).padding(.vertical, 8)
+                                        .background(Color.sky.opacity(0.7), in: Capsule())
+                                }.buttonStyle(StoryButtonStyle())
+                            }
                         }
                     }
 
@@ -1066,6 +1255,7 @@ struct PowerUpUnitStageView: View {
                     }
 
                     FlowOptionsRow(
+                        order: card.presentationOrder(for: item),
                         item: item,
                         unit: unit,
                         mode: mode,
@@ -1114,9 +1304,9 @@ struct PowerUpUnitStageView: View {
 
     private func matchPairsView(unit: PowerUpUnit, card: PowerUpCard) -> some View {
         let pairs = card.pairs ?? []
-        let rightOrder = pairs.reversed()
+        let rightOrder = card.derangedPairs
         return VStack(alignment: .leading, spacing: 12) {
-            Text("先选左边，再选右边首音相同的词。")
+            Text(card.titleZh.contains("首音") ? "先选左边，再选右边首音相同的词。" : "先点左边，再点右边配对的项。")
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .foregroundStyle(Color.quiet)
             HStack(alignment: .top, spacing: 10) {
@@ -1184,7 +1374,7 @@ struct PowerUpUnitStageView: View {
             }
             HStack(spacing: 12) {
                 Button { engine.submitMultiPick() } label: {
-                    Text("检查我选的家人")
+                    Text(card.id == "u01-l03-c5" ? "检查我选的家人" : "检查我的选择")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 9)
@@ -1235,8 +1425,9 @@ struct PowerUpUnitStageView: View {
     private func wordSpellCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
         let items = card.spellItems ?? []
         let safeIdx = min(max(0, engine.activeSubItemIndex), max(0, items.count - 1))
+        let compact = stageSize.height < 590 || stageSize.width < 840
 
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: compact ? 9 : 14) {
             subItemStepperBar(
                 count: items.count,
                 activeIndex: safeIdx,
@@ -1264,7 +1455,7 @@ struct PowerUpUnitStageView: View {
                             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(solved ? courseAccentGreen : Color.lilacEdge.opacity(0.45), lineWidth: solved ? 2.2 : 1))
                     }
 
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: compact ? 9 : 14) {
                         HStack(spacing: 8) {
                             Text(solved ? "拼写成功！" : "看图听音，亲手拼出这个单词")
                                 .font(.system(size: 14, weight: .bold, design: .rounded))
@@ -1278,7 +1469,8 @@ struct PowerUpUnitStageView: View {
                         if let frame = item.sentenceFrameEn {
                             let displayed = solved ? frame.replacingOccurrences(of: "____", with: item.word) : frame
                             Text(displayed)
-                                .font(.system(size: 28, weight: .heavy, design: .rounded))
+                                .font(.system(size: compact ? 22 : 28, weight: .heavy, design: .rounded))
+                                .lineLimit(2).minimumScaleFactor(0.82)
                                 .foregroundStyle(Color.ink)
                         }
 
@@ -1405,7 +1597,8 @@ struct PowerUpUnitStageView: View {
                 }
             }
         }
-        .padding(PowerUpSpellingLayout.inset)
+        .padding(.horizontal, PowerUpSpellingLayout.inset)
+        .padding(.vertical, compact ? 12 : PowerUpSpellingLayout.inset)
         .toyCard(Color.card, engine.spellSolved ? courseAccentGreen.opacity(0.75) : Color.lilacEdge.opacity(0.45), radius: 20)
         .focusable()
         .focused($spellFocused)
@@ -1717,7 +1910,7 @@ struct PowerUpUnitStageView: View {
 
     private func spokenChoiceCard(unit: PowerUpUnit, card: PowerUpCard, layout: PowerUpStageLayout) -> some View {
         let items = card.items ?? []
-        let index = engine.activeSubItemIndex
+        let index = min(max(0, engine.activeSubItemIndex), max(0, items.count - 1))
         let tile = layout.pictureTile
         return HStack(alignment: .center, spacing: 16) {
             if items.indices.contains(index), let images = items[index].optionImages {
@@ -1786,12 +1979,16 @@ struct PowerUpUnitStageView: View {
     private func rolePlayMissionCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
         let layout = PowerUpStageLayout(size: stageSize)
         let prompts = card.speakingPromptsEn ?? []
-        let index = engine.activeSubItemIndex
+        let index = min(max(0, engine.activeSubItemIndex), max(0, prompts.count - 1))
         let images = card.previewImages ?? []
         let pages = images.count > 1 && images.contains(where: { $0.hasPrefix("pages/") })
         let selected = min(explorePageSelection, max(0, images.count - 1))
         return HStack(alignment: .center, spacing: 18) {
-            if !images.isEmpty {
+            if let words = card.wordChoices {
+                CourseWordBoard(engine: engine, words: words, bingo: card.activityMode == "bingo",
+                                page: unit.assetURL(for: images.first), layout: layout)
+                    .id(card.id)
+            } else if !images.isEmpty {
                 VStack(spacing: 8) {
                     if pages {
                         HStack(spacing: 8) {
@@ -1941,6 +2138,7 @@ struct PowerUpUnitStageView: View {
 // MARK: - Helper Option Chips for Colour / Tick-Cross / Number / Avatar Activities
 
 private struct FlowOptionsRow: View {
+    let order: [Int]
     let item: PowerUpActivityItem
     let unit: PowerUpUnit
     let mode: String
@@ -1960,15 +2158,15 @@ private struct FlowOptionsRow: View {
                options.allSatisfy({ $0.count <= 2 }) { return 68 }
             return 104
         }()
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: minTileWidth), spacing: 8)], alignment: .leading, spacing: compact ? 7 : 10) {
-            ForEach(item.optionOrder, id: \.self) { idx in
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: minTileWidth), spacing: 8)], alignment: .leading, spacing: compact ? 6 : 8) {
+            ForEach(order, id: \.self) { idx in
                 let label = options[idx]
                 let isRight = solved && idx == item.correctIndex
                 Button { onTap(idx) } label: {
                     HStack(spacing: 8) {
-                        if mode == "colourPick" {
+                        if mode == "colourPick", let swatch = crayonColor(for: label) {
                             Circle()
-                                .fill(crayonColor(for: label))
+                                .fill(swatch)
                                 .frame(width: 20, height: 20)
                                 .overlay(Circle().strokeBorder(.black.opacity(0.2), lineWidth: 1))
                         }
@@ -1985,7 +2183,7 @@ private struct FlowOptionsRow: View {
                     .frame(maxWidth: .infinity)
                     .foregroundStyle(isRight ? .white : Color.ink)
                     .padding(.horizontal, compact ? 8 : 12)
-                    .padding(.vertical, compact ? 7 : 11)
+                    .padding(.vertical, compact ? 6 : 9)
                     .background(isRight ? courseAccentGreen : Color.card, in: Capsule())
                     .overlay(Capsule().strokeBorder(isRight ? Color.clear : Color.lilacEdge.opacity(0.55), lineWidth: 1.2))
                 }.buttonStyle(StoryButtonStyle())
@@ -1993,15 +2191,20 @@ private struct FlowOptionsRow: View {
         }
     }
 
-    private func crayonColor(for name: String) -> Color {
-        switch name.lowercased() {
+    private func crayonColor(for name: String) -> Color? {
+        switch name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "red": return Color(red: 0.88, green: 0.25, blue: 0.24)
         case "blue": return Color(red: 0.22, green: 0.50, blue: 0.86)
         case "green": return Color(red: 0.25, green: 0.68, blue: 0.36)
         case "yellow": return Color(red: 0.96, green: 0.80, blue: 0.18)
         case "orange": return Color(red: 0.95, green: 0.52, blue: 0.18)
         case "purple": return Color(red: 0.58, green: 0.35, blue: 0.78)
-        default: return Color.sage
+        case "brown": return Color(red: 0.52, green: 0.32, blue: 0.17)
+        case "black": return Color(red: 0.16, green: 0.16, blue: 0.18)
+        case "white": return Color(red: 0.98, green: 0.98, blue: 0.98)
+        case "pink": return Color(red: 0.94, green: 0.48, blue: 0.66)
+        case "grey", "gray": return Color(red: 0.58, green: 0.60, blue: 0.64)
+        default: return nil
         }
     }
 }

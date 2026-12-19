@@ -192,6 +192,7 @@ struct PowerUpCard: Codable, Identifiable, Equatable {
     var previewImages: [String]? = nil
     var cloudStarterZh: String? = nil
     var paperGuideZh: String? = nil
+    var wordChoices: [String]? = nil
 
     var usesSpokenChoices: Bool { type == "officialActivity" && activityMode == "listenAndSay" }
     var hasPaperActivity: Bool { printablePdf != nil || paperGuideZh != nil }
@@ -202,6 +203,28 @@ struct PowerUpCard: Codable, Identifiable, Equatable {
         let mode = activityMode ?? "chooseNumber"
         guard mode != "selfEval" && mode != "matchPairs" && mode != "multiPick" else { return false }
         return !(items?.isEmpty ?? true)
+    }
+
+    /// Preserve saved option indexes and image bindings. Some listening banks were written
+    /// in exactly the order the answers are spoken, even after alphabetic sorting.
+    func presentationOrder(for item: PowerUpActivityItem) -> [Int] {
+        let order = item.optionOrder
+        guard let items, items.count >= 3, items.count <= order.count,
+              items.allSatisfy({ $0.options == item.options }) else { return order }
+        let answers = items.map(\.correctIndex)
+        guard answers == Array(order.prefix(items.count)) || answers == Array(order.reversed().prefix(items.count)) else {
+            return order
+        }
+        // Interleave the second half and the first. The bank stays still as the child moves through the questions.
+        let middle = order.count / 2
+        return order.indices.map { i in i.isMultiple(of: 2) ? order[middle + i / 2] : order[i / 2] }
+    }
+
+    /// Deterministic right-column order for matchPairs with no fixed points when count > 1 (PUC-025).
+    var derangedPairs: [PowerUpMatchPair] {
+        guard let pairs, pairs.count > 1 else { return pairs ?? [] }
+        let shift = 1 + Int(PlayfulPalette.fnv1a(id) % UInt64(pairs.count - 1))
+        return Array(pairs[shift...]) + Array(pairs[..<shift])
     }
 }
 
@@ -286,6 +309,11 @@ struct PowerUpUnit: Codable, Identifiable, Equatable {
                         return false
                     }
                 }
+                if let words = card.wordChoices {
+                    guard card.type == "rolePlayMission", ["bingo", "reviewWords"].contains(card.activityMode ?? ""),
+                          (6...12).contains(words.count), Set(words).count == words.count,
+                          !words.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else { return false }
+                }
                 switch card.type {
                 case "pageExplore":
                     guard let pages = card.pageImages, !pages.isEmpty,
@@ -346,6 +374,57 @@ struct PowerUpUnit: Codable, Identifiable, Equatable {
 
 // MARK: - Course card layout (PUC-022)
 
+struct PowerUpShelfGrid {
+    let rows: Int
+    let gap: CGFloat
+    let padding: CGFloat
+    let rowHeight: CGFloat
+
+    init(height: CGFloat, units: Int) {
+        rows = max(1, (units + 1) / 2)
+        gap = height < 630 ? 9 : 13
+        padding = height < 630 ? 14 : 20
+        let room = height - padding * 2 - CGFloat(rows - 1) * gap
+        rowHeight = min(165, max(88, floor(room / CGFloat(rows))))
+    }
+}
+
+// A practice round is local to its card. Changing the selection is independent of lesson credit.
+struct PowerUpWordRound {
+    static let goal = 6
+    private(set) var chosen: Set<String> = []
+    private(set) var marked: Set<String> = []
+    private(set) var started = false
+    private(set) var remaining: [String] = []
+    private(set) var retry = false
+    var finished: Bool { marked.count == Self.goal }
+    var current: String? { finished ? nil : remaining.last }
+
+    mutating func select(_ word: String) {
+        guard !started else { return }
+        if chosen.remove(word) == nil && chosen.count < Self.goal { chosen.insert(word) }
+    }
+
+    mutating func start(words: [String]) {
+        guard !started, chosen.count == Self.goal, chosen.isSubset(of: words) else { return }
+        remaining = words.shuffled()
+        started = true
+    }
+
+    mutating func answer(_ yes: Bool) {
+        guard let current else { return }
+        retry = chosen.contains(current) != yes
+        guard !retry else { return }
+        if yes { marked.insert(current) }
+        remaining.removeLast()
+    }
+
+    mutating func markHeard(_ word: String) {
+        guard started, chosen.contains(word) else { return }
+        if marked.remove(word) == nil { marked.insert(word) }
+    }
+}
+
 struct PowerUpStageLayout {
     let size: CGSize
     init(size: CGSize) { self.size = size }
@@ -353,9 +432,9 @@ struct PowerUpStageLayout {
     var inset: CGFloat { compact ? 12 : 18 }
     var gap: CGFloat { compact ? 8 : 14 }
     var videoHeight: CGFloat { max(1, min(610, (size.width - 2 * inset) * 9 / 16, size.height - 2 * inset - 3 * gap - 126)) }
-    var referenceWidth: CGFloat { min(650, size.width * (compact ? 0.45 : 0.51), size.height * 0.81) }
-    var readingWidth: CGFloat { min(560, max(328, size.width * 0.46)) }
-    var pictureTile: CGFloat { max(1, min((size.width * 0.53 - 12) / 2, (size.height - 12) / 2)) }
+    var referenceWidth: CGFloat { floor(min(650, size.width * (compact ? 0.45 : 0.51), size.height * 0.81)) }
+    var readingWidth: CGFloat { floor(min(560, max(328, size.width * 0.46))) }
+    var pictureTile: CGFloat { floor(max(1, min((size.width * 0.53 - 12) / 2, (size.height - 12) / 2))) }
 
     // In a short window, keep the list of phrases next to the page and reserve room for recording.
     var promptSize: CGFloat { compact ? 25 : 32 }
@@ -680,7 +759,7 @@ struct PowerUpCourseContext: Equatable {
 
 @MainActor final class NativePowerUpEnglishSpeaker: NSObject, PowerUpEnglishSpeaking, AVSpeechSynthesizerDelegate {
     private let synth = AVSpeechSynthesizer()
-    private var token = UUID()
+    private var activeUtteranceID: ObjectIdentifier?
     private var completion: (@MainActor () -> Void)?
     private(set) var isSpeaking = false
 
@@ -710,8 +789,6 @@ struct PowerUpCourseContext: Equatable {
             onFinish()
             return
         }
-        let myToken = UUID()
-        token = myToken
         completion = onFinish
         isSpeaking = true
 
@@ -720,11 +797,12 @@ struct PowerUpCourseContext: Equatable {
         utt.rate = slow ? AVSpeechUtteranceDefaultSpeechRate * 0.72 : AVSpeechUtteranceDefaultSpeechRate * 0.90
         utt.pitchMultiplier = 1.03
         utt.volume = 0.95
+        activeUtteranceID = ObjectIdentifier(utt)
         synth.speak(utt)
     }
 
     func stop() {
-        token = UUID()
+        activeUtteranceID = nil
         if synth.isSpeaking {
             synth.stopSpeaking(at: .immediate)
         }
@@ -735,21 +813,28 @@ struct PowerUpCourseContext: Equatable {
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        let finishedID = ObjectIdentifier(utterance)
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.finish(token: self.token)
+            self.finish(utteranceID: finishedID)
         }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        let cancelledID = ObjectIdentifier(utterance)
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.finish(token: self.token)
+            self.finish(utteranceID: cancelledID)
         }
     }
 
-    private func finish(token: UUID) {
-        guard token == self.token else { return }
+    func handleSynthesizerCallback(utteranceID: ObjectIdentifier) {
+        finish(utteranceID: utteranceID)
+    }
+
+    private func finish(utteranceID: ObjectIdentifier) {
+        guard activeUtteranceID == utteranceID else { return }
+        activeUtteranceID = nil
         isSpeaking = false
         let cb = completion
         completion = nil
@@ -894,7 +979,9 @@ enum PowerUpLibrary {
     private let englishSpeaker: PowerUpEnglishSpeaking
     private let recognizer: EnglishReadAloudRecognizing
     private var videoTimeObserver: Any?
+    private var videoRateObserver: NSKeyValueObservation?
     private var videoEndObserver: NSObjectProtocol?
+    private var mediaToken = UUID()
     private var replayToken = UUID()
     private var speechToken = UUID()
     private var recordWork: Task<Void, Never>?
@@ -1122,13 +1209,15 @@ enum PowerUpLibrary {
         if activeCardIndex + 1 < lesson.cards.count {
             selectCard(activeCardIndex + 1)
         } else {
-            markLessonCompleted(lesson.id)
             if activeLessonIndex + 1 < unit.lessons.count {
                 selectLesson(activeLessonIndex + 1)
             } else {
-                let unitName = unit.unitNumber == 0 ? "Hello 预备单元" : "Unit \(unit.unitNumber)"
-                statusBanner = "太棒啦！你已经学完\(unitName)全部 \(unit.lessons.count) 节课！"
-                if !quietMode { speakLilyGuide("太棒啦！你已经完成了本单元的全部课程，快给自己鼓鼓掌吧！") }
+                let finished = unit.lessons.filter { isLessonCompleted($0.id) }.count
+                let complete = finished == unit.lessons.count
+                statusBanner = complete
+                    ? "你已经学完本单元全部 \(finished) 课！"
+                    : "已学完 \(finished) / \(unit.lessons.count) 课。点顶部课名可以继续学习。"
+                if !quietMode { speakLilyGuide(complete ? "太棒啦，这个单元学完了！" : "到最后一页啦，可以选一课接着学。") }
             }
         }
     }
@@ -1161,9 +1250,9 @@ enum PowerUpLibrary {
                 subtitleCues = PowerUpVTTParser.parse(raw)
             }
             let interval = CMTime(seconds: 0.12, preferredTimescale: 600)
-            videoTimeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
+            videoTimeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self, weak player] time in
+                Task { @MainActor [weak self, weak player] in
+                    guard let self, let player, self.videoPlayer === player else { return }
                     let secs = CMTimeGetSeconds(time)
                     if secs.isFinite {
                         self.activeSubtitle = PowerUpVTTParser.activeText(at: secs, in: self.subtitleCues)
@@ -1175,13 +1264,43 @@ enum PowerUpLibrary {
                 forName: .AVPlayerItemDidPlayToEndTime,
                 object: player.currentItem,
                 queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
+            ) { [weak self, weak player] _ in
+                Task { @MainActor [weak self, weak player] in
+                    guard let self, let player, self.videoPlayer === player else { return }
                     self.videoIsPlaying = false
                     self.markCurrentCardVisited()
                 }
             }
+            videoRateObserver = player.observe(\.rate, options: [.new]) { [weak self] observed, _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.videoPlayer === observed else { return }
+                    // A queued play may already have been followed by pause or a new recording.
+                    let rate = observed.rate
+                    if rate > 0.01 {
+                        if self.isInCloudCall?() == true {
+                            observed.pause()
+                            self.videoIsPlaying = false
+                            return
+                        }
+                        self.stopAudio()
+                        self.stopLilyGuide()
+                        self.stopMyRecordingReplay()
+                        self.videoIsPlaying = true
+                        if self.slowSpeed && abs(rate - 0.8) > 0.05 {
+                            observed.rate = 0.8
+                        }
+                    } else {
+                        self.videoIsPlaying = false
+                    }
+                }
+            }
+        }
+        let prog = progress(for: unit)
+        if card.activityMode == "matchPairs", prog.matchedPairDoneIDs.contains(card.id) {
+            matchedPairIDs = Set((card.pairs ?? []).map(\.id))
+        }
+        if card.activityMode == "multiPick", prog.multiPickDoneIDs.contains(card.id) {
+            multiPickSelected = Set(card.multiPickTargetIDs ?? [])
         }
         prepareActiveSubItemState()
         publishContext()
@@ -1255,6 +1374,8 @@ enum PowerUpLibrary {
             player.removeTimeObserver(obs)
         }
         videoTimeObserver = nil
+        videoRateObserver?.invalidate()
+        videoRateObserver = nil
         if let endObs = videoEndObserver {
             NotificationCenter.default.removeObserver(endObs)
         }
@@ -1324,14 +1445,12 @@ enum PowerUpLibrary {
         videoIsPlaying = false
         stopLilyGuide()
         stopMyRecordingReplay()
-        englishSpeaker.stop()
-        speakingEnglishID = nil
+        stopAudio()
+        let token = mediaToken
         playingAudioID = playbackID
         audio.play(url: url, fileID: playbackID, start: start, end: end, rate: slowSpeed ? 0.8 : 1.0) { [weak self] finished in
-            guard let self else { return }
-            if self.playingAudioID == playbackID {
-                self.playingAudioID = nil
-            }
+            guard let self, self.mediaToken == token, self.playingAudioID == playbackID else { return }
+            self.playingAudioID = nil
             if finished, let card = self.activeCard, card.type == "pageExplore" || card.type == "videoPlayer" {
                 self.markCurrentCardVisited()
             }
@@ -1355,14 +1474,12 @@ enum PowerUpLibrary {
         videoIsPlaying = false
         stopLilyGuide()
         stopMyRecordingReplay()
-        audio.stop()
-        playingAudioID = nil
+        stopAudio()
+        let token = mediaToken
         speakingEnglishID = playbackID
         englishSpeaker.speak(text, slow: slowSpeed) { [weak self] in
-            guard let self else { return }
-            if self.speakingEnglishID == playbackID {
-                self.speakingEnglishID = nil
-            }
+            guard let self, self.mediaToken == token, self.speakingEnglishID == playbackID else { return }
+            self.speakingEnglishID = nil
         }
     }
 
@@ -1416,6 +1533,7 @@ enum PowerUpLibrary {
     }
 
     func stopAudio() {
+        mediaToken = UUID()
         audio.stop()
         playingAudioID = nil
         englishSpeaker.stop()
@@ -1497,7 +1615,7 @@ enum PowerUpLibrary {
             return true
         } else {
             activityWrongItemID = item.id
-            statusBanner = card.activityAudio == nil ? "再看看图，试一次吧！" : "再听一遍，试一次吧！"
+            statusBanner = (card.activityAudio == nil && !card.usesSpokenChoices) ? "再看看图，试一次吧！" : "再听一遍，试一次吧！"
             return false
         }
     }
@@ -1521,12 +1639,19 @@ enum PowerUpLibrary {
             var prog = progress(for: unit)
             if !prog.multiPickDoneIDs.contains(card.id) { prog.multiPickDoneIDs.append(card.id) }
             saveProgress(prog)
-            multiPickFeedback = "找全啦！爸爸、妈妈、珍妮和小橘猫卡梅隆都是吉姆的家人和宠物！"
+            if card.id == "u01-l03-c5" {
+                multiPickFeedback = "找全啦！爸爸、妈妈、珍妮和小橘猫卡梅隆都是吉姆的家人和宠物！"
+                if !quietMode { speakLilyGuide("找全啦！他们都是吉姆的家人和宠物！") }
+            } else {
+                multiPickFeedback = "全部找对啦，真厉害！"
+                if !quietMode { speakLilyGuide("全部找对啦，真厉害！") }
+            }
             markCurrentCardVisited()
-            if !quietMode { speakLilyGuide("找全啦！他们都是吉姆的家人和宠物！") }
             return true
         } else {
-            multiPickFeedback = "再听一听录音，看看有没有漏选家人或者误选了朋友哦。"
+            multiPickFeedback = card.id == "u01-l03-c5"
+                ? "再听一听录音，看看有没有漏选家人或者误选了朋友哦。"
+                : "再听一听录音或仔细看看图，看看有没有漏选或多选哦。"
             return false
         }
     }
@@ -1540,20 +1665,21 @@ enum PowerUpLibrary {
     @discardableResult
     func tapMatchRight(_ pairID: String) -> Bool {
         guard let left = selectedLeftPairID, let unit = activeUnit, let card = activeCard else { return false }
+        let isPhonics = card.titleZh.contains("首音")
         if left == pairID {
             matchedPairIDs.insert(pairID)
             selectedLeftPairID = nil
-            statusBanner = "连对啦！它们的开头声音一模一样！"
+            statusBanner = isPhonics ? "连对啦！它们的开头声音一模一样！" : "配对成功啦！"
             if let pairs = card.pairs, pairs.allSatisfy({ matchedPairIDs.contains($0.id) }) {
                 var prog = progress(for: unit)
                 if !prog.matchedPairDoneIDs.contains(card.id) { prog.matchedPairDoneIDs.append(card.id) }
                 saveProgress(prog)
                 markCurrentCardVisited()
-                if !quietMode { speakLilyGuide("太棒啦，三组同开头音全部连对啦！") }
+                if !quietMode { speakLilyGuide("太棒啦，全部连对啦！") }
             }
             return true
         } else {
-            statusBanner = "这两个开头声音不太一样，再听听录音试一次吧！"
+            statusBanner = isPhonics ? "这两个开头声音不太一样，再听听录音试一次吧！" : "这一组还不太对，再仔细看看或听听录音吧！"
             return false
         }
     }
@@ -1623,6 +1749,12 @@ enum PowerUpLibrary {
         guard character.isASCII, let item = activeSpellItem, !spellSolved else { return false }
         let low = Character(String(character).lowercased())
         guard low.isLetter || (low == "-" && item.word.contains("-")) else { return false }
+        let targetChars = Array(item.word)
+        let slot = spellTypedLetters.count
+        if slot < targetChars.count,
+           let exact = spellLetterBank.first(where: { !$0.used && $0.letter == targetChars[slot] && $0.letter.lowercased() == String(low) }) {
+            return tapSpellTile(id: exact.id)
+        }
         if let tile = spellLetterBank.first(where: { !$0.used && $0.letter.lowercased() == String(low) }) {
             return tapSpellTile(id: tile.id)
         } else {
@@ -1973,8 +2105,8 @@ enum PowerUpLibrary {
 
     func sendRolePlayToCloudLily() {
         guard let starter = activeCard?.cloudStarterZh, !starter.isEmpty else { return }
-        exitCourseSpace()
         onSendToCloudChat?(starter)
+        exitCourseSpace()
     }
 
     // MARK: - Progress Helpers
@@ -2009,13 +2141,6 @@ enum PowerUpLibrary {
            !prog.completedLessonIDs.contains(lesson.id) {
             prog.completedLessonIDs.append(lesson.id)
         }
-        saveProgress(prog)
-    }
-
-    private func markLessonCompleted(_ lessonID: String) {
-        guard let unit = activeUnit else { return }
-        var prog = progress(for: unit)
-        if !prog.completedLessonIDs.contains(lessonID) { prog.completedLessonIDs.append(lessonID) }
         saveProgress(prog)
     }
 

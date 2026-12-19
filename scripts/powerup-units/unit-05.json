@@ -1,0 +1,5623 @@
+{
+  "export": {
+    "unitNumber": 5,
+    "pagesStart": 50,
+    "pagesEnd": 59,
+    "pbCount": 20,
+    "abCount": 11,
+    "flashcardsStart": 66,
+    "flashcardsEnd": 75,
+    "extraFlashcards": [],
+    "vocabWSTracks": [
+      13
+    ],
+    "lpWSTracks": [
+      12
+    ],
+    "extPdfEntry": "Tests/Unit Tests/Extension Tests/Unit 5/Power Up Second Edition 0_Unit5_Extension.pdf",
+    "extAudioEntry": "Tests/Unit Tests/Extension Tests/Unit 5/Power Up Second Edition 0_U5_Ex2_TR06_extension.mp3",
+    "extAudioName": "ext-tr06.mp3",
+    "revPdfEntry": null,
+    "revAudioEntry": null,
+    "revAudioName": null,
+    "homeBookletPages": [
+      10,
+      11
+    ],
+    "printableABPages": [
+      50,
+      51,
+      52,
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "posterTitle": "My body"
+  },
+  "summary": {
+    "subtitleZh": "身体部位、外貌形容与保持干净",
+    "vocabPreview": [
+      "ears",
+      "eyes",
+      "hair",
+      "mouth",
+      "legs"
+    ]
+  },
+  "unit": {
+    "id": "unit-05",
+    "courseID": "powerup-0",
+    "unitNumber": 5,
+    "title": "My body",
+    "titleZh": "我的身体",
+    "literacyStage": "active_read_spell",
+    "outcomesZh": [
+      "认读并拼写 5 个身体部位词（ears, eyes, hair, mouth, legs）与 5 个外貌形容词（beautiful, big, long, short, small）。",
+      "熟练运用 He's / She's got、Has he/she got...? 与 He / She hasn't got 描述家人、朋友、宠物与小怪兽的外貌特征。",
+      "听辨首音 b / c / l，读懂《My best friend》与友好一家故事，养成洗脸、刷牙、洗手的讲卫生好习惯并完成单元测验。"
+    ],
+    "keyPatterns": [
+      "He's / She's got ...",
+      "Has he / she got ...? Yes, he / she has. / No, he / she hasn't.",
+      "He / She hasn't got ...",
+      "I wash my face / wash my hands / brush my teeth."
+    ],
+    "phonicsFocus": "Initial letter sounds: b, c, l",
+    "crossCurricularTopic": "Keeping clean",
+    "vocabulary": [
+      {
+        "id": "fc-66",
+        "number": 66,
+        "group": "vocab1",
+        "word": "ears",
+        "zh": "耳朵",
+        "image": "cards/fc-66.jpg",
+        "audio": "audio/pb-5.02.mp3",
+        "audioStart": 95.35,
+        "audioEnd": 96.3
+      },
+      {
+        "id": "fc-67",
+        "number": 67,
+        "group": "vocab1",
+        "word": "eyes",
+        "zh": "眼睛",
+        "image": "cards/fc-67.jpg",
+        "audio": "audio/pb-5.02.mp3",
+        "audioStart": 29.4,
+        "audioEnd": 30.4
+      },
+      {
+        "id": "fc-68",
+        "number": 68,
+        "group": "vocab1",
+        "word": "hair",
+        "zh": "头发",
+        "image": "cards/fc-68.jpg",
+        "audio": "audio/pb-5.02.mp3",
+        "audioStart": 71.2,
+        "audioEnd": 72.05
+      },
+      {
+        "id": "fc-69",
+        "number": 69,
+        "group": "vocab1",
+        "word": "mouth",
+        "zh": "嘴巴",
+        "image": "cards/fc-69.jpg",
+        "audio": "audio/pb-5.02.mp3",
+        "audioStart": 114.7,
+        "audioEnd": 115.9
+      },
+      {
+        "id": "fc-70",
+        "number": 70,
+        "group": "vocab1",
+        "word": "legs",
+        "zh": "腿",
+        "image": "cards/fc-70.jpg",
+        "audio": "audio/pb-5.02.mp3",
+        "audioStart": 50.55,
+        "audioEnd": 51.5
+      },
+      {
+        "id": "fc-71",
+        "number": 71,
+        "group": "vocab2",
+        "word": "beautiful",
+        "zh": "美丽的",
+        "image": "cards/fc-71.jpg",
+        "audio": null,
+        "audioStart": null,
+        "audioEnd": null
+      },
+      {
+        "id": "fc-72",
+        "number": 72,
+        "group": "vocab2",
+        "word": "big",
+        "zh": "大的",
+        "image": "cards/fc-72.jpg",
+        "audio": null,
+        "audioStart": null,
+        "audioEnd": null
+      },
+      {
+        "id": "fc-73",
+        "number": 73,
+        "group": "vocab2",
+        "word": "long",
+        "zh": "长的",
+        "image": "cards/fc-73.jpg",
+        "audio": null,
+        "audioStart": null,
+        "audioEnd": null
+      },
+      {
+        "id": "fc-74",
+        "number": 74,
+        "group": "vocab2",
+        "word": "short",
+        "zh": "短的",
+        "image": "cards/fc-74.jpg",
+        "audio": null,
+        "audioStart": null,
+        "audioEnd": null
+      },
+      {
+        "id": "fc-75",
+        "number": 75,
+        "group": "vocab2",
+        "word": "small",
+        "zh": "小的",
+        "image": "cards/fc-75.jpg",
+        "audio": null,
+        "audioStart": null,
+        "audioEnd": null
+      }
+    ],
+    "lessons": [
+      {
+        "id": "u05-l01",
+        "order": 1,
+        "kind": "vocabulary1",
+        "badge": "Vocabulary 1",
+        "title": "My body",
+        "titleZh": "身体部位",
+        "pbPage": 50,
+        "abPage": 50,
+        "outcomeZh": "认识并拼写 5 个身体部位词（ears, eyes, hair, mouth, legs），唱身体律动歌谣并数一数小怪兽。",
+        "lilyOpeningZh": "欢迎来到 Unit 5《My body》！吉姆正和他的玩具小怪兽玩耍呢，我们一起认识身体部位吧！",
+        "cards": [
+          {
+            "id": "u05-l01-c1",
+            "type": "officialActivity",
+            "titleEn": "Unit 5 Opening Check-in",
+            "titleZh": "我的学习感受",
+            "lilyGuideZh": "新单元开始啦！点一只和现在心情最像的小猫卡梅隆。",
+            "activityMode": "selfEval",
+            "evalImages": [
+              "cards/cameron-eval-1.jpg",
+              "cards/cameron-eval-2.jpg",
+              "cards/cameron-eval-3.jpg",
+              "cards/cameron-eval-4.jpg"
+            ]
+          },
+          {
+            "id": "u05-l01-c2",
+            "type": "videoPlayer",
+            "titleEn": "Body Parts Chant",
+            "titleZh": "身体部位律动歌谣",
+            "lilyGuideZh": "边看视频边指一指自己的头发、耳朵、眼睛、嘴巴和腿，跟着一起念！",
+            "videoFile": "videos/u5-01-chant.mp4",
+            "vttFile": "videos/u5-01-chant.vtt"
+          },
+          {
+            "id": "u05-l01-c3",
+            "type": "pageExplore",
+            "titleEn": "PB p.50 · Explore Jim's Room",
+            "titleZh": "课本第 50 页 · 找身体部位与藏起来的小鸟",
+            "lilyGuideZh": "点吉姆的身体部位听读音，别忘了找一找左上角藏起来的小鸟哦！",
+            "pageImages": [
+              "pages/pb-50.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.01",
+                "titleEn": "Listen",
+                "titleZh": "情景对话",
+                "file": "audio/pb-5.01.mp3",
+                "scriptEn": "Jim shows his toy monster: eyes, legs, hair, ears and mouth.",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "pb-5.02",
+                "titleEn": "Listen, point and say",
+                "titleZh": "听音指认跟读",
+                "file": "audio/pb-5.02.mp3",
+                "scriptEn": "Say eyes, legs, hair, ears, mouth.",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "pb-5.03",
+                "titleEn": "Chant",
+                "titleZh": "身体歌谣原声",
+                "file": "audio/pb-5.03.mp3",
+                "scriptEn": "Hair, ears, eyes, mouth, legs!",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb50-bird",
+                "labelEn": "Hidden bird",
+                "labelZh": "藏起来的小鸟",
+                "x": 0.085,
+                "y": 0.3,
+                "radius": 0.07,
+                "spokenEn": "Look! There's a bird on the wall!",
+                "isBonus": true
+              },
+              {
+                "id": "u5-pb50-hair",
+                "labelEn": "hair",
+                "labelZh": "头发",
+                "x": 0.415,
+                "y": 0.34,
+                "radius": 0.075,
+                "spokenEn": "hair",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 71.2,
+                "audioEnd": 72.05
+              },
+              {
+                "id": "u5-pb50-eyes",
+                "labelEn": "eyes",
+                "labelZh": "眼睛",
+                "x": 0.395,
+                "y": 0.41,
+                "radius": 0.075,
+                "spokenEn": "eyes",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 29.4,
+                "audioEnd": 30.4
+              },
+              {
+                "id": "u5-pb50-ears",
+                "labelEn": "ears",
+                "labelZh": "耳朵",
+                "x": 0.525,
+                "y": 0.39,
+                "radius": 0.075,
+                "spokenEn": "ears",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 95.35,
+                "audioEnd": 96.3
+              },
+              {
+                "id": "u5-pb50-mouth",
+                "labelEn": "mouth",
+                "labelZh": "嘴巴",
+                "x": 0.445,
+                "y": 0.45,
+                "radius": 0.075,
+                "spokenEn": "mouth",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 114.7,
+                "audioEnd": 115.9
+              },
+              {
+                "id": "u5-pb50-legs",
+                "labelEn": "legs",
+                "labelZh": "腿",
+                "x": 0.5,
+                "y": 0.65,
+                "radius": 0.075,
+                "spokenEn": "legs",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 50.55,
+                "audioEnd": 51.5
+              }
+            ]
+          },
+          {
+            "id": "u05-l01-c4",
+            "type": "readAloud",
+            "titleEn": "Body Words & Chant Sentences",
+            "titleZh": "闪卡跟读 · 5 个身体词与歌谣",
+            "lilyGuideZh": "先跟读 5 张身体部位闪卡，再把歌谣里的句子大声读出来。",
+            "readItems": [
+              {
+                "id": "u5-r-ears",
+                "kind": "word",
+                "sentenceEn": "ears",
+                "meaningZh": "耳朵",
+                "image": "cards/fc-66.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 95.35,
+                "audioEnd": 96.3
+              },
+              {
+                "id": "u5-r-eyes",
+                "kind": "word",
+                "sentenceEn": "eyes",
+                "meaningZh": "眼睛",
+                "image": "cards/fc-67.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 29.4,
+                "audioEnd": 30.4
+              },
+              {
+                "id": "u5-r-hair",
+                "kind": "word",
+                "sentenceEn": "hair",
+                "meaningZh": "头发",
+                "image": "cards/fc-68.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 71.2,
+                "audioEnd": 72.05
+              },
+              {
+                "id": "u5-r-mouth",
+                "kind": "word",
+                "sentenceEn": "mouth",
+                "meaningZh": "嘴巴",
+                "image": "cards/fc-69.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 114.7,
+                "audioEnd": 115.9
+              },
+              {
+                "id": "u5-r-legs",
+                "kind": "word",
+                "sentenceEn": "legs",
+                "meaningZh": "腿",
+                "image": "cards/fc-70.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 50.55,
+                "audioEnd": 51.5
+              },
+              {
+                "id": "u5-r-s1",
+                "kind": "sentence",
+                "sentenceEn": "Hair, ears, eyes, mouth, legs!",
+                "meaningZh": "头发、耳朵、眼睛、嘴巴、腿！",
+                "image": "pages/pb-50.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-s2",
+                "kind": "sentence",
+                "sentenceEn": "I've got two eyes and two ears.",
+                "meaningZh": "我有两只眼睛和两只耳朵。",
+                "image": "pages/pb-50.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l01-c5",
+            "type": "wordSpell",
+            "titleEn": "Spell the Body Words",
+            "titleZh": "字母拼单词 · 身体部位",
+            "lilyGuideZh": "看闪卡图、听发音，把 5 个身体部位词一个个拼出来！",
+            "spellItems": [
+              {
+                "id": "u5-sp-ears",
+                "word": "ears",
+                "hintZh": "耳朵（复数）",
+                "sentenceFrameEn": "Touch your ___.",
+                "image": "cards/fc-66.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 95.35,
+                "audioEnd": 96.3
+              },
+              {
+                "id": "u5-sp-eyes",
+                "word": "eyes",
+                "hintZh": "眼睛（复数）",
+                "sentenceFrameEn": "Look at my ___.",
+                "image": "cards/fc-67.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 29.4,
+                "audioEnd": 30.4
+              },
+              {
+                "id": "u5-sp-hair",
+                "word": "hair",
+                "hintZh": "头发",
+                "sentenceFrameEn": "Touch your ___.",
+                "image": "cards/fc-68.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 71.2,
+                "audioEnd": 72.05
+              },
+              {
+                "id": "u5-sp-mouth",
+                "word": "mouth",
+                "hintZh": "嘴巴",
+                "sentenceFrameEn": "Open your ___.",
+                "image": "cards/fc-69.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 114.7,
+                "audioEnd": 115.9
+              },
+              {
+                "id": "u5-sp-legs",
+                "word": "legs",
+                "hintZh": "腿（复数）",
+                "sentenceFrameEn": "I've got two ___.",
+                "image": "cards/fc-70.jpg",
+                "audio": "audio/pb-5.02.mp3",
+                "audioStart": 50.55,
+                "audioEnd": 51.5
+              }
+            ]
+          },
+          {
+            "id": "u05-l01-c6",
+            "type": "officialActivity",
+            "titleEn": "AB p.50 Ex 1 · Match Body Words",
+            "titleZh": "身体部位配对",
+            "lilyGuideZh": "看看两个小怪兽，给身体部位找到对应的描述。",
+            "activityMode": "matchPairs",
+            "referenceImage": "pages/ab-50.jpg",
+            "printablePdf": "docs/ab-50.pdf",
+            "pairs": [
+              {
+                "id": "u5-ab50-p1",
+                "leftEn": "ears",
+                "leftImage": "cards/fc-66.jpg",
+                "rightEn": "two round ears",
+                "rightImage": null
+              },
+              {
+                "id": "u5-ab50-p2",
+                "leftEn": "eyes",
+                "leftImage": "cards/fc-67.jpg",
+                "rightEn": "three eyes",
+                "rightImage": null
+              },
+              {
+                "id": "u5-ab50-p3",
+                "leftEn": "legs",
+                "leftImage": "cards/fc-70.jpg",
+                "rightEn": "six long legs",
+                "rightImage": null
+              },
+              {
+                "id": "u5-ab50-p4",
+                "leftEn": "mouth",
+                "leftImage": "cards/fc-69.jpg",
+                "rightEn": "a smiling mouth",
+                "rightImage": null
+              },
+              {
+                "id": "u5-ab50-p5",
+                "leftEn": "hair",
+                "leftImage": "cards/fc-68.jpg",
+                "rightEn": "spiky white hair",
+                "rightImage": null
+              }
+            ],
+            "paperGuideZh": "可以打开原页，在纸上完成涂色、描画或连线。"
+          },
+          {
+            "id": "u05-l01-c7",
+            "type": "officialActivity",
+            "titleEn": "AB p.50 Ex 2 · Count the Monsters",
+            "titleZh": "活动册第 50 页 题 2 · 听音数怪兽",
+            "lilyGuideZh": "仔细听录音描述的特征，数一数图里一共有几只符合条件的小怪兽！",
+            "activityMode": "chooseNumber",
+            "referenceImage": "pages/ab-50.jpg",
+            "activityAudio": "audio/ab-5.01.mp3",
+            "items": [
+              {
+                "id": "u5-ab50-q1",
+                "promptEn": "How many monsters have got purple hair?",
+                "promptZh": "例题 · 第 1 题：书上已写好 5，数数紫色头发的小怪兽有几只？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "答对啦！紫色头发的小怪兽共有 5 只。",
+                "audioStart": 0.5,
+                "audioEnd": 7.0
+              },
+              {
+                "id": "u5-ab50-q2",
+                "promptEn": "How many monsters have got three legs?",
+                "promptZh": "第 2 题：听一听，有三条腿的小怪兽有几只？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "真仔细！有三条腿的小怪兽有 2 只。",
+                "audioStart": 9.8,
+                "audioEnd": 16.0
+              },
+              {
+                "id": "u5-ab50-q3",
+                "promptEn": "How many monsters have got red eyes?",
+                "promptZh": "第 3 题：听一听，红眼睛的小怪兽有几只？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "数得真准！红眼睛的小怪兽有 4 只。",
+                "audioStart": 18.9,
+                "audioEnd": 25.3
+              },
+              {
+                "id": "u5-ab50-q4",
+                "promptEn": "How many monsters have got a green mouth?",
+                "promptZh": "第 4 题：听一听，绿嘴巴的小怪兽有几只？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "太棒了！绿嘴巴的小怪兽有 5 只。",
+                "audioStart": 28.15,
+                "audioEnd": 34.8
+              },
+              {
+                "id": "u5-ab50-q5",
+                "promptEn": "How many monsters have got six legs?",
+                "promptZh": "第 5 题：听一听，有六条腿的小怪兽有几只？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！只有 1 只蓝色小怪兽长了六条腿。",
+                "audioStart": 37.65,
+                "audioEnd": 44.25
+              },
+              {
+                "id": "u5-ab50-q6",
+                "promptEn": "How many monsters have got four ears?",
+                "promptZh": "第 6 题：听一听，有四只耳朵的小怪兽有几只？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "数对啦！有四只耳朵的小怪兽共有 3 只。",
+                "audioStart": 47.1,
+                "audioEnd": 53.95
+              }
+            ]
+          },
+          {
+            "id": "u05-l01-c8",
+            "type": "rolePlayMission",
+            "titleEn": "Vocabulary 1 Worksheet · My Monster",
+            "titleZh": "介绍小怪兽",
+            "lilyGuideZh": "指一指雨果的身体部位，再用英语描述下面的小怪兽。",
+            "previewImages": [
+              "pages/vocab-1.jpg"
+            ],
+            "referenceImage": "pages/vocab-1.jpg",
+            "printablePdf": "docs/vocab-1.pdf",
+            "speakingPromptsEn": [
+              "Look at Hugo: ear, eye, hair, leg, mouth.",
+              "My monster has got two ears and four eyes.",
+              "It's got hair, three legs and one mouth."
+            ],
+            "paperGuideZh": "可打印练习纸：给雨果的身体部位连线描词，并按右下角清单（2 ears, 4 eyes, hair, 3 legs, 1 mouth）画出你的小怪兽并涂色。"
+          }
+        ]
+      },
+      {
+        "id": "u05-l02",
+        "order": 2,
+        "kind": "language1",
+        "badge": "Language Practice 1",
+        "title": "He's / She's got & Has he/she got...?",
+        "titleZh": "介绍他和她",
+        "pbPage": 51,
+        "abPage": 51,
+        "outcomeZh": "会用 He's got / She's got 和 Has he/she got...? 介绍家人和朋友的外貌特征。",
+        "lilyOpeningZh": "这节课我们跟着珍妮、马特和卡梅隆一起画肖像，学习怎么用 He's got 和 She's got 介绍别人！",
+        "cards": [
+          {
+            "id": "u05-l02-c1",
+            "type": "videoPlayer",
+            "titleEn": "He's Got Four Legs!",
+            "titleZh": "句型歌动画 · 他有四条腿",
+            "lilyGuideZh": "看一看动画里怎么用 He's got 和 Has he got...? 猜猜是谁的猫！",
+            "videoFile": "videos/u5-02-lp1.mp4",
+            "vttFile": "videos/u5-02-lp1.vtt"
+          },
+          {
+            "id": "u05-l02-c2",
+            "type": "pageExplore",
+            "titleEn": "PB p.51 · Drawing Our Family",
+            "titleZh": "课本第 51 页 · 看看大家画了谁",
+            "lilyGuideZh": "点一点珍妮、马特、他们画的爸爸妈妈和卡梅隆，听听句型歌原声！",
+            "pageImages": [
+              "pages/pb-51.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.04",
+                "titleEn": "Listen and sing",
+                "titleZh": "句型歌原声",
+                "file": "audio/pb-5.04.mp3",
+                "scriptEn": "He's got a mouth. He's got four legs. Has he got hair? Yes, he's got hair.",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb51-jenny",
+                "labelEn": "Jenny",
+                "labelZh": "珍妮",
+                "x": 0.38,
+                "y": 0.405,
+                "radius": 0.075,
+                "spokenEn": "Jenny has got brown hair."
+              },
+              {
+                "id": "u5-pb51-mum",
+                "labelEn": "Jenny's mum",
+                "labelZh": "珍妮画的妈妈",
+                "x": 0.4,
+                "y": 0.51,
+                "radius": 0.075,
+                "spokenEn": "She's got yellow hair and green eyes."
+              },
+              {
+                "id": "u5-pb51-matt",
+                "labelEn": "Matt",
+                "labelZh": "马特",
+                "x": 0.665,
+                "y": 0.44,
+                "radius": 0.075,
+                "spokenEn": "Matt has got black hair."
+              },
+              {
+                "id": "u5-pb51-dad",
+                "labelEn": "Matt's dad",
+                "labelZh": "马特画的爸爸",
+                "x": 0.585,
+                "y": 0.53,
+                "radius": 0.075,
+                "spokenEn": "He's got black hair and brown eyes."
+              },
+              {
+                "id": "u5-pb51-cameron",
+                "labelEn": "Cameron",
+                "labelZh": "卡梅隆",
+                "x": 0.5,
+                "y": 0.865,
+                "radius": 0.075,
+                "spokenEn": "He's got orange hair and four legs!"
+              }
+            ]
+          },
+          {
+            "id": "u05-l02-c3",
+            "type": "officialActivity",
+            "titleEn": "PB p.51 Ex 2 · Choose the Colour",
+            "titleZh": "课本第 51 页 题 2 · 听音选颜色",
+            "lilyGuideZh": "仔细听马特、珍妮和吉姆介绍自己的画，选出正确的颜色方块！",
+            "activityMode": "colourPick",
+            "referenceImage": "pages/pb-51.jpg",
+            "activityAudio": "audio/pb-5.05.mp3",
+            "items": [
+              {
+                "id": "u5-pb51-q1",
+                "promptEn": "What colour are Matt's dad's eyes?",
+                "promptZh": "第 1 题：听一听，马特爸爸的眼睛是什么颜色？",
+                "image": null,
+                "options": [
+                  "brown",
+                  "green"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "听得很准！马特的爸爸有棕色眼睛（brown eyes）。",
+                "audioStart": 1.5,
+                "audioEnd": 20.1
+              },
+              {
+                "id": "u5-pb51-q2",
+                "promptEn": "What colour are Jenny's mum's eyes?",
+                "promptZh": "第 2 题：听一听，珍妮妈妈的眼睛是什么颜色？",
+                "image": null,
+                "options": [
+                  "blue",
+                  "green"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！珍妮的妈妈有绿色眼睛（green eyes）。",
+                "audioStart": 21.2,
+                "audioEnd": 43.5
+              },
+              {
+                "id": "u5-pb51-q3",
+                "promptEn": "What colour is Jim's picture of Cameron?",
+                "promptZh": "第 3 题：听一听，吉姆画的卡梅隆是什么颜色？",
+                "image": null,
+                "options": [
+                  "orange",
+                  "blue",
+                  "green",
+                  "brown"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太棒了！吉姆画的卡梅隆是橘色的（orange）！",
+                "audioStart": 44.2,
+                "audioEnd": 86.0
+              }
+            ]
+          },
+          {
+            "id": "u05-l02-c4",
+            "type": "rolePlayMission",
+            "titleEn": "PB p.51 Ex 3 · Talk to Cameron",
+            "titleZh": "课本第 51 页 题 3 · 和卡梅隆聊聊家人",
+            "lilyGuideZh": "先听卡梅隆提问，再大声回答关于爸爸和妈妈的外貌问题！",
+            "previewImages": [
+              "pages/pb-51.jpg"
+            ],
+            "missionAudio": "audio/pb-5.06.mp3",
+            "speakingPromptsEn": [
+              "He's got brown eyes.",
+              "She's got green eyes.",
+              "Yes, he has.",
+              "Yes, she has.",
+              "No, he hasn't.",
+              "No, she hasn't."
+            ]
+          },
+          {
+            "id": "u05-l02-c5",
+            "type": "readAloud",
+            "titleEn": "Read Aloud · Describing People",
+            "titleZh": "句型跟读 · 介绍他/她的外貌",
+            "lilyGuideZh": "跟着莉莉清楚读出这 4 句核心句型，注意 He's got 和 She's got 的区别。",
+            "readItems": [
+              {
+                "id": "u5-r-lp1-1",
+                "kind": "sentence",
+                "sentenceEn": "He's got black hair.",
+                "meaningZh": "他有黑头发。",
+                "image": "pages/pb-51.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-lp1-2",
+                "kind": "sentence",
+                "sentenceEn": "She's got green eyes.",
+                "meaningZh": "她有绿眼睛。",
+                "image": "pages/pb-51.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-lp1-3",
+                "kind": "sentence",
+                "sentenceEn": "Has he got brown eyes? Yes, he has.",
+                "meaningZh": "他有棕色眼睛吗？是的，他有。",
+                "image": "pages/pb-51.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-lp1-4",
+                "kind": "sentence",
+                "sentenceEn": "Has she got blue eyes? No, she hasn't.",
+                "meaningZh": "她有蓝色眼睛吗？不，她没有。",
+                "image": "pages/pb-51.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l02-c6",
+            "type": "sentenceBuild",
+            "titleEn": "Build Sentences · He's / She's got",
+            "titleZh": "组句练习 · 拼出完整句",
+            "lilyGuideZh": "点词块，把介绍外貌的英语句子按正确顺序拼出来！",
+            "sentenceItems": [
+              {
+                "id": "u5-sb-lp1-1",
+                "sentenceEn": "He's got brown eyes.",
+                "words": [
+                  "He's",
+                  "got",
+                  "brown",
+                  "eyes"
+                ],
+                "punctuation": ".",
+                "hintZh": "他有棕色的眼睛。",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sb-lp1-2",
+                "sentenceEn": "She's got green eyes.",
+                "words": [
+                  "She's",
+                  "got",
+                  "green",
+                  "eyes"
+                ],
+                "punctuation": ".",
+                "hintZh": "她有绿色的眼睛。",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sb-lp1-3",
+                "sentenceEn": "Has he got black hair?",
+                "words": [
+                  "Has",
+                  "he",
+                  "got",
+                  "black",
+                  "hair"
+                ],
+                "punctuation": "?",
+                "hintZh": "他有黑头发吗？",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sb-lp1-4",
+                "sentenceEn": "Has she got four legs?",
+                "words": [
+                  "Has",
+                  "she",
+                  "got",
+                  "four",
+                  "legs"
+                ],
+                "punctuation": "?",
+                "hintZh": "她有四条腿吗？",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l02-c7",
+            "type": "officialActivity",
+            "titleEn": "AB p.51 Ex 1 · Pete or Grace?",
+            "titleZh": "活动册第 51 页 题 1 · 听音配对皮特与格蕾丝",
+            "lilyGuideZh": "听录音，判断每一项身体特征属于皮特（Pete）还是格蕾丝（Grace）！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-51.jpg",
+            "activityAudio": "audio/ab-5.02.mp3",
+            "printablePdf": "docs/ab-51.pdf",
+            "items": [
+              {
+                "id": "u5-ab51-e1-1",
+                "promptEn": "Who has got green eyes?",
+                "promptZh": "例题 · 第 1 题：书上已用红线连好，绿色眼睛是谁的？",
+                "image": null,
+                "options": [
+                  "Pete",
+                  "Grace"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！皮特（Pete）有绿眼睛。",
+                "audioStart": 0.35,
+                "audioEnd": 8.3
+              },
+              {
+                "id": "u5-ab51-e1-2",
+                "promptEn": "Who has got brown hair?",
+                "promptZh": "第 2 题：听一听，棕色头发是谁的？",
+                "image": null,
+                "options": [
+                  "Pete",
+                  "Grace"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "听得真准！棕色头发也是皮特（Pete）的。",
+                "audioStart": 10.95,
+                "audioEnd": 16.0
+              },
+              {
+                "id": "u5-ab51-e1-3",
+                "promptEn": "Who has got orange hair?",
+                "promptZh": "第 3 题：听一听，橘色头发是谁的？",
+                "image": null,
+                "options": [
+                  "Pete",
+                  "Grace"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "太棒了！格蕾丝（Grace）有橘色头发。",
+                "audioStart": 17.3,
+                "audioEnd": 30.4
+              },
+              {
+                "id": "u5-ab51-e1-4",
+                "promptEn": "Who has got a red mouth?",
+                "promptZh": "第 4 题：听一听，红嘴巴是谁的？",
+                "image": null,
+                "options": [
+                  "Pete",
+                  "Grace"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！格蕾丝（Grace）画了红嘴巴。",
+                "audioStart": 33.25,
+                "audioEnd": 38.2
+              }
+            ]
+          },
+          {
+            "id": "u05-l02-c8",
+            "type": "officialActivity",
+            "titleEn": "AB p.51 Ex 2 · Sam's Family (Yes or No)",
+            "titleZh": "活动册第 51 页 题 2 · 看图听问句选 yes 或 no",
+            "lilyGuideZh": "一边看山姆一家人的合照，一边听问题，选出 yes 还是 no！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-51.jpg",
+            "activityAudio": "audio/ab-5.03.mp3",
+            "items": [
+              {
+                "id": "u5-ab51-e2-1",
+                "promptEn": "Has Sam got brown hair?",
+                "promptZh": "例题 · 第 1 题：书上已写好 yes，山姆有棕色头发吗？",
+                "image": null,
+                "options": [
+                  "yes",
+                  "no"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "对啦！山姆确实有棕色头发（yes）。",
+                "audioStart": 0.7,
+                "audioEnd": 13.0
+              },
+              {
+                "id": "u5-ab51-e2-2",
+                "promptEn": "Has the cat got black legs?",
+                "promptZh": "第 2 题：听一听，小猫有黑色的腿吗？",
+                "image": null,
+                "options": [
+                  "yes",
+                  "no"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "看得很仔细！小猫的腿是黑色的（yes）。",
+                "audioStart": 15.75,
+                "audioEnd": 23.9
+              },
+              {
+                "id": "u5-ab51-e2-3",
+                "promptEn": "Has Sam's dad got blue eyes?",
+                "promptZh": "第 3 题：听一听，山姆的爸爸有蓝色眼睛吗？",
+                "image": null,
+                "options": [
+                  "yes",
+                  "no"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！爸爸是棕色眼睛，不是蓝眼睛（no）。",
+                "audioStart": 26.8,
+                "audioEnd": 35.25
+              },
+              {
+                "id": "u5-ab51-e2-4",
+                "promptEn": "Has Sam's sister got green eyes?",
+                "promptZh": "第 4 题：听一听，山姆的妹妹有绿色眼睛吗？",
+                "image": null,
+                "options": [
+                  "yes",
+                  "no"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！妹妹戴着眼镜，眼睛是绿色的（yes）。",
+                "audioStart": 38.25,
+                "audioEnd": 46.9
+              },
+              {
+                "id": "u5-ab51-e2-5",
+                "promptEn": "Has Sam's mum got black hair?",
+                "promptZh": "第 5 题：听一听，山姆的妈妈有黑头发吗？",
+                "image": null,
+                "options": [
+                  "yes",
+                  "no"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "很棒！妈妈是金黄色头发，不是黑头发（no）。",
+                "audioStart": 49.7,
+                "audioEnd": 57.8
+              },
+              {
+                "id": "u5-ab51-e2-6",
+                "promptEn": "Has the cat got orange ears?",
+                "promptZh": "第 6 题：听一听，小猫有橘色耳朵吗？",
+                "image": null,
+                "options": [
+                  "yes",
+                  "no"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "真敏锐！小猫的耳朵是白色的，不是橘色（no）。",
+                "audioStart": 60.5,
+                "audioEnd": 68.8
+              }
+            ]
+          },
+          {
+            "id": "u05-l02-c9",
+            "type": "officialActivity",
+            "titleEn": "Language Practice 1 WS · Who Is It?",
+            "titleZh": "句型练习纸 1 · 听线索猜猜是哪只怪兽",
+            "lilyGuideZh": "玩一局《Who is it?》吧！每听完一条线索答一题，最后找出神秘怪兽的编号！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/language-1.jpg",
+            "activityAudio": "audio/ws-12.mp3",
+            "printablePdf": "docs/language-1.pdf",
+            "items": [
+              {
+                "id": "u5-ws12-q1",
+                "promptEn": "Is the monster a boy or a girl?",
+                "promptZh": "线索 1：听一听，神秘怪兽是男孩还是女孩？",
+                "image": null,
+                "options": [
+                  "a boy",
+                  "a girl"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "记好线索 1：是男孩（a boy），可以排除 1、3、6 号啦！",
+                "audioStart": 8.9,
+                "audioEnd": 15.8
+              },
+              {
+                "id": "u5-ws12-q2",
+                "promptEn": "Has he got one eye?",
+                "promptZh": "线索 2：听一听，他只有一只眼睛吗？",
+                "image": null,
+                "options": [
+                  "Yes, he has.",
+                  "No, he hasn't."
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！No, he hasn't. 他不是独眼怪兽。",
+                "audioStart": 19.0,
+                "audioEnd": 25.0
+              },
+              {
+                "id": "u5-ws12-q3",
+                "promptEn": "Has he got two eyes?",
+                "promptZh": "线索 3：听一听，他有两只眼睛吗？",
+                "image": null,
+                "options": [
+                  "Yes, he has.",
+                  "No, he hasn't."
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！Yes, he has. 他有两只眼睛。",
+                "audioStart": 27.7,
+                "audioEnd": 34.2
+              },
+              {
+                "id": "u5-ws12-q4",
+                "promptEn": "Has he got two ears?",
+                "promptZh": "线索 4：听一听，他有两只耳朵吗？",
+                "image": null,
+                "options": [
+                  "Yes, he has.",
+                  "No, he hasn't."
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "真棒！No, he hasn't. 他头顶只有一只耳朵。",
+                "audioStart": 36.85,
+                "audioEnd": 43.65
+              },
+              {
+                "id": "u5-ws12-q5",
+                "promptEn": "Has he got three legs?",
+                "promptZh": "线索 5：听一听，他有三条腿吗？",
+                "image": null,
+                "options": [
+                  "Yes, he has.",
+                  "No, he hasn't."
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "听得很准！Yes, he has. 他有三条腿。",
+                "audioStart": 46.15,
+                "audioEnd": 53.6
+              },
+              {
+                "id": "u5-ws12-q6",
+                "promptEn": "He's got two mouths! Which monster is it?",
+                "promptZh": "终极线索：他有两个嘴巴！结合全部线索，他是几号怪兽？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "大侦探就是你！男孩、两只眼、一只耳、三条腿、两个嘴，就是 5 号怪兽！",
+                "audioStart": 56.05,
+                "audioEnd": 63.7
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u05-l03",
+        "order": 3,
+        "kind": "vocabulary2",
+        "badge": "Vocabulary 2 & Song",
+        "title": "Describing Appearance & Song",
+        "titleZh": "描述外貌",
+        "pbPage": 52,
+        "abPage": 52,
+        "outcomeZh": "认读并拼写 5 个外貌形容词（beautiful, big, long, short, small），欢唱猫咪一家歌曲。",
+        "lilyOpeningZh": "快看沙发上漂亮的猫咪一家！我们一边唱歌，一边认识 5 个形容长短大小和美丽的词！",
+        "cards": [
+          {
+            "id": "u05-l03-c1",
+            "type": "videoPlayer",
+            "titleEn": "Beautiful Cats Song",
+            "titleZh": "歌曲动画 · 美丽的猫咪一家",
+            "lilyGuideZh": "跟着猫咪一家唱起《Beautiful cats》，唱熟后还可以切换伴奏自己唱！",
+            "videoFile": "videos/u5-03-song.mp4",
+            "vttFile": "videos/u5-03-song.vtt",
+            "altAudioTitleZh": "伴奏",
+            "altAudioFile": "audio/pb-5.08.mp3"
+          },
+          {
+            "id": "u05-l03-c2",
+            "type": "pageExplore",
+            "titleEn": "PB p.52 · Five Appearance Words",
+            "titleZh": "课本第 52 页 · 点 5 个外貌形容词圆圈",
+            "lilyGuideZh": "点一点画面上的 1 到 5 号小圆圈，记住每个形容词对应的编号！",
+            "pageImages": [
+              "pages/pb-52.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.07",
+                "titleEn": "Listen and sing",
+                "titleZh": "歌曲原声",
+                "file": "audio/pb-5.07.mp3",
+                "scriptEn": "We're beautiful cats! Big eyes, small ears, long legs, short hair.",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb52-long",
+                "labelEn": "1 · long",
+                "labelZh": "1 长长的",
+                "x": 0.67,
+                "y": 0.12,
+                "radius": 0.075,
+                "spokenEn": "Number one: long. He's got long hair."
+              },
+              {
+                "id": "u5-pb52-small",
+                "labelEn": "2 · small",
+                "labelZh": "2 小小的",
+                "x": 0.175,
+                "y": 0.755,
+                "radius": 0.075,
+                "spokenEn": "Number two: small. She's got small ears."
+              },
+              {
+                "id": "u5-pb52-big",
+                "labelEn": "3 · big",
+                "labelZh": "3 大大的",
+                "x": 0.15,
+                "y": 0.495,
+                "radius": 0.075,
+                "spokenEn": "Number three: big. He's got big eyes."
+              },
+              {
+                "id": "u5-pb52-beautiful",
+                "labelEn": "4 · beautiful",
+                "labelZh": "4 美丽的",
+                "x": 0.845,
+                "y": 0.75,
+                "radius": 0.075,
+                "spokenEn": "Number four: beautiful. We're beautiful cats!"
+              },
+              {
+                "id": "u5-pb52-short",
+                "labelEn": "5 · short",
+                "labelZh": "5 短短的",
+                "x": 0.835,
+                "y": 0.225,
+                "radius": 0.075,
+                "spokenEn": "Number five: short. He's got short hair."
+              }
+            ]
+          },
+          {
+            "id": "u05-l03-c3",
+            "type": "officialActivity",
+            "titleEn": "PB p.52 Ex 2 · Look and Say the Number",
+            "titleZh": "课本第 52 页 题 2 · 看词找编号",
+            "lilyGuideZh": "看看课本第 52 页的 5 个圆圈，帮每个形容词找到正确的编号！",
+            "activityMode": "chooseNumber",
+            "referenceImage": "pages/pb-52.jpg",
+            "items": [
+              {
+                "id": "u5-pb52-n3",
+                "promptEn": "Which number is 'big'?",
+                "promptZh": "找出 big（大的）是几号圆圈？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "很准！3 号圆圈是 big（大的）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb52-n1",
+                "promptEn": "Which number is 'long'?",
+                "promptZh": "找出 long（长的）是几号圆圈？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！1 号圆圈是 long（长的）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb52-n5",
+                "promptEn": "Which number is 'short'?",
+                "promptZh": "找出 short（短的）是几号圆圈？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "完全正确！5 号圆圈是 short（短的）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb52-n2",
+                "promptEn": "Which number is 'small'?",
+                "promptZh": "找出 small（小的）是几号圆圈？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！2 号圆圈是 small（小的）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb52-n4",
+                "promptEn": "Which number is 'beautiful'?",
+                "promptZh": "找出 beautiful（美丽的）是几号圆圈？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "太棒了！4 号圆圈是 beautiful（美丽的）。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l03-c4",
+            "type": "readAloud",
+            "titleEn": "Read Aloud · Appearance Words & Song",
+            "titleZh": "闪卡跟读 · 5 个形容词与歌词",
+            "lilyGuideZh": "先把 5 张形容词闪卡读清楚，再跟读猫咪歌里的漂亮句子！",
+            "readItems": [
+              {
+                "id": "u5-r-beautiful",
+                "kind": "word",
+                "sentenceEn": "beautiful",
+                "meaningZh": "美丽的",
+                "image": "cards/fc-71.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-big",
+                "kind": "word",
+                "sentenceEn": "big",
+                "meaningZh": "大的",
+                "image": "cards/fc-72.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-long",
+                "kind": "word",
+                "sentenceEn": "long",
+                "meaningZh": "长的",
+                "image": "cards/fc-73.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-short",
+                "kind": "word",
+                "sentenceEn": "short",
+                "meaningZh": "短的",
+                "image": "cards/fc-74.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-small",
+                "kind": "word",
+                "sentenceEn": "small",
+                "meaningZh": "小的",
+                "image": "cards/fc-75.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-song1",
+                "kind": "sentence",
+                "sentenceEn": "She's got big eyes and small ears.",
+                "meaningZh": "她有大眼睛和小耳朵。",
+                "image": "pages/pb-52.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-song2",
+                "kind": "sentence",
+                "sentenceEn": "We're beautiful cats!",
+                "meaningZh": "我们是美丽的猫咪！",
+                "image": "pages/pb-52.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l03-c5",
+            "type": "wordSpell",
+            "titleEn": "Spell the Appearance Words",
+            "titleZh": "字母拼单词 · 外貌形容词",
+            "lilyGuideZh": "把这 5 个形容词拼写出来，beautiful 稍微长一点，慢慢拼一定能行！",
+            "spellItems": [
+              {
+                "id": "u5-sp-big",
+                "word": "big",
+                "hintZh": "大的",
+                "sentenceFrameEn": "He's got ___ eyes.",
+                "image": "cards/fc-72.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sp-long",
+                "word": "long",
+                "hintZh": "长的",
+                "sentenceFrameEn": "She's got ___ legs.",
+                "image": "cards/fc-73.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sp-short",
+                "word": "short",
+                "hintZh": "短的",
+                "sentenceFrameEn": "He's got ___ hair.",
+                "image": "cards/fc-74.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sp-small",
+                "word": "small",
+                "hintZh": "小的",
+                "sentenceFrameEn": "She's got ___ ears.",
+                "image": "cards/fc-75.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sp-beautiful",
+                "word": "beautiful",
+                "hintZh": "美丽的",
+                "sentenceFrameEn": "We're ___ cats.",
+                "image": "cards/fc-71.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l03-c6",
+            "type": "officialActivity",
+            "titleEn": "AB p.52 Ex 1 · Listen and Tick or Cross",
+            "titleZh": "活动册第 52 页 题 1 · 听音看图打 ✓ 或 ✗",
+            "lilyGuideZh": "先看清 6 张小图，再听录音说得和图画一不一样，一样打 ✓，不一样打 ✗！",
+            "activityMode": "tickOrCross",
+            "referenceImage": "pages/ab-52.jpg",
+            "activityAudio": "audio/ab-5.04.mp3",
+            "items": [
+              {
+                "id": "u5-ab52-e1-1",
+                "promptEn": "1 · She's got long hair.",
+                "promptZh": "例题 · 图 1：书上已画好 ✗，图里的女孩是长头发吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "对啦！图 1 女孩是短头发，所以是 ✗。",
+                "audioStart": 0.55,
+                "audioEnd": 5.45
+              },
+              {
+                "id": "u5-ab52-e1-2",
+                "promptEn": "2 · He's got a beautiful bird.",
+                "promptZh": "图 2：听一听，图里的男孩抱着小鸟吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "看得真仔细！他抱着的是小鱼，不是小鸟，选 ✗。",
+                "audioStart": 8.25,
+                "audioEnd": 13.25
+              },
+              {
+                "id": "u5-ab52-e1-3",
+                "promptEn": "3 · He's got big eyes.",
+                "promptZh": "图 3：听一听，图里的男孩有大眼睛吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！图 3 男孩眼睛大大圆圆的，打 ✓！",
+                "audioStart": 16.15,
+                "audioEnd": 21.0
+              },
+              {
+                "id": "u5-ab52-e1-4",
+                "promptEn": "4 · She's got a short pencil.",
+                "promptZh": "图 4：听一听，图里女孩拿的是短铅笔吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "很棒！她的铅笔很长，不是短铅笔，选 ✗。",
+                "audioStart": 23.8,
+                "audioEnd": 29.1
+              },
+              {
+                "id": "u5-ab52-e1-5",
+                "promptEn": "5 · She's got a small bus.",
+                "promptZh": "图 5：听一听，图里女孩有一辆小公交车吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！她手里正玩着一辆小小公交车，打 ✓！",
+                "audioStart": 31.9,
+                "audioEnd": 37.25
+              },
+              {
+                "id": "u5-ab52-e1-6",
+                "promptEn": "6 · He's got a big bird.",
+                "promptZh": "图 6：听一听，图里男孩肩膀上有大鸟吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太棒了！一只大鹦鹉停在他肩上，打 ✓！",
+                "audioStart": 40.0,
+                "audioEnd": 45.0
+              }
+            ]
+          },
+          {
+            "id": "u05-l03-c7",
+            "type": "officialActivity",
+            "titleEn": "AB p.52 Ex 2 · Monster Descriptions",
+            "titleZh": "活动册第 52 页 题 2 · 听音选词描述两只怪兽",
+            "lilyGuideZh": "听录音介绍紫色男怪兽和橘色女怪兽，选出正确的形容词！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-52.jpg",
+            "activityAudio": "audio/ab-5.05.mp3",
+            "printablePdf": "docs/ab-52.pdf",
+            "items": [
+              {
+                "id": "u5-ab52-e2-1",
+                "promptEn": "The man monster has got ___ hair.",
+                "promptZh": "例题 · 第 1 题：书上已写好 long，男怪兽的头发是长还是短？",
+                "image": null,
+                "options": [
+                  "long",
+                  "short"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！He's got long hair（长头发）。",
+                "audioStart": 0.5,
+                "audioEnd": 7.55
+              },
+              {
+                "id": "u5-ab52-e2-2",
+                "promptEn": "The woman monster has got ___ ears.",
+                "promptZh": "第 2 题：听一听，女怪兽的耳朵是大还是小？",
+                "image": null,
+                "options": [
+                  "big",
+                  "small"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得很准！She's got small ears（小耳朵）。",
+                "audioStart": 10.25,
+                "audioEnd": 18.75
+              },
+              {
+                "id": "u5-ab52-e2-3",
+                "promptEn": "The man monster has got a ___ leg.",
+                "promptZh": "第 3 题：听一听，男怪兽的腿是长还是短？",
+                "image": null,
+                "options": [
+                  "long",
+                  "short"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！He's got a short leg（一条短腿）。",
+                "audioStart": 21.5,
+                "audioEnd": 28.45
+              },
+              {
+                "id": "u5-ab52-e2-4",
+                "promptEn": "The woman monster has got a ___ mouth.",
+                "promptZh": "第 4 题：听一听，女怪兽的嘴巴是大还是小？",
+                "image": null,
+                "options": [
+                  "big",
+                  "small"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "真棒！She's got a big mouth（一张大嘴巴）。",
+                "audioStart": 31.2,
+                "audioEnd": 39.55
+              }
+            ]
+          },
+          {
+            "id": "u05-l03-c8",
+            "type": "officialActivity",
+            "titleEn": "Vocabulary 2 WS · My Funny Pet",
+            "titleZh": "词汇练习纸 2 · 听音认识搞笑宠物狗",
+            "lilyGuideZh": "听录音介绍这只长耳朵的小狗，帮每个部位选出正确的形容词！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/vocab-2.jpg",
+            "activityAudio": "audio/ws-13.mp3",
+            "printablePdf": "docs/vocab-2.pdf",
+            "items": [
+              {
+                "id": "u5-ws13-q1",
+                "promptEn": "Look at her eyes. She's got ___ eyes.",
+                "promptZh": "例题 · 第 1 处（眼睛）：听一听，她的眼睛是大还是小？",
+                "image": null,
+                "options": [
+                  "small",
+                  "big",
+                  "long",
+                  "short",
+                  "beautiful"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！She's got small eyes（小眼睛）。",
+                "audioStart": 8.45,
+                "audioEnd": 19.1
+              },
+              {
+                "id": "u5-ws13-q2",
+                "promptEn": "Look at her ears. She's got ___ ears.",
+                "promptZh": "第 2 处（耳朵）：听一听，她的耳朵是什么样的？",
+                "image": null,
+                "options": [
+                  "small",
+                  "big",
+                  "long",
+                  "short",
+                  "beautiful"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！She's got big ears（大耳朵）。",
+                "audioStart": 19.4,
+                "audioEnd": 26.75
+              },
+              {
+                "id": "u5-ws13-q3",
+                "promptEn": "Look at her mouth. She's got a ___ mouth.",
+                "promptZh": "第 3 处（嘴巴）：听一听，她的嘴巴是什么样的？",
+                "image": null,
+                "options": [
+                  "small",
+                  "big",
+                  "long",
+                  "short",
+                  "beautiful"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "听得很准！She's got a beautiful mouth（漂亮的嘴巴）。",
+                "audioStart": 26.95,
+                "audioEnd": 34.75
+              },
+              {
+                "id": "u5-ws13-q4",
+                "promptEn": "Look at her hair. She's got ___ hair.",
+                "promptZh": "第 4 处（毛发）：听一听，她的毛发是长还是短？",
+                "image": null,
+                "options": [
+                  "small",
+                  "big",
+                  "long",
+                  "short",
+                  "beautiful"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "答对啦！She's got long hair（长长的毛发）。",
+                "audioStart": 35.25,
+                "audioEnd": 41.95
+              },
+              {
+                "id": "u5-ws13-q5",
+                "promptEn": "Look at her legs. She's got ___ legs.",
+                "promptZh": "第 5 处（腿）：听一听，她的腿是长还是短？",
+                "image": null,
+                "options": [
+                  "small",
+                  "big",
+                  "long",
+                  "short",
+                  "beautiful"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "真棒！She's got short legs（短短的腿）。",
+                "audioStart": 42.3,
+                "audioEnd": 49.55
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u05-l04",
+        "order": 4,
+        "kind": "language2",
+        "badge": "Language Practice 2",
+        "title": "He / She hasn't got ...",
+        "titleZh": "他和她没有什么",
+        "pbPage": 53,
+        "abPage": 53,
+        "outcomeZh": "熟练运用 He hasn't got / She hasn't got 对比两幅图并纠正错误说法。",
+        "lilyOpeningZh": "这节课我们学习怎么用 He hasn't got 和 She hasn't got 说“他/她没有……”，还要一起检查书包、玩找不同！",
+        "cards": [
+          {
+            "id": "u05-l04-c1",
+            "type": "videoPlayer",
+            "titleEn": "He / She Hasn't Got ...",
+            "titleZh": "句型动画 · 她没有长腿",
+            "lilyGuideZh": "听听两位演员怎么用 She hasn't got 和 He hasn't got 介绍自己的宠物狗！",
+            "videoFile": "videos/u5-04-lp2.mp4",
+            "vttFile": "videos/u5-04-lp2.vtt"
+          },
+          {
+            "id": "u05-l04-c2",
+            "type": "pageExplore",
+            "titleEn": "PB p.53 · Look and Compare",
+            "titleZh": "课本第 53 页 · 看图听句型歌",
+            "lilyGuideZh": "先点一点 4 组对比图和下方的书包，再听一遍句型歌原声！",
+            "pageImages": [
+              "pages/pb-53.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.09",
+                "titleEn": "Listen and sing",
+                "titleZh": "句型歌原声",
+                "file": "audio/pb-5.09.mp3",
+                "scriptEn": "She hasn't got long legs. She hasn't got big eyes. He hasn't got long ears.",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb53-p1",
+                "labelEn": "1 · Small green boat",
+                "labelZh": "1 绿色小船",
+                "x": 0.38,
+                "y": 0.285,
+                "radius": 0.075,
+                "spokenEn": "She hasn't got a purple boat. She's got a green boat."
+              },
+              {
+                "id": "u5-pb53-p2",
+                "labelEn": "2 · Small red bus",
+                "labelZh": "2 红色小公交车",
+                "x": 0.815,
+                "y": 0.295,
+                "radius": 0.075,
+                "spokenEn": "He hasn't got a big yellow bus. He's got a small red bus."
+              },
+              {
+                "id": "u5-pb53-p3",
+                "labelEn": "3 · A dog",
+                "labelZh": "3 一只小狗",
+                "x": 0.18,
+                "y": 0.46,
+                "radius": 0.075,
+                "spokenEn": "She hasn't got a cat. She's got a dog."
+              },
+              {
+                "id": "u5-pb53-p4",
+                "labelEn": "4 · A beautiful fish",
+                "labelZh": "4 漂亮的鱼",
+                "x": 0.85,
+                "y": 0.47,
+                "radius": 0.075,
+                "spokenEn": "He hasn't got a bird. He's got a beautiful fish."
+              },
+              {
+                "id": "u5-pb53-bags",
+                "labelEn": "Jill & Sam's bags",
+                "labelZh": "吉尔和山姆的书包",
+                "x": 0.49,
+                "y": 0.8,
+                "radius": 0.075,
+                "spokenEn": "Look in Jill's green bag and Sam's red bag!"
+              }
+            ]
+          },
+          {
+            "id": "u05-l04-c3",
+            "type": "officialActivity",
+            "titleEn": "PB p.53 Ex 2 · Say the Star Colour",
+            "titleZh": "课本第 53 页 题 2 · 听音选星星颜色",
+            "lilyGuideZh": "仔细听录音描述哪张图，选出对应图旁边小星星的颜色！",
+            "activityMode": "colourPick",
+            "referenceImage": "pages/pb-53.jpg",
+            "activityAudio": "audio/pb-5.10.mp3",
+            "items": [
+              {
+                "id": "u5-pb53-s1",
+                "promptEn": "1 · She hasn't got a purple boat. Which star?",
+                "promptZh": "第 1 组：她没有紫色小船，有绿色小船，是哪颗星星？",
+                "image": null,
+                "options": [
+                  "orange",
+                  "black"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！绿色小船旁边是黑色星星（black）。",
+                "audioStart": 0.7,
+                "audioEnd": 10.9
+              },
+              {
+                "id": "u5-pb53-s2",
+                "promptEn": "2 · He hasn't got a yellow bus. Which star?",
+                "promptZh": "第 2 组：他没有大黄公交车，有小红公交车，是哪颗星星？",
+                "image": null,
+                "options": [
+                  "purple",
+                  "green"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得真准！小红公交车旁边是绿色星星（green）。",
+                "audioStart": 13.6,
+                "audioEnd": 23.9
+              },
+              {
+                "id": "u5-pb53-s3",
+                "promptEn": "3 · She hasn't got a cat. Which star?",
+                "promptZh": "第 3 组：她没有猫，有一只小狗，是哪颗星星？",
+                "image": null,
+                "options": [
+                  "brown",
+                  "blue"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！抱着小狗的女孩旁边是棕色星星（brown）。",
+                "audioStart": 26.7,
+                "audioEnd": 36.35
+              },
+              {
+                "id": "u5-pb53-s4",
+                "promptEn": "4 · He hasn't got a bird. Which star?",
+                "promptZh": "第 4 组：他没有小鸟，有一条漂亮的鱼，是哪颗星星？",
+                "image": null,
+                "options": [
+                  "red",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "太棒了！捧着鱼缸的男孩旁边是黄色星星（yellow）。",
+                "audioStart": 39.15,
+                "audioEnd": 48.9
+              }
+            ]
+          },
+          {
+            "id": "u05-l04-c4",
+            "type": "officialActivity",
+            "titleEn": "PB p.53 Ex 3 · Check Sam & Jill's Bags",
+            "titleZh": "课本第 53 页 题 3 · 听音检查书包打 ✓ 或 ✗",
+            "lilyGuideZh": "先听右边红书包（Sam），再听左边绿书包（Jill），有的打 ✓，没有的打 ✗！",
+            "activityMode": "tickOrCross",
+            "referenceImage": "pages/pb-53.jpg",
+            "activityAudio": "audio/pb-5.11.mp3",
+            "items": [
+              {
+                "id": "u5-pb53-b1",
+                "promptEn": "Sam · books",
+                "promptZh": "例题 · Sam（右红书包）有书吗？书上已打好 ✓。",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "对啦！Sam 书包里有书，打 ✓。",
+                "audioStart": 0.9,
+                "audioEnd": 17.65
+              },
+              {
+                "id": "u5-pb53-b2",
+                "promptEn": "Sam · crayons",
+                "promptZh": "Sam（右红书包）：听一听，他有蜡笔吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得真仔细！他没有蜡笔，打 ✗。",
+                "audioStart": 17.8,
+                "audioEnd": 26.75
+              },
+              {
+                "id": "u5-pb53-b3",
+                "promptEn": "Sam · pencils",
+                "promptZh": "Sam（右红书包）：听一听，他有铅笔吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "对了，他有很多铅笔。He’s got a lot of pencils.",
+                "audioStart": 26.9,
+                "audioEnd": 30.5
+              },
+              {
+                "id": "u5-pb53-b4",
+                "promptEn": "Sam · apple",
+                "promptZh": "Sam（右红书包）：听一听，他有苹果吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！他没有苹果，打 ✗。",
+                "audioStart": 30.7,
+                "audioEnd": 39.65
+              },
+              {
+                "id": "u5-pb53-b5",
+                "promptEn": "Sam · grapes",
+                "promptZh": "Sam（右红书包）：听一听，他有葡萄吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "真棒！他带了葡萄，打 ✓。",
+                "audioStart": 39.75,
+                "audioEnd": 42.5
+              },
+              {
+                "id": "u5-pb53-b6",
+                "promptEn": "Jill · books",
+                "promptZh": "Jill（左绿书包）：听一听，她有书吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！Jill 没有书，打 ✗。",
+                "audioStart": 43.0,
+                "audioEnd": 55.0
+              },
+              {
+                "id": "u5-pb53-b7",
+                "promptEn": "Jill · pencils",
+                "promptZh": "Jill（左绿书包）：听一听，她有铅笔吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "很准！Jill 没有铅笔，打 ✗。",
+                "audioStart": 55.05,
+                "audioEnd": 59.05
+              },
+              {
+                "id": "u5-pb53-b8",
+                "promptEn": "Jill · crayons",
+                "promptZh": "Jill（左绿书包）：听一听，她有蜡笔吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！Jill 有蜡笔，打 ✓。",
+                "audioStart": 59.1,
+                "audioEnd": 63.9
+              },
+              {
+                "id": "u5-pb53-b9",
+                "promptEn": "Jill · banana",
+                "promptZh": "Jill（左绿书包）：听一听，她有香蕉吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听对了！Jill 没有香蕉，打 ✗。",
+                "audioStart": 64.15,
+                "audioEnd": 72.45
+              },
+              {
+                "id": "u5-pb53-b10",
+                "promptEn": "Jill · orange",
+                "promptZh": "Jill（左绿书包）：听一听，她有橙子吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太棒了！Jill 带了一个橙子，打 ✓。",
+                "audioStart": 72.55,
+                "audioEnd": 77.1
+              }
+            ]
+          },
+          {
+            "id": "u05-l04-c5",
+            "type": "rolePlayMission",
+            "titleEn": "PB p.53 Ex 4 · Listen and Correct",
+            "titleZh": "课本第 53 页 题 4 · 听音纠错开口说",
+            "lilyGuideZh": "录音会故意说错 Sam 和 Jill 书包里的东西，快来大声纠正它！",
+            "previewImages": [
+              "pages/pb-53.jpg"
+            ],
+            "missionAudio": "audio/pb-5.12.mp3",
+            "speakingPromptsEn": [
+              "No, he hasn't got an apple.",
+              "No, she hasn't got pencils.",
+              "No, he hasn't got crayons.",
+              "No, she hasn't got books."
+            ]
+          },
+          {
+            "id": "u05-l04-c6",
+            "type": "readAloud",
+            "titleEn": "Read Aloud · He / She Hasn't Got",
+            "titleZh": "句型跟读 · 表达“没有……”",
+            "lilyGuideZh": "大声跟读这 4 句否定表达，注意 hasn't got 的发音！",
+            "readItems": [
+              {
+                "id": "u5-r-lp2-1",
+                "kind": "sentence",
+                "sentenceEn": "She hasn't got long legs.",
+                "meaningZh": "她没有长腿。",
+                "image": "pages/pb-53.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-lp2-2",
+                "kind": "sentence",
+                "sentenceEn": "He hasn't got long ears.",
+                "meaningZh": "他没有长耳朵。",
+                "image": "pages/pb-53.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-lp2-3",
+                "kind": "sentence",
+                "sentenceEn": "She hasn't got a cat.",
+                "meaningZh": "她没有猫。",
+                "image": "pages/pb-53.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-lp2-4",
+                "kind": "sentence",
+                "sentenceEn": "He hasn't got crayons.",
+                "meaningZh": "他没有蜡笔。",
+                "image": "pages/pb-53.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l04-c7",
+            "type": "sentenceBuild",
+            "titleEn": "Build Sentences · Hasn't Got",
+            "titleZh": "组句练习 · 拼出否定句",
+            "lilyGuideZh": "按正确顺序点词块，拼出 He / She hasn't got 的句子！",
+            "sentenceItems": [
+              {
+                "id": "u5-sb-lp2-1",
+                "sentenceEn": "She hasn't got long legs.",
+                "words": [
+                  "She",
+                  "hasn't",
+                  "got",
+                  "long",
+                  "legs"
+                ],
+                "punctuation": ".",
+                "hintZh": "她没有长腿。",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sb-lp2-2",
+                "sentenceEn": "He hasn't got a bird.",
+                "words": [
+                  "He",
+                  "hasn't",
+                  "got",
+                  "a",
+                  "bird"
+                ],
+                "punctuation": ".",
+                "hintZh": "他没有小鸟。",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sb-lp2-3",
+                "sentenceEn": "She hasn't got a banana.",
+                "words": [
+                  "She",
+                  "hasn't",
+                  "got",
+                  "a",
+                  "banana"
+                ],
+                "punctuation": ".",
+                "hintZh": "她没有香蕉。",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-sb-lp2-4",
+                "sentenceEn": "He hasn't got big eyes.",
+                "words": [
+                  "He",
+                  "hasn't",
+                  "got",
+                  "big",
+                  "eyes"
+                ],
+                "punctuation": ".",
+                "hintZh": "他没有大眼睛。",
+                "image": null,
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l04-c8",
+            "type": "officialActivity",
+            "titleEn": "AB p.53 Ex 1 · Listen and Cross Out",
+            "titleZh": "活动册第 53 页 题 1 · 听音划掉没有的东西",
+            "lilyGuideZh": "仔细听录音说 Sam 或 Dan 没有什么，选出应该划掉的那一项！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-53.jpg",
+            "activityAudio": "audio/ab-5.06.mp3",
+            "items": [
+              {
+                "id": "u5-ab53-e1-1",
+                "promptEn": "1 · Sam hasn't got ___.",
+                "promptZh": "例题 · 第 1 题：书上已划掉短发，山姆没有什么？",
+                "image": null,
+                "options": [
+                  "short hair",
+                  "a small boat",
+                  "a big mouth",
+                  "a long pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "对啦！Sam hasn't got short hair（没有短发）。",
+                "audioStart": 0.3,
+                "audioEnd": 5.6
+              },
+              {
+                "id": "u5-ab53-e1-2",
+                "promptEn": "2 · Dan hasn't got ___.",
+                "promptZh": "第 2 题：听一听，丹（Dan）没有什么？",
+                "image": null,
+                "options": [
+                  "blue eyes",
+                  "a big mouth",
+                  "short hair",
+                  "a long pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得真准！Dan hasn't got a big mouth（没有大嘴巴）。",
+                "audioStart": 7.85,
+                "audioEnd": 13.35
+              },
+              {
+                "id": "u5-ab53-e1-3",
+                "promptEn": "3 · Sam hasn't got ___.",
+                "promptZh": "第 3 题：听一听，山姆（Sam）没有什么？",
+                "image": null,
+                "options": [
+                  "a small boat",
+                  "a beautiful fish",
+                  "a big mouth",
+                  "a long pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！Sam hasn't got a beautiful fish（没有漂亮的鱼）。",
+                "audioStart": 15.6,
+                "audioEnd": 21.1
+              },
+              {
+                "id": "u5-ab53-e1-4",
+                "promptEn": "4 · Dan hasn't got ___.",
+                "promptZh": "第 4 题：听一听，丹（Dan）没有什么？",
+                "image": null,
+                "options": [
+                  "blue eyes",
+                  "a beautiful fish",
+                  "a big mouth",
+                  "a long pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！Dan hasn't got blue eyes（没有蓝眼睛）。",
+                "audioStart": 23.35,
+                "audioEnd": 28.85
+              },
+              {
+                "id": "u5-ab53-e1-5",
+                "promptEn": "5 · Sam hasn't got ___.",
+                "promptZh": "第 5 题：听一听，山姆（Sam）没有什么？",
+                "image": null,
+                "options": [
+                  "a small boat",
+                  "a beautiful fish",
+                  "short hair",
+                  "a long pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "很棒！Sam hasn't got a small boat（没有小船）。",
+                "audioStart": 31.1,
+                "audioEnd": 36.3
+              },
+              {
+                "id": "u5-ab53-e1-6",
+                "promptEn": "6 · Dan hasn't got ___.",
+                "promptZh": "第 6 题：听一听，丹（Dan）没有什么？",
+                "image": null,
+                "options": [
+                  "blue eyes",
+                  "a beautiful fish",
+                  "a big mouth",
+                  "a long pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "听对了！Dan hasn't got a long pencil（没有长铅笔）。",
+                "audioStart": 38.55,
+                "audioEnd": 44.45
+              }
+            ]
+          },
+          {
+            "id": "u05-l04-c9",
+            "type": "officialActivity",
+            "titleEn": "AB p.53 Ex 2 · Alice, Tom & May",
+            "titleZh": "活动册第 53 页 题 2 · 听音完成 3×3 表格",
+            "lilyGuideZh": "听听爱丽丝、汤姆和梅家里有没有床、花园和镜子，有的打 ✓，没有的打 ✗！",
+            "activityMode": "tickOrCross",
+            "referenceImage": "pages/ab-53.jpg",
+            "activityAudio": "audio/ab-5.07.mp3",
+            "items": [
+              {
+                "id": "u5-ab53-e2-1",
+                "promptEn": "Alice · a bed",
+                "promptZh": "例题 · 爱丽丝有床吗？书上已画好 ✗。",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "对啦！Alice hasn't got a bed（✗）。",
+                "audioStart": 0.8,
+                "audioEnd": 8.45
+              },
+              {
+                "id": "u5-ab53-e2-2",
+                "promptEn": "Alice · a garden",
+                "promptZh": "爱丽丝：听一听，她有花园吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！Alice has got a garden（✓）。",
+                "audioStart": 10.85,
+                "audioEnd": 13.3
+              },
+              {
+                "id": "u5-ab53-e2-3",
+                "promptEn": "Alice · a mirror",
+                "promptZh": "爱丽丝：听一听，她有镜子吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！Alice hasn't got a mirror（✗）。",
+                "audioStart": 15.65,
+                "audioEnd": 19.6
+              },
+              {
+                "id": "u5-ab53-e2-4",
+                "promptEn": "Tom · a bed",
+                "promptZh": "汤姆：听一听，他有床吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "听得很准！Tom has got a bed（✓）。",
+                "audioStart": 22.25,
+                "audioEnd": 29.5
+              },
+              {
+                "id": "u5-ab53-e2-5",
+                "promptEn": "Tom · a garden",
+                "promptZh": "汤姆：听一听，他有花园吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "很棒！Tom has got a garden（✓）。",
+                "audioStart": 32.0,
+                "audioEnd": 34.25
+              },
+              {
+                "id": "u5-ab53-e2-6",
+                "promptEn": "Tom · a mirror",
+                "promptZh": "汤姆：听一听，他有镜子吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！Tom hasn't got a mirror（✗）。",
+                "audioStart": 36.7,
+                "audioEnd": 39.85
+              },
+              {
+                "id": "u5-ab53-e2-7",
+                "promptEn": "May · a bed",
+                "promptZh": "梅：听一听，她有床吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听对了！May hasn't got a bed（✗）。",
+                "audioStart": 42.5,
+                "audioEnd": 50.6
+              },
+              {
+                "id": "u5-ab53-e2-8",
+                "promptEn": "May · a garden",
+                "promptZh": "梅：听一听，她有花园吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "真仔细！May hasn't got a garden（✗）。",
+                "audioStart": 52.95,
+                "audioEnd": 56.05
+              },
+              {
+                "id": "u5-ab53-e2-9",
+                "promptEn": "May · a mirror",
+                "promptZh": "梅：听一听，她有镜子吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太棒了！May has got a mirror（✓）。",
+                "audioStart": 58.45,
+                "audioEnd": 62.0
+              }
+            ]
+          },
+          {
+            "id": "u05-l04-c10",
+            "type": "officialActivity",
+            "titleEn": "Language Practice 2 WS · Spot What's Missing",
+            "titleZh": "句型练习纸 2 · 找不同：图 2 里少了什么？",
+            "lilyGuideZh": "仔细对比图 1 和图 2，看看爸爸、女孩和男孩在图 2 里分别少了什么！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/language-2.jpg",
+            "printablePdf": "docs/language-2.pdf",
+            "items": [
+              {
+                "id": "u5-ws-lp2-1",
+                "promptEn": "In picture 2, Dad hasn't got ___.",
+                "promptZh": "第 1 题：对比图 1 和图 2，图 2 里爸爸少了哪两样？",
+                "image": null,
+                "options": [
+                  "hair and a watermelon",
+                  "a cat and a book",
+                  "a boat and crayons"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "眼力真好！图 2 里爸爸没有头发和西瓜啦（hair and a watermelon）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ws-lp2-2",
+                "promptEn": "In picture 2, the girl hasn't got ___.",
+                "promptZh": "第 2 题：对比图 1 和图 2，图 2 里沙发上的女孩少了什么？",
+                "image": null,
+                "options": [
+                  "hair and a watermelon",
+                  "a cat, a book and a computer",
+                  "a boat and crayons"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "太仔细啦！女孩身边的小猫、书和电脑都不见了。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ws-lp2-3",
+                "promptEn": "In picture 2, the boy hasn't got ___.",
+                "promptZh": "第 3 题：对比图 1 和图 2，图 2 里趴在地上的男孩少了什么？",
+                "image": null,
+                "options": [
+                  "a cat and a book",
+                  "a mirror and a bag",
+                  "five crayons and a boat"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "找得真全！男孩地上的五支蜡笔和小船都不见了。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u05-l05",
+        "order": 5,
+        "kind": "literature1",
+        "badge": "Literature · Part 1",
+        "title": "My Best Friend (Story)",
+        "titleZh": "我最好的朋友",
+        "pbPage": 54,
+        "abPage": 54,
+        "outcomeZh": "读懂绘本故事《My best friend》，根据线索猜猜露西是谁，并准确描述小狗露西的外貌。",
+        "lilyOpeningZh": "美术课开始啦！亚历克斯正在画她最好的朋友露西，长长的棕色头发、大大的棕色眼睛……快来听故事揭晓惊喜！",
+        "cards": [
+          {
+            "id": "u05-l05-c1",
+            "type": "rolePlayMission",
+            "titleEn": "PB p.54 Ex 1 · Before You Read",
+            "titleZh": "课本第 54 页 题 1 · 读前预测与观察",
+            "lilyGuideZh": "先看绘本第 54 页顶部的 6 个外貌小图标，猜一猜故事里谁有这些特征！",
+            "previewImages": [
+              "pages/pb-54.jpg",
+              "pages/pb-55.jpg"
+            ],
+            "speakingPromptsEn": [
+              "long hair, short hair",
+              "blue eyes, brown eyes",
+              "a big mouth, a small mouth",
+              "Who is Alex's best friend?"
+            ]
+          },
+          {
+            "id": "u05-l05-c2",
+            "type": "pageExplore",
+            "titleEn": "PB p.54 · Story Panels 1–4",
+            "titleZh": "绘本第 54 页 · 第 1–4 格分格精听",
+            "lilyGuideZh": "点图听一句，跟着读。点格号听这一格的故事。",
+            "pageImages": [
+              "pages/pb-54.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.13-s1",
+                "titleEn": "Panel 1",
+                "titleZh": "第 1 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 0.4,
+                "audioEnd": 25.6
+              },
+              {
+                "id": "pb-5.13-s2",
+                "titleEn": "Panel 2",
+                "titleZh": "第 2 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 28.2,
+                "audioEnd": 45.25
+              },
+              {
+                "id": "pb-5.13-s3",
+                "titleEn": "Panel 3",
+                "titleZh": "第 3 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 45.3,
+                "audioEnd": 70.1
+              },
+              {
+                "id": "pb-5.13-s4",
+                "titleEn": "Panel 4",
+                "titleZh": "第 4 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 70.3,
+                "audioEnd": 86.4
+              },
+              {
+                "id": "pb-5.13-full",
+                "titleEn": "Full story",
+                "titleZh": "听完整故事",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": "My best friend — full story.",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb54-s1",
+                "labelEn": "1 · Art class",
+                "labelZh": "1 美术课开始了",
+                "x": 0.31,
+                "y": 0.56,
+                "radius": 0.075,
+                "spokenEn": "Please paint a picture of your best friend.",
+                "audio": "audio/pb-5.13.mp3",
+                "audioStart": 12.89,
+                "audioEnd": 17.4
+              },
+              {
+                "id": "u5-pb54-s2",
+                "labelEn": "2 · Well done!",
+                "labelZh": "2 汤姆画得真棒",
+                "x": 0.74,
+                "y": 0.56,
+                "radius": 0.075,
+                "spokenEn": "Well done, Tom.",
+                "audio": "audio/pb-5.13.mp3",
+                "audioStart": 30.34,
+                "audioEnd": 32.71
+              },
+              {
+                "id": "u5-pb54-s3",
+                "labelEn": "3 · Painting Lucy",
+                "labelZh": "3 亚历克斯画露西",
+                "x": 0.31,
+                "y": 0.83,
+                "radius": 0.075,
+                "spokenEn": "I'm painting my best friend, Lucy."
+              },
+              {
+                "id": "u5-pb54-s4",
+                "labelEn": "4 · Long brown hair",
+                "labelZh": "4 长长的棕色头发",
+                "x": 0.76,
+                "y": 0.82,
+                "radius": 0.075,
+                "spokenEn": "She's got a lot of long brown hair.",
+                "audio": "audio/pb-5.13.mp3",
+                "audioStart": 75.94,
+                "audioEnd": 80.38
+              }
+            ]
+          },
+          {
+            "id": "u05-l05-c3",
+            "type": "pageExplore",
+            "titleEn": "PB p.55 · Story Panels 5–8",
+            "titleZh": "绘本第 55 页 · 第 5–8 格揭晓惊喜",
+            "lilyGuideZh": "点图听一句，跟着读。点格号听这一格的故事。",
+            "pageImages": [
+              "pages/pb-55.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.13-s5",
+                "titleEn": "Panel 5",
+                "titleZh": "第 5 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 86.5,
+                "audioEnd": 102.1
+              },
+              {
+                "id": "pb-5.13-s6",
+                "titleEn": "Panel 6",
+                "titleZh": "第 6 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 104.5,
+                "audioEnd": 124.9
+              },
+              {
+                "id": "pb-5.13-s7",
+                "titleEn": "Panel 7",
+                "titleZh": "第 7 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 125.2,
+                "audioEnd": 136.8
+              },
+              {
+                "id": "pb-5.13-s8",
+                "titleEn": "Panel 8",
+                "titleZh": "第 8 格",
+                "file": "audio/pb-5.13.mp3",
+                "scriptEn": null,
+                "audioStart": 136.8,
+                "audioEnd": 166.0
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb55-s5",
+                "labelEn": "5 · Big brown eyes",
+                "labelZh": "5 大大的棕色眼睛",
+                "x": 0.46,
+                "y": 0.18,
+                "radius": 0.075,
+                "spokenEn": "She's got big brown eyes.",
+                "audio": "audio/pb-5.13.mp3",
+                "audioStart": 97.8,
+                "audioEnd": 101.7
+              },
+              {
+                "id": "u5-pb55-s6",
+                "labelEn": "6 · A big mouth",
+                "labelZh": "6 一张大嘴巴",
+                "x": 0.29,
+                "y": 0.44,
+                "radius": 0.075,
+                "spokenEn": "She's got a very big mouth!",
+                "audio": "audio/pb-5.13.mp3",
+                "audioStart": 117.48,
+                "audioEnd": 122.52
+              },
+              {
+                "id": "u5-pb55-s7",
+                "labelEn": "7 · Surprised!",
+                "labelZh": "7 琼斯老师惊呆了",
+                "x": 0.54,
+                "y": 0.44,
+                "radius": 0.075,
+                "spokenEn": "Look, Mrs Jones!",
+                "audio": "audio/pb-5.13.mp3",
+                "audioStart": 129.9,
+                "audioEnd": 132.36
+              },
+              {
+                "id": "u5-pb55-s8",
+                "labelEn": "8 · Lucy's a dog!",
+                "labelZh": "8 原来露西是小狗",
+                "x": 0.81,
+                "y": 0.44,
+                "radius": 0.075,
+                "spokenEn": "She's my pet dog!",
+                "audio": "audio/pb-5.13.mp3",
+                "audioStart": 145.5,
+                "audioEnd": 148.11
+              }
+            ]
+          },
+          {
+            "id": "u05-l05-c4",
+            "type": "officialActivity",
+            "titleEn": "Story Check · My Best Friend",
+            "titleZh": "故事理解小问答",
+            "lilyGuideZh": "回忆刚刚听过的绘本故事，选出正确的答案！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/pb-55.jpg",
+            "items": [
+              {
+                "id": "u5-lit-q1",
+                "promptEn": "Who is Alex painting in art class?",
+                "promptZh": "第 1 题：美术课上亚历克斯画的是谁？",
+                "image": null,
+                "options": [
+                  "Mrs Jones",
+                  "her best friend Lucy",
+                  "Tom"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！她画的是自己最好的朋友露西（Lucy）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-lit-q2",
+                "promptEn": "What colour is Mrs Jones's hair?",
+                "promptZh": "第 2 题：看看故事插图，琼斯老师的头发是什么颜色？",
+                "image": null,
+                "options": [
+                  "long yellow hair",
+                  "long brown hair",
+                  "short red hair"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "看得真仔细！琼斯老师留着短红发（short red hair）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-lit-q3",
+                "promptEn": "What is the big surprise at the end?",
+                "promptZh": "第 3 题：故事结尾最大的惊喜是什么？",
+                "image": null,
+                "options": [
+                  "Lucy is a dog!",
+                  "Lucy is a cat!",
+                  "Lucy is a bird!"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "哈哈，没错！原来露西是一只毛茸茸的可爱小狗！",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l05-c5",
+            "type": "officialActivity",
+            "titleEn": "AB p.54 Ex 1 · Describe Lucy the Dog",
+            "titleZh": "活动册第 54 页 题 1 · 看图选出露西的外貌词",
+            "lilyGuideZh": "仔细观察小狗露西的 6 个身体部位，选出正确的描述词！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-54.jpg",
+            "items": [
+              {
+                "id": "u5-ab54-q1",
+                "promptEn": "1 · Lucy has got ___ ears.",
+                "promptZh": "例题 · 第 1 题：书上已圈好 small，露西的耳朵大还是小？",
+                "image": null,
+                "options": [
+                  "big",
+                  "small"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！露西有一对小耳朵（small ears）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab54-q2",
+                "promptEn": "2 · Lucy has got ___ hair.",
+                "promptZh": "第 2 题：看看露西尾巴和身上的毛，是什么颜色？",
+                "image": null,
+                "options": [
+                  "red",
+                  "brown"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！她是棕色的毛发（brown hair）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab54-q3",
+                "promptEn": "3 · Lucy has got ___ eyes.",
+                "promptZh": "第 3 题：看看露西的眼睛，是棕色还是蓝色？",
+                "image": null,
+                "options": [
+                  "brown",
+                  "blue"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "看得真准！她有棕色的眼睛（brown eyes）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab54-q4",
+                "promptEn": "4 · Lucy has got a ___ mouth.",
+                "promptZh": "第 4 题：看看露西笑起来的嘴巴，大还是小？",
+                "image": null,
+                "options": [
+                  "big",
+                  "small"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "对啦！她有一张大大的笑脸嘴巴（a big mouth）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab54-q5",
+                "promptEn": "5 · Lucy has got ___ hair.",
+                "promptZh": "第 5 题：看看露西垂下来的毛，是长还是短？",
+                "image": null,
+                "options": [
+                  "long",
+                  "short"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！她有长长的毛发（long hair）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab54-q6",
+                "promptEn": "6 · Lucy has got ___ legs.",
+                "promptZh": "第 6 题：看看露西的四条小腿，是短还是长？",
+                "image": null,
+                "options": [
+                  "short",
+                  "long"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太棒了！她有四条短短的小腿（short legs）。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u05-l06",
+        "order": 6,
+        "kind": "literature2",
+        "badge": "Literature · Part 2",
+        "title": "Emotions, Acting Out & Body Anagrams",
+        "titleZh": "惊喜和意外",
+        "pbPage": 55,
+        "abPage": 55,
+        "outcomeZh": "读懂人物情绪（excited, surprised），分角色表演绘本故事，并完成身体词字母重组。",
+        "lilyOpeningZh": "还记得亚历克斯和琼斯老师在故事结尾的表情吗？今天我们体会人物心情，再解开露西项圈上的字母谜题！",
+        "cards": [
+          {
+            "id": "u05-l06-c1",
+            "type": "officialActivity",
+            "titleEn": "PB p.55 Ex 1 · How Do They Feel?",
+            "titleZh": "课本第 55 页 题 1 · 看看她们的心情",
+            "lilyGuideZh": "观察第 55 页下方亚历克斯和琼斯老师的表情，选出最贴合的情绪词！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/pb-55.jpg",
+            "items": [
+              {
+                "id": "u5-pb55-f1",
+                "promptEn": "How does Alex feel?",
+                "promptZh": "第 1 题：亚历克斯要展示自己的画，她现在是什么心情？",
+                "image": null,
+                "options": [
+                  "sad",
+                  "excited"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！亚历克斯超级兴奋激动（excited）！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb55-f2",
+                "promptEn": "How does Mrs Jones feel?",
+                "promptZh": "第 2 题：琼斯老师发现露西是小狗，她现在是什么心情？",
+                "image": null,
+                "options": [
+                  "surprised",
+                  "happy"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "看得很准！琼斯老师瞪大眼睛，非常惊讶（surprised）！",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l06-c2",
+            "type": "readAloud",
+            "titleEn": "Read Aloud · Feelings & Story Lines",
+            "titleZh": "表情跟读 · 读出情绪与台词",
+            "lilyGuideZh": "试着带着开心、兴奋和惊讶的语气，把这些表情词和台词读出来！",
+            "readItems": [
+              {
+                "id": "u5-r-em1",
+                "kind": "word",
+                "sentenceEn": "excited",
+                "meaningZh": "兴奋的",
+                "image": "pages/pb-55.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-em2",
+                "kind": "word",
+                "sentenceEn": "surprised",
+                "meaningZh": "惊讶的",
+                "image": "pages/pb-55.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-em3",
+                "kind": "sentence",
+                "sentenceEn": "Alex is excited.",
+                "meaningZh": "亚历克斯很兴奋。",
+                "image": "pages/pb-55.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-em4",
+                "kind": "sentence",
+                "sentenceEn": "Mrs Jones is surprised.",
+                "meaningZh": "琼斯老师很惊讶。",
+                "image": "pages/pb-55.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-r-em5",
+                "kind": "sentence",
+                "sentenceEn": "Look, Mrs Jones! Lucy's a dog!",
+                "meaningZh": "看，琼斯老师！露西是一只小狗！",
+                "image": "pages/pb-55.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l06-c3",
+            "type": "rolePlayMission",
+            "titleEn": "Act Out · My Best Friend",
+            "titleZh": "绘本分角色表演 · 演一演惊喜结局",
+            "lilyGuideZh": "播放故事原声，和莉莉一起分角色表演亚历克斯与琼斯老师吧！",
+            "previewImages": [
+              "pages/pb-55.jpg"
+            ],
+            "missionAudio": "audio/pb-5.13.mp3",
+            "speakingPromptsEn": [
+              "She's got long brown hair.",
+              "She's got big brown eyes and a big mouth.",
+              "Look, Mrs Jones! Oh! Lucy's a dog!",
+              "She's my best friend!"
+            ]
+          },
+          {
+            "id": "u05-l06-c4",
+            "type": "officialActivity",
+            "titleEn": "AB p.55 Ex 1 · Unscramble the Body Words",
+            "titleZh": "活动册第 55 页 题 1 · 项圈字母拼身体词",
+            "lilyGuideZh": "看露西的身体局部特写和红项圈里的打乱字母，选出正确的单词！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-55.jpg",
+            "printablePdf": "docs/ab-55.pdf",
+            "items": [
+              {
+                "id": "u5-ab55-q1",
+                "promptEn": "1 · g, d, o",
+                "promptZh": "例题 · 第 1 题：书上已写好 dog，字母 g、d、o 拼成哪个词？",
+                "image": null,
+                "options": [
+                  "dog",
+                  "cat",
+                  "bird"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！d-o-g 就是小狗 dog。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab55-q2",
+                "promptEn": "2 · e, s, e, y",
+                "promptZh": "第 2 题：看露西圆圆的大眼睛，字母 e, s, e, y 拼成哪个词？",
+                "image": null,
+                "options": [
+                  "ears",
+                  "eyes",
+                  "legs"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "拼对啦！e-y-e-s 是眼睛 eyes。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab55-q3",
+                "promptEn": "3 · h, t, u, o, m",
+                "promptZh": "第 3 题：看露西笑眯眯的嘴巴，字母 h, t, u, o, m 拼成哪个词？",
+                "image": null,
+                "options": [
+                  "mouth",
+                  "hair",
+                  "eyes"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "很棒！m-o-u-t-h 是嘴巴 mouth。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab55-q4",
+                "promptEn": "4 · g, l, e, s",
+                "promptZh": "第 4 题：看露西的小短腿，字母 g, l, e, s 拼成哪个词？",
+                "image": null,
+                "options": [
+                  "ears",
+                  "hair",
+                  "legs"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "答对啦！l-e-g-s 是腿 legs。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab55-q5",
+                "promptEn": "5 · e, s, r, a",
+                "promptZh": "第 5 题：看露西的小耳朵，字母 e, s, r, a 拼成哪个词？",
+                "image": null,
+                "options": [
+                  "ears",
+                  "eyes",
+                  "mouth"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "真聪明！e-a-r-s 是耳朵 ears。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab55-q6",
+                "promptEn": "6 · a, r, i, h",
+                "promptZh": "第 6 题：看露西长长的棕色毛发，字母 a, r, i, h 拼成哪个词？",
+                "image": null,
+                "options": [
+                  "legs",
+                  "hair",
+                  "ears"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "太棒了！h-a-i-r 是头发/毛发 hair。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l06-c5",
+            "type": "officialActivity",
+            "titleEn": "Mid-Unit Self-Evaluation",
+            "titleZh": "我的学习感受",
+            "lilyGuideZh": "Unit 5 已经学完一半啦！选一只卡梅隆，告诉莉莉你现在有多自信！",
+            "activityMode": "selfEval",
+            "evalImages": [
+              "cards/cameron-eval-1.jpg",
+              "cards/cameron-eval-2.jpg",
+              "cards/cameron-eval-3.jpg",
+              "cards/cameron-eval-4.jpg"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u05-l07",
+        "order": 7,
+        "kind": "phonics",
+        "badge": "Phonics & Literacy",
+        "title": "Initial Letter Sounds: b, c, l",
+        "titleZh": "首音 b、c、l",
+        "pbPage": 56,
+        "abPage": 56,
+        "outcomeZh": "准确听辨首音 /b/（b）、/k/（c）和 /l/（l），把单词放进对应字母篮，并数清有腿的动物与物品。",
+        "lilyOpeningZh": "今天我们一起认识新首音 /l/（字母 l），还要和之前学过的 b、c 比一比，听音分篮子！",
+        "cards": [
+          {
+            "id": "u05-l07-c1",
+            "type": "pageExplore",
+            "titleEn": "PB p.56 · Listen to the Six Words",
+            "titleZh": "课本第 56 页 · 点 6 张图听首音",
+            "lilyGuideZh": "依次点最上面一排的 6 张小图，竖起耳朵听一听它们开头的音是 b、c 还是 l！",
+            "pageImages": [
+              "pages/pb-56.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.14-full",
+                "titleEn": "Listen and say",
+                "titleZh": "拼读单词原声",
+                "file": "audio/pb-5.14.mp3",
+                "scriptEn": "lamp, clock, banana, bed, computer, legs",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb56-lamp",
+                "labelEn": "lamp (l)",
+                "labelZh": "台灯 /l/",
+                "x": 0.15,
+                "y": 0.17,
+                "radius": 0.075,
+                "spokenEn": "lamp",
+                "audio": "audio/pb-5.14.mp3",
+                "audioStart": 0.15,
+                "audioEnd": 1.35
+              },
+              {
+                "id": "u5-pb56-clock",
+                "labelEn": "clock (c)",
+                "labelZh": "时钟 /k/",
+                "x": 0.295,
+                "y": 0.17,
+                "radius": 0.075,
+                "spokenEn": "clock",
+                "audio": "audio/pb-5.14.mp3",
+                "audioStart": 5.3,
+                "audioEnd": 6.55
+              },
+              {
+                "id": "u5-pb56-banana",
+                "labelEn": "banana (b)",
+                "labelZh": "香蕉 /b/",
+                "x": 0.44,
+                "y": 0.165,
+                "radius": 0.075,
+                "spokenEn": "banana",
+                "audio": "audio/pb-5.14.mp3",
+                "audioStart": 10.45,
+                "audioEnd": 11.95
+              },
+              {
+                "id": "u5-pb56-bed",
+                "labelEn": "bed (b)",
+                "labelZh": "床 /b/",
+                "x": 0.58,
+                "y": 0.17,
+                "radius": 0.075,
+                "spokenEn": "bed",
+                "audio": "audio/pb-5.14.mp3",
+                "audioStart": 16.0,
+                "audioEnd": 17.1
+              },
+              {
+                "id": "u5-pb56-computer",
+                "labelEn": "computer (c)",
+                "labelZh": "电脑 /k/",
+                "x": 0.735,
+                "y": 0.165,
+                "radius": 0.075,
+                "spokenEn": "computer",
+                "audio": "audio/pb-5.14.mp3",
+                "audioStart": 20.9,
+                "audioEnd": 22.55
+              },
+              {
+                "id": "u5-pb56-legs",
+                "labelEn": "legs (l)",
+                "labelZh": "腿 /l/",
+                "x": 0.865,
+                "y": 0.165,
+                "radius": 0.075,
+                "spokenEn": "legs",
+                "audio": "audio/pb-5.14.mp3",
+                "audioStart": 26.8,
+                "audioEnd": 28.25
+              }
+            ]
+          },
+          {
+            "id": "u05-l07-c2",
+            "type": "officialActivity",
+            "titleEn": "PB p.56 Ex 1 · Sort into b, c, l Baskets",
+            "titleZh": "课本第 56 页 题 1 · 听音把单词放进 b / c / l 篮子",
+            "lilyGuideZh": "先听发音，选出每个词该放进哪一个字母篮子，做完后再听核对录音！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/pb-56.jpg",
+            "activityAudio": "audio/pb-5.14.mp3",
+            "items": [
+              {
+                "id": "u5-pb56-p1",
+                "promptEn": "1 · lamp",
+                "promptZh": "例题 · 第 1 词：书上已连到 l 篮子，lamp 首音是什么？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "答对啦！l-l-lamp，放进 l 篮子。",
+                "audioStart": 0.15,
+                "audioEnd": 3.7
+              },
+              {
+                "id": "u5-pb56-p2",
+                "promptEn": "2 · clock",
+                "promptZh": "第 2 词：听一听，clock 应该放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得很准！c-c-clock，放进 c 篮子。",
+                "audioStart": 5.3,
+                "audioEnd": 8.85
+              },
+              {
+                "id": "u5-pb56-p3",
+                "promptEn": "3 · banana",
+                "promptZh": "第 3 词：听一听，banana 应该放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！b-b-banana，放进 b 篮子。",
+                "audioStart": 10.45,
+                "audioEnd": 14.4
+              },
+              {
+                "id": "u5-pb56-p4",
+                "promptEn": "4 · bed",
+                "promptZh": "第 4 词：听一听，bed 应该放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！b-b-bed，放进 b 篮子。",
+                "audioStart": 16.0,
+                "audioEnd": 19.25
+              },
+              {
+                "id": "u5-pb56-p5",
+                "promptEn": "5 · computer",
+                "promptZh": "第 5 词：听一听，computer 应该放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "真棒！c-c-computer，放进 c 篮子。",
+                "audioStart": 20.9,
+                "audioEnd": 25.1
+              },
+              {
+                "id": "u5-pb56-p6",
+                "promptEn": "6 · legs",
+                "promptZh": "第 6 词：听一听，legs 应该放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "太棒了！l-l-legs，放进 l 篮子。",
+                "audioStart": 26.8,
+                "audioEnd": 30.65
+              }
+            ]
+          },
+          {
+            "id": "u05-l07-c3",
+            "type": "rolePlayMission",
+            "titleEn": "PB p.56 Ex 1 · Listen and Check (5.15)",
+            "titleZh": "课本第 56 页 题 1 · 听官方核对并大声跟读",
+            "lilyGuideZh": "现在播放官方核对录音 5.15，跟着一边核对一边大声读出每个首音和单词！",
+            "previewImages": [
+              "pages/pb-56.jpg"
+            ],
+            "missionAudio": "audio/pb-5.15.mp3",
+            "speakingPromptsEn": [
+              "l, l, lamp! l, l, legs!",
+              "c, c, clock! c, c, computer!",
+              "b, b, banana! b, b, bed!"
+            ]
+          },
+          {
+            "id": "u05-l07-c4",
+            "type": "officialActivity",
+            "titleEn": "PB p.56 Ex 2 · Count the Legs (Letter l)",
+            "titleZh": "课本第 56 页 题 2 · 字母 l 变小腿：数数有几条腿",
+            "lilyGuideZh": "看书页下方用字母 l 画出的小腿，数一数每种动物或家具各有几条腿！",
+            "activityMode": "chooseNumber",
+            "referenceImage": "pages/pb-56.jpg",
+            "items": [
+              {
+                "id": "u5-pb56-l1",
+                "promptEn": "How many legs has the cat got?",
+                "promptZh": "例题 · 小猫（cat）：书上已描好第一条 l，一共有几条腿？",
+                "image": null,
+                "options": [
+                  "2",
+                  "4"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！小猫有 4 条腿，写 4 个 l！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb56-l2",
+                "promptEn": "How many legs has the girl got?",
+                "promptZh": "女孩（girl）：数一数她有几条腿？",
+                "image": null,
+                "options": [
+                  "2",
+                  "4"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！女孩有 2 条腿，写 2 个 l！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb56-l3",
+                "promptEn": "How many legs has the table got?",
+                "promptZh": "桌子（table）：数一数它有几条腿？",
+                "image": null,
+                "options": [
+                  "2",
+                  "4"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "数得真准！桌子有 4 条腿，写 4 个 l！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb56-l4",
+                "promptEn": "How many legs has the bed got?",
+                "promptZh": "床（bed）：数一数它有几条腿？",
+                "image": null,
+                "options": [
+                  "2",
+                  "4"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！床有 4 条腿，写 4 个 l！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb56-l5",
+                "promptEn": "How many legs has the chair got?",
+                "promptZh": "椅子（chair）：数一数它有几条腿？",
+                "image": null,
+                "options": [
+                  "2",
+                  "4"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "很棒！椅子有 4 条腿，写 4 个 l！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb56-l6",
+                "promptEn": "How many legs has the bird got?",
+                "promptZh": "小鸟（bird）：数一数它有几条腿？",
+                "image": null,
+                "options": [
+                  "2",
+                  "4"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "完全正确！小鸟有 2 条腿，写 2 个 l！",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l07-c5",
+            "type": "officialActivity",
+            "titleEn": "AB p.56 Ex 1 · Put Words in the Baskets",
+            "titleZh": "活动册第 56 页 题 1 · 听音把 6 个词放进篮子",
+            "lilyGuideZh": "听录音 5.08，把每个词放进 b、c 还是 l 篮子里，完成后再听 5.09 核对！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-56.jpg",
+            "activityAudio": "audio/ab-5.08.mp3",
+            "printablePdf": "docs/ab-56.pdf",
+            "items": [
+              {
+                "id": "u5-ab56-p1",
+                "promptEn": "1 · lamp",
+                "promptZh": "第 1 词：听一听，lamp 放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "答对啦！lamp 首音是 l。",
+                "audioStart": 0.4,
+                "audioEnd": 3.8
+              },
+              {
+                "id": "u5-ab56-p2",
+                "promptEn": "2 · clock",
+                "promptZh": "第 2 词：听一听，clock 放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得很准！clock 首音是 c。",
+                "audioStart": 6.35,
+                "audioEnd": 9.6
+              },
+              {
+                "id": "u5-ab56-p3",
+                "promptEn": "3 · bag",
+                "promptZh": "第 3 词：听一听，bag 放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！bag 首音是 b。",
+                "audioStart": 12.15,
+                "audioEnd": 15.2
+              },
+              {
+                "id": "u5-ab56-p4",
+                "promptEn": "4 · carrot",
+                "promptZh": "第 4 词：听一听，carrot 放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "很棒！carrot 首音是 c。",
+                "audioStart": 17.75,
+                "audioEnd": 21.05
+              },
+              {
+                "id": "u5-ab56-p5",
+                "promptEn": "5 · book",
+                "promptZh": "第 5 词：听一听，book 放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！book 首音是 b。",
+                "audioStart": 23.55,
+                "audioEnd": 26.55
+              },
+              {
+                "id": "u5-ab56-p6",
+                "promptEn": "6 · legs",
+                "promptZh": "第 6 词：听一听，legs 放进哪个篮子？",
+                "image": null,
+                "options": [
+                  "b",
+                  "c",
+                  "l"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "太棒了！legs 首音是 l。",
+                "audioStart": 29.1,
+                "audioEnd": 32.45
+              }
+            ]
+          },
+          {
+            "id": "u05-l07-c6",
+            "type": "rolePlayMission",
+            "titleEn": "AB p.56 Ex 1 · Listen and Check (5.09)",
+            "titleZh": "活动册第 56 页 题 1 · 听官方答案核对",
+            "lilyGuideZh": "播放活动册核对录音 5.09，一边检查篮子里的词，一边跟着念出声！",
+            "previewImages": [
+              "pages/ab-56.jpg"
+            ],
+            "missionAudio": "audio/ab-5.09.mp3",
+            "speakingPromptsEn": [
+              "b: bag, book!",
+              "c: clock, carrot!",
+              "l: lamp, legs!"
+            ]
+          },
+          {
+            "id": "u05-l07-c7",
+            "type": "officialActivity",
+            "titleEn": "AB p.56 Ex 2 · What Has Got Legs?",
+            "titleZh": "活动册第 56 页 题 2 · 哪些东西长着腿？",
+            "lilyGuideZh": "观察活动册第 56 页底部的 7 张图，有腿的打 ✓，没有腿的打 ✗！",
+            "activityMode": "tickOrCross",
+            "referenceImage": "pages/ab-56.jpg",
+            "items": [
+              {
+                "id": "u5-ab56-l1",
+                "promptEn": "girl",
+                "promptZh": "例题 · 女孩（girl）：书上已圈出，她有腿吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "对啦！女孩有 2 条腿，打 ✓。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab56-l2",
+                "promptEn": "cat",
+                "promptZh": "小猫（cat）：它有腿吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！小猫有 4 条腿，打 ✓。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab56-l3",
+                "promptEn": "fish",
+                "promptZh": "小鱼（fish）：它有腿吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！小鱼没有腿，打 ✗。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab56-l4",
+                "promptEn": "burger",
+                "promptZh": "汉堡（burger）：它有腿吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "哈哈，没错！汉堡没有腿，打 ✗。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab56-l5",
+                "promptEn": "bird",
+                "promptZh": "小鸟（bird）：它有腿吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "很棒！小鸟有 2 条细细的腿，打 ✓。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab56-l6",
+                "promptEn": "lamp",
+                "promptZh": "台灯（lamp）：它有腿吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "看得真准！这盏台灯是底座，没有腿，打 ✗。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab56-l7",
+                "promptEn": "table",
+                "promptZh": "桌子（table）：它有腿吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太棒了！桌子有 4 条桌腿，打 ✓。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u05-l08",
+        "order": 8,
+        "kind": "crossCurricular",
+        "badge": "Cross-curricular",
+        "title": "Keeping Clean & Happy Teeth Craft",
+        "titleZh": "保持清洁",
+        "pbPage": 57,
+        "abPage": 57,
+        "outcomeZh": "学会洗脸、刷牙、洗手的英文表达，知道什么时候要洗手，并制作护牙手工转盘。",
+        "lilyOpeningZh": "认真看视频，记一记什么时候要洗手，还要留意视频结尾的两道小提问！",
+        "cards": [
+          {
+            "id": "u05-l08-c1",
+            "type": "videoPlayer",
+            "titleEn": "Keeping Clean Video",
+            "titleZh": "跨学科视频 · 保持干净讲卫生",
+            "lilyGuideZh": "认真看视频，记一记什么时候要洗手，还要留意视频结尾的两道小提问！",
+            "videoFile": "videos/u5-05-clil.mp4",
+            "vttFile": "videos/u5-05-clil.vtt"
+          },
+          {
+            "id": "u05-l08-c2",
+            "type": "officialActivity",
+            "titleEn": "Video Questions · Keeping Clean",
+            "titleZh": "视频小问答 · 他们在做什么？",
+            "lilyGuideZh": "回忆刚刚视频结尾的两道提问，选出正确的答案！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/pb-57.jpg",
+            "items": [
+              {
+                "id": "u5-clil-v1",
+                "promptEn": "What is the girl doing in the video?",
+                "promptZh": "视频问题 1：画面里的小女孩正在做什么？",
+                "image": null,
+                "options": [
+                  "washing her hands",
+                  "brushing her teeth",
+                  "reading a book"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "记性真棒！She's washing her hands（她在洗手）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-clil-v2",
+                "promptEn": "What is the boy doing in the video?",
+                "promptZh": "视频问题 2：画面里的小男孩正在做什么？",
+                "image": null,
+                "options": [
+                  "washing his hands",
+                  "washing his face",
+                  "playing with a dog"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！He's washing his face（他在洗脸）。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l08-c3",
+            "type": "pageExplore",
+            "titleEn": "PB p.57 · Three Clean Habits",
+            "titleZh": "课本第 57 页 · 点照片听讲卫生三件事",
+            "lilyGuideZh": "点图片跟读，点原声按钮听完整的问答。",
+            "pageImages": [
+              "pages/pb-57.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.16-full",
+                "titleEn": "Listen and say",
+                "titleZh": "听完整对话",
+                "file": "audio/pb-5.16.mp3",
+                "scriptEn": "I wash my face. I brush my teeth. I wash my hands.",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-pb57-face-scene",
+                "titleZh": "洗脸",
+                "titleEn": "Part 1",
+                "file": "audio/pb-5.16.mp3",
+                "audioStart": 0.2,
+                "audioEnd": 19.0
+              },
+              {
+                "id": "u5-pb57-teeth-scene",
+                "titleZh": "刷牙",
+                "titleEn": "Part 2",
+                "file": "audio/pb-5.16.mp3",
+                "audioStart": 19.2,
+                "audioEnd": 32.7
+              },
+              {
+                "id": "u5-pb57-hands-scene",
+                "titleZh": "洗手",
+                "titleEn": "Part 3",
+                "file": "audio/pb-5.16.mp3",
+                "audioStart": 32.85,
+                "audioEnd": 45.4
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-pb57-face",
+                "labelEn": "I wash my face.",
+                "labelZh": "我洗脸",
+                "x": 0.23,
+                "y": 0.31,
+                "radius": 0.075,
+                "spokenEn": "I wash my face.",
+                "audio": "audio/pb-5.16.mp3",
+                "audioStart": 8.76,
+                "audioEnd": 11.3
+              },
+              {
+                "id": "u5-pb57-teeth",
+                "labelEn": "I brush my teeth.",
+                "labelZh": "我刷牙",
+                "x": 0.515,
+                "y": 0.31,
+                "radius": 0.075,
+                "spokenEn": "I brush my teeth.",
+                "audio": "audio/pb-5.16.mp3",
+                "audioStart": 27.92,
+                "audioEnd": 30.26
+              },
+              {
+                "id": "u5-pb57-hands",
+                "labelEn": "I wash my hands.",
+                "labelZh": "我每天洗很多次手。",
+                "x": 0.79,
+                "y": 0.31,
+                "radius": 0.075,
+                "spokenEn": "I wash my hands a lot of times every day!",
+                "audio": "audio/pb-5.16.mp3",
+                "audioStart": 40.41,
+                "audioEnd": 45.29
+              }
+            ]
+          },
+          {
+            "id": "u05-l08-c4",
+            "type": "officialActivity",
+            "titleEn": "PB p.57 Ex 2 · Listen and Match",
+            "titleZh": "课本第 57 页 题 2 · 听录音选对应习惯",
+            "lilyGuideZh": "听每一段录音，选出小朋友正在做的那一件讲卫生的事！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/pb-57.jpg",
+            "activityAudio": "audio/pb-5.16.mp3",
+            "items": [
+              {
+                "id": "u5-pb57-m1",
+                "promptEn": "Listen · Which habit is this?",
+                "promptZh": "第 1 段录音：女孩早上起来在做什么？",
+                "image": null,
+                "options": [
+                  "I wash my face.",
+                  "I brush my teeth.",
+                  "I wash my hands."
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "听得真准！I wash my face.（我洗脸。）",
+                "audioStart": 0.2,
+                "audioEnd": 19.0
+              },
+              {
+                "id": "u5-pb57-m2",
+                "promptEn": "Listen · Which habit is this?",
+                "promptZh": "第 2 段录音：男孩早晚都在做什么？",
+                "image": null,
+                "options": [
+                  "I wash my face.",
+                  "I brush my teeth.",
+                  "I wash my hands."
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！I brush my teeth.（我刷牙。）",
+                "audioStart": 19.2,
+                "audioEnd": 32.7
+              },
+              {
+                "id": "u5-pb57-m3",
+                "promptEn": "Listen · Which habit is this?",
+                "promptZh": "第 3 段录音：玩耍完和吃饭前要做什么？",
+                "image": null,
+                "options": [
+                  "I wash my face.",
+                  "I brush my teeth.",
+                  "I wash my hands."
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "很棒！I wash my hands.（我洗手。）",
+                "audioStart": 32.85,
+                "audioEnd": 45.4
+              }
+            ]
+          },
+          {
+            "id": "u05-l08-c5",
+            "type": "officialActivity",
+            "titleEn": "PB p.57 Ex 3 · When Do You Wash Your Hands?",
+            "titleZh": "课本第 57 页 题 3 · 什么时候要洗手？（多选 3 项）",
+            "lilyGuideZh": "先听录音 5.17，再从 5 个生活场景里选出【需要洗手】的 3 项！",
+            "activityMode": "multiPick",
+            "referenceImage": "pages/pb-57.jpg",
+            "activityAudio": "audio/pb-5.17.mp3",
+            "items": [
+              {
+                "id": "u5-wash-book",
+                "promptEn": "Read a book",
+                "promptZh": "看书",
+                "image": null,
+                "options": [],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-wash-dog",
+                "promptEn": "Play with a dog",
+                "promptZh": "摸小狗后",
+                "image": null,
+                "options": [],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-wash-eat",
+                "promptEn": "Before eating",
+                "promptZh": "吃饭前",
+                "image": null,
+                "options": [],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-wash-toilet",
+                "promptEn": "After the toilet",
+                "promptZh": "上完厕所后",
+                "image": null,
+                "options": [],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-wash-game",
+                "promptEn": "Play a game",
+                "promptZh": "玩桌游",
+                "image": null,
+                "options": [],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ],
+            "multiPickTargetIDs": [
+              "u5-wash-dog",
+              "u5-wash-eat",
+              "u5-wash-toilet"
+            ]
+          },
+          {
+            "id": "u05-l08-c6",
+            "type": "officialActivity",
+            "titleEn": "AB p.57 Ex 1 · What's Missing?",
+            "titleZh": "活动册第 57 页 题 1 · 找找少了什么清洁工具",
+            "lilyGuideZh": "看看活动册第 57 页上方 3 幅画，帮每个卫生习惯配上对应的清洁物品！",
+            "activityMode": "matchPairs",
+            "referenceImage": "pages/ab-57.jpg",
+            "printablePdf": "docs/ab-57.pdf",
+            "pairs": [
+              {
+                "id": "u5-ab57-p1",
+                "leftEn": "brush my teeth",
+                "leftImage": null,
+                "rightEn": "toothbrush",
+                "rightImage": null
+              },
+              {
+                "id": "u5-ab57-p2",
+                "leftEn": "wash my face",
+                "leftImage": null,
+                "rightEn": "sink and water",
+                "rightImage": null
+              },
+              {
+                "id": "u5-ab57-p3",
+                "leftEn": "wash my hands",
+                "leftImage": null,
+                "rightEn": "soap",
+                "rightImage": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l08-c7",
+            "type": "officialActivity",
+            "titleEn": "AB p.57 Ex 2 · Who Is Keeping Clean?",
+            "titleZh": "活动册第 57 页 题 2 · 谁在保持干净？",
+            "lilyGuideZh": "观察活动册第 57 页下方的 4 张照片，正在保持干净的打 ✓，不是的打 ✗！",
+            "activityMode": "tickOrCross",
+            "referenceImage": "pages/ab-57.jpg",
+            "items": [
+              {
+                "id": "u5-ab57-c1",
+                "promptEn": "1 · Boy eating berries with dirty fingers",
+                "promptZh": "图 1：男孩直接抓浆果往嘴里塞，这是在清洁吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "看得真准！他在吃东西，不是在清洁，选 ✗。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab57-c2",
+                "promptEn": "2 · Girl washing her hands",
+                "promptZh": "例题 · 图 2：书上已打好 ✓，女孩正在洗手保持干净吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！她正在用清水认真洗手，打 ✓！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab57-c3",
+                "promptEn": "3 · Boy brushing his teeth",
+                "promptZh": "图 3：小男孩正在刷牙，这是在保持干净吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！他在认真刷牙护齿，打 ✓！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ab57-c4",
+                "promptEn": "4 · Girl with a messy berry mouth",
+                "promptZh": "图 4：女孩嘴边全是紫红果汁，这是干净状态吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "哈哈，选对啦！吃完要赶紧洗脸擦嘴，这里选 ✗。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l08-c8",
+            "type": "rolePlayMission",
+            "titleEn": "Craft · Happy Teeth Spinner",
+            "titleZh": "保护牙齿",
+            "lilyGuideZh": "看图说一说，怎样让牙齿保持干净？",
+            "previewImages": [
+              "pages/craft-05.jpg"
+            ],
+            "referenceImage": "pages/craft-05.jpg",
+            "printablePdf": "docs/craft-05.pdf",
+            "speakingPromptsEn": [
+              "I brush my teeth.",
+              "I've got happy teeth!",
+              "I wash my face and wash my hands."
+            ],
+            "paperGuideZh": "打印 craft-05.pdf 剪下转盘，中间用图钉和回形针做指针，用铅笔涂脏 5 颗牙齿；转到护牙好物就说 I've got happy teeth 并擦干净一颗牙！"
+          }
+        ]
+      },
+      {
+        "id": "u05-l09",
+        "order": 9,
+        "kind": "story",
+        "badge": "Story",
+        "title": "The Friendly Family · One of the Family",
+        "titleZh": "我是家里的一员",
+        "pbPage": 58,
+        "abPage": 58,
+        "outcomeZh": "看懂并复述友好一家动画故事，体会卡梅隆从难过吃醋到开心微笑的心情变化。",
+        "lilyOpeningZh": "卡梅隆看到吉姆一直抱着新玩具怪兽，有点吃醋难过啦！快看看海鸥弗里达怎么安慰他吧！",
+        "cards": [
+          {
+            "id": "u05-l09-c1",
+            "type": "videoPlayer",
+            "titleEn": "The Friendly Family Story Video",
+            "titleZh": "友好一家动画故事",
+            "lilyGuideZh": "专心看动画故事，留意卡梅隆的心情怎么从难过变成大大的笑容！",
+            "videoFile": "videos/u5-06-story.mp4",
+            "vttFile": "videos/u5-06-story.vtt"
+          },
+          {
+            "id": "u05-l09-c2",
+            "type": "pageExplore",
+            "titleEn": "PB p.58 · Tap Each Story Frame",
+            "titleZh": "课本第 58 页 · 点 6 格漫画精听原声",
+            "lilyGuideZh": "点格号听整段对白，点图里的小喇叭练习一句。",
+            "pageImages": [
+              "pages/pb-58.jpg"
+            ],
+            "audioTracks": [
+              {
+                "id": "pb-5.18-full",
+                "titleEn": "Full story audio",
+                "titleZh": "听完整故事",
+                "file": "audio/pb-5.18.mp3",
+                "scriptEn": "He's Jim's favourite monster, but you're one of the family!",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-st-1-scene",
+                "titleZh": "第 1 格",
+                "titleEn": "Part 1",
+                "file": "audio/pb-5.18.mp3",
+                "audioStart": 17.5,
+                "audioEnd": 39.5
+              },
+              {
+                "id": "u5-st-2-scene",
+                "titleZh": "第 2 格",
+                "titleEn": "Part 2",
+                "file": "audio/pb-5.18.mp3",
+                "audioStart": 42.0,
+                "audioEnd": 61.5
+              },
+              {
+                "id": "u5-st-3-scene",
+                "titleZh": "第 3 格",
+                "titleEn": "Part 3",
+                "file": "audio/pb-5.18.mp3",
+                "audioStart": 67.3,
+                "audioEnd": 89.0
+              },
+              {
+                "id": "u5-st-4-scene",
+                "titleZh": "第 4 格",
+                "titleEn": "Part 4",
+                "file": "audio/pb-5.18.mp3",
+                "audioStart": 92.0,
+                "audioEnd": 112.6
+              },
+              {
+                "id": "u5-st-5-scene",
+                "titleZh": "第 5 格",
+                "titleEn": "Part 5",
+                "file": "audio/pb-5.18.mp3",
+                "audioStart": 119.3,
+                "audioEnd": 131.5
+              },
+              {
+                "id": "u5-st-6-scene",
+                "titleZh": "第 6 格",
+                "titleEn": "Part 6",
+                "file": "audio/pb-5.18.mp3",
+                "audioStart": 137.4,
+                "audioEnd": 161.5
+              }
+            ],
+            "hotspots": [
+              {
+                "id": "u5-st-1",
+                "labelEn": "1 · He's Jim's favourite.",
+                "labelZh": "第 1 格：他是吉姆的最爱",
+                "x": 0.265,
+                "y": 0.27,
+                "radius": 0.075,
+                "spokenEn": "He's got one, two, three legs.",
+                "audio": "audio/pb-5.18.mp3",
+                "audioStart": 27.58,
+                "audioEnd": 33.15
+              },
+              {
+                "id": "u5-st-2",
+                "labelEn": "2 · One big yellow eye",
+                "labelZh": "第 2 格：一只黄色大眼",
+                "x": 0.73,
+                "y": 0.27,
+                "radius": 0.075,
+                "spokenEn": "You've got two beautiful eyes, Cameron.",
+                "audio": "audio/pb-5.18.mp3",
+                "audioStart": 53.9,
+                "audioEnd": 59.62
+              },
+              {
+                "id": "u5-st-3",
+                "labelEn": "3 · Short blue hair",
+                "labelZh": "第 3 格：他没有橙色长发",
+                "x": 0.265,
+                "y": 0.535,
+                "radius": 0.075,
+                "spokenEn": "He hasn't got long orange hair.",
+                "audio": "audio/pb-5.18.mp3",
+                "audioStart": 69.52,
+                "audioEnd": 74.74
+              },
+              {
+                "id": "u5-st-4",
+                "labelEn": "4 · Come with me!",
+                "labelZh": "第 4 格：跟我来吧",
+                "x": 0.73,
+                "y": 0.535,
+                "radius": 0.075,
+                "spokenEn": "You've got good friends and family.",
+                "audio": "audio/pb-5.18.mp3",
+                "audioStart": 104.84,
+                "audioEnd": 109.78
+              },
+              {
+                "id": "u5-st-5",
+                "labelEn": "5 · A picture of you",
+                "labelZh": "第 5 格：墙上有你的照片",
+                "x": 0.265,
+                "y": 0.8,
+                "radius": 0.075,
+                "spokenEn": "Look at these pictures of the family, Cameron.",
+                "audio": "audio/pb-5.18.mp3",
+                "audioStart": 119.5,
+                "audioEnd": 124.5
+              },
+              {
+                "id": "u5-st-6",
+                "labelEn": "6 · One of the family!",
+                "labelZh": "第 6 格：我是家里的一员",
+                "x": 0.73,
+                "y": 0.8,
+                "radius": 0.075,
+                "spokenEn": "You're one of the family!"
+              }
+            ]
+          },
+          {
+            "id": "u05-l09-c3",
+            "type": "officialActivity",
+            "titleEn": "Story Check · Cameron & the Monster",
+            "titleZh": "故事小测验 · 细节大比拼",
+            "lilyGuideZh": "刚刚的漫画故事听懂了吗？回答 3 个关于玩具怪兽和卡梅隆的小问题！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/pb-58.jpg",
+            "items": [
+              {
+                "id": "u5-st-q1",
+                "promptEn": "What colour is the monster's hair?",
+                "promptZh": "第 1 题：玩具小怪兽的头发是什么颜色的？",
+                "image": null,
+                "options": [
+                  "long orange hair",
+                  "short blue hair",
+                  "long yellow hair"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！玩具小怪兽是短短的蓝色头发（short blue hair）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-st-q2",
+                "promptEn": "What does Frida show Cameron on the wall?",
+                "promptZh": "第 2 题：弗里达带卡梅隆在墙上看到了什么？",
+                "image": null,
+                "options": [
+                  "a green bus",
+                  "a big book",
+                  "a picture of Cameron"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "记性真棒！墙上挂着全家福，里面还有卡梅隆的照片！",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-st-q3",
+                "promptEn": "What does Cameron happily say at the end?",
+                "promptZh": "第 3 题：最后卡梅隆开心地说了哪句话？",
+                "image": null,
+                "options": [
+                  "I'm one of the family!",
+                  "He's got four legs!",
+                  "Goodbye!"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "真暖心！I'm one of the family!（我是家里的一员！）",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l09-c4",
+            "type": "officialActivity",
+            "titleEn": "AB p.58 Ex 1 · How Does Cameron Feel?",
+            "titleZh": "活动册第 58 页 题 1 · 听音判断卡梅隆的心情",
+            "lilyGuideZh": "听每一格的对话原声，看看卡梅隆是难过（sad）还是开心（happy）！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ab-58.jpg",
+            "activityAudio": "audio/ab-5.10.mp3",
+            "printablePdf": "docs/ab-58.pdf",
+            "items": [
+              {
+                "id": "u5-ab58-q1",
+                "promptEn": "Frame 1 · How does Cameron feel?",
+                "promptZh": "例题 · 第 1 格：书上已画好难过嘴角，卡梅隆现在开心还是难过？",
+                "image": null,
+                "options": [
+                  "happy",
+                  "sad"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "对啦！第 1 格卡梅隆吃醋难过（sad）。",
+                "audioStart": 0.4,
+                "audioEnd": 27.0
+              },
+              {
+                "id": "u5-ab58-q2",
+                "promptEn": "Frame 2 · How does Cameron feel?",
+                "promptZh": "第 2 格：听一听，卡梅隆眼泪汪汪的，他是开心还是难过？",
+                "image": null,
+                "options": [
+                  "happy",
+                  "sad"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "答对啦！第 2 格他还是很伤心（sad）。",
+                "audioStart": 30.6,
+                "audioEnd": 53.6
+              },
+              {
+                "id": "u5-ab58-q3",
+                "promptEn": "Frame 3 · How does Cameron feel?",
+                "promptZh": "第 3 格：听一听，卡梅隆吃不下小鱼干，他是什么心情？",
+                "image": null,
+                "options": [
+                  "happy",
+                  "sad"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！第 3 格卡梅隆依然难过（sad）。",
+                "audioStart": 58.3,
+                "audioEnd": 85.5
+              },
+              {
+                "id": "u5-ab58-q4",
+                "promptEn": "Frame 4 · How does Cameron feel?",
+                "promptZh": "第 4 格：听一听，卡梅隆趴在猫碗旁哭鼻子，他是什么心情？",
+                "image": null,
+                "options": [
+                  "happy",
+                  "sad"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得很准！第 4 格他还是很委屈难过（sad）。",
+                "audioStart": 88.4,
+                "audioEnd": 113.0
+              },
+              {
+                "id": "u5-ab58-q5",
+                "promptEn": "Frame 5 · How does Cameron feel?",
+                "promptZh": "第 5 格：听一听，看到墙上自己的照片，卡梅隆是什么心情？",
+                "image": null,
+                "options": [
+                  "happy",
+                  "sad"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太棒了！他发出呼噜呼噜的声音，开心起来啦（happy）！",
+                "audioStart": 118.9,
+                "audioEnd": 136.6
+              },
+              {
+                "id": "u5-ab58-q6",
+                "promptEn": "Frame 6 · How does Cameron feel?",
+                "promptZh": "第 6 格：听一听，卡梅隆和玩具怪兽坐在一起，他是什么心情？",
+                "image": null,
+                "options": [
+                  "happy",
+                  "sad"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "暖心结局！他笑得合不拢嘴，超级开心（happy）！",
+                "audioStart": 141.2,
+                "audioEnd": 166.0
+              }
+            ]
+          },
+          {
+            "id": "u05-l09-c5",
+            "type": "rolePlayMission",
+            "titleEn": "Role Play · Cameron & Frida",
+            "titleZh": "故事配音 · 演一演卡梅隆与弗里达",
+            "lilyGuideZh": "扮演暖心的弗里达或可爱的卡梅隆，把这几句暖心台词读出来吧！",
+            "previewImages": [
+              "pages/pb-58.jpg"
+            ],
+            "missionAudio": "audio/pb-5.18.mp3",
+            "speakingPromptsEn": [
+              "You've got two beautiful eyes, Cameron.",
+              "You've got good friends and family.",
+              "There's a picture of you!",
+              "I'm one of the family!"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u05-l10",
+        "order": 10,
+        "kind": "review",
+        "badge": "Review & Unit Test",
+        "title": "Review, Extension Test & Home Booklet",
+        "titleZh": "复习与测验",
+        "pbPage": 59,
+        "abPage": 59,
+        "outcomeZh": "综合复习身体词汇与 He/She's got / hasn't got 句型，完成单元拓展测验与家庭小册子。",
+        "lilyOpeningZh": "听录音对每只怪兽的描述，找出它对应的公园身体位置！",
+        "cards": [
+          {
+            "id": "u05-l10-c1",
+            "type": "officialActivity",
+            "titleEn": "PB p.59 Ex 1 · Stick the Five Monsters",
+            "titleZh": "听音找位置",
+            "lilyGuideZh": "听录音对每只怪兽的描述，找出它对应的公园身体位置！",
+            "activityMode": "stickerPlace",
+            "referenceImage": "pages/pb-59.jpg",
+            "activityAudio": "audio/pb-5.19.mp3",
+            "items": [
+              {
+                "id": "u5-pb59-m1",
+                "promptEn": "1 · Happy boy, 4 purple eyes, big green mouth, long purple hair, 4 long legs",
+                "promptZh": "第 1 只怪兽：听听特征，它在公园的哪个位置？",
+                "image": null,
+                "options": [
+                  "树下红色四长腿怪兽",
+                  "右下橘条纹三短腿怪兽",
+                  "长椅上蓝色四长腿怪兽",
+                  "左下橘毛四短腿怪兽",
+                  "右侧蓝白条纹三长腿怪兽"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "找对啦！长椅上蓝色四长腿的开心男孩就是 1 号怪兽！",
+                "audioStart": 0.05,
+                "audioEnd": 39.2
+              },
+              {
+                "id": "u5-pb59-m2",
+                "promptEn": "2 · Sad girl, small green mouth, short purple hair, 4 long legs",
+                "promptZh": "第 2 只怪兽：听听特征，她在公园的哪个位置？",
+                "image": null,
+                "options": [
+                  "树下红色四长腿怪兽",
+                  "右下橘条纹三短腿怪兽",
+                  "长椅上蓝色四长腿怪兽",
+                  "左下橘毛四短腿怪兽",
+                  "右侧蓝白条纹三长腿怪兽"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "太准了！树下气球破了、很难过的红色四长腿女孩是 2 号！",
+                "audioStart": 40.8,
+                "audioEnd": 66.0
+              },
+              {
+                "id": "u5-pb59-m3",
+                "promptEn": "3 · Sad boy, long yellow hair, 4 purple eyes, small blue mouth",
+                "promptZh": "第 3 只怪兽：听听特征，他在公园的哪个位置？",
+                "image": null,
+                "options": [
+                  "树下红色四长腿怪兽",
+                  "右下橘条纹三短腿怪兽",
+                  "长椅上蓝色四长腿怪兽",
+                  "左下橘毛四短腿怪兽",
+                  "右侧蓝白条纹三长腿怪兽"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "没错！左下角掉冰淇淋的橘毛长黄发男孩是 3 号！",
+                "audioStart": 67.8,
+                "audioEnd": 91.0
+              },
+              {
+                "id": "u5-pb59-m4",
+                "promptEn": "4 · Happy girl, long purple hair, 1 big green eye, 3 long legs",
+                "promptZh": "第 4 只怪兽：听听特征，她在公园的哪个位置？",
+                "image": null,
+                "options": [
+                  "树下红色四长腿怪兽",
+                  "右下橘条纹三短腿怪兽",
+                  "长椅上蓝色四长腿怪兽",
+                  "左下橘毛四短腿怪兽",
+                  "右侧蓝白条纹三长腿怪兽"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "答对啦！右侧蓝白条纹、一只大绿眼的三长腿女孩是 4 号！",
+                "audioStart": 92.8,
+                "audioEnd": 130.2
+              },
+              {
+                "id": "u5-pb59-m5",
+                "promptEn": "5 · Happy boy, short yellow hair, 4 small ears, big blue mouth",
+                "promptZh": "第 5 只怪兽：听听特征，他在公园的哪个位置？",
+                "image": null,
+                "options": [
+                  "树下红色四长腿怪兽",
+                  "右下橘条纹三短腿怪兽",
+                  "长椅上蓝色四长腿怪兽",
+                  "左下橘毛四短腿怪兽",
+                  "右侧蓝白条纹三长腿怪兽"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "完全正确！右下角橘条纹、短黄发四小耳的男孩是 5 号！",
+                "audioStart": 132.2,
+                "audioEnd": 162.8
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c2",
+            "type": "officialActivity",
+            "titleEn": "PB p.59 Ex 2 · What Have They Got?",
+            "titleZh": "课本第 59 页 题 2 · 听音配对书和铅笔",
+            "lilyGuideZh": "再听一遍 4 号和 5 号怪兽的结尾提示，选出他们各自拥有哪件学习用品！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/pb-59.jpg",
+            "activityAudio": "audio/pb-5.20.mp3",
+            "items": [
+              {
+                "id": "u5-pb59-o1",
+                "promptEn": "1 · What has the blue-striped girl monster got?",
+                "promptZh": "第 1 题：听一听，一只绿眼睛的女孩怪兽有什么？",
+                "image": null,
+                "options": [
+                  "a book",
+                  "a pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得很准！She's got a pencil（一支铅笔）。",
+                "audioStart": 0.15,
+                "audioEnd": 37.0
+              },
+              {
+                "id": "u5-pb59-o2",
+                "promptEn": "2 · What has the small orange boy monster got?",
+                "promptZh": "第 2 题：听一听，短黄发四只小耳朵的男孩怪兽有什么？",
+                "image": null,
+                "options": [
+                  "a book",
+                  "a pencil"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！He's got a book（一本书）。",
+                "audioStart": 39.0,
+                "audioEnd": 69.5
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c3",
+            "type": "officialActivity",
+            "titleEn": "AB p.59 Ex 1A · Listen and choose",
+            "titleZh": "活动册第 59 页 题 1（选颜色部分）· 马克一家涂什么颜色？",
+            "lilyGuideZh": "听录音 5.11，先帮马克一家人选出 4 处需要涂上的颜色！",
+            "activityMode": "colourPick",
+            "referenceImage": "pages/ab-59.jpg",
+            "activityAudio": "audio/ab-5.11.mp3",
+            "printablePdf": "docs/ab-59.pdf",
+            "items": [
+              {
+                "id": "u5-ab59-c1",
+                "promptEn": "1 · Colour Mark's dad's hair.",
+                "promptZh": "例题 · 第 1 处：书上已给爸爸头发涂色，听听是什么颜色？",
+                "image": null,
+                "options": [
+                  "black",
+                  "brown",
+                  "green",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "对啦！Mark's dad's got black hair（黑头发）。",
+                "audioStart": 0.05,
+                "audioEnd": 32.7
+              },
+              {
+                "id": "u5-ab59-c2",
+                "promptEn": "2 · Colour Mark's hair.",
+                "promptZh": "第 2 处：听一听，给桌边男孩马克的头发涂什么颜色？",
+                "image": null,
+                "options": [
+                  "black",
+                  "brown",
+                  "green",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得真准！马克是短短的棕色头发（brown）。",
+                "audioStart": 33.2,
+                "audioEnd": 50.0
+              },
+              {
+                "id": "u5-ab59-c3",
+                "promptEn": "3 · Colour Mum's eyes.",
+                "promptZh": "第 3 处：听一听，给沙发上妈妈的大眼睛涂什么颜色？",
+                "image": null,
+                "options": [
+                  "black",
+                  "brown",
+                  "green",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "答对啦！妈妈有一双绿色大眼睛（green）。",
+                "audioStart": 51.5,
+                "audioEnd": 74.5
+              },
+              {
+                "id": "u5-ab59-c4",
+                "promptEn": "5 · Colour the bird's legs.",
+                "promptZh": "第 5 处：听一听，给蓝色小鸟的长腿涂什么颜色？",
+                "image": null,
+                "options": [
+                  "black",
+                  "brown",
+                  "green",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "很棒！小鸟的长腿是黄色的（yellow）。",
+                "audioStart": 95.9,
+                "audioEnd": 126.8
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c4",
+            "type": "officialActivity",
+            "titleEn": "AB p.59 Ex 1B · Listen and Draw",
+            "titleZh": "听描述找物品",
+            "lilyGuideZh": "听一听，选出图里缺少的东西。",
+            "activityMode": "listenAndFind",
+            "referenceImage": "pages/ab-59.jpg",
+            "activityAudio": "audio/ab-5.11.mp3",
+            "printablePdf": "docs/ab-59.pdf",
+            "items": [
+              {
+                "id": "u5-ab59-d4",
+                "promptEn": "4 · What do you draw for Mark?",
+                "promptZh": "第 4 题：听一听，在马克嘴边/盘子里添画什么水果？",
+                "image": null,
+                "options": [
+                  "a watermelon",
+                  "a big apple",
+                  "grapes"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听对了！He's got a big apple（画一个大苹果）。",
+                "audioStart": 76.4,
+                "audioEnd": 94.0
+              },
+              {
+                "id": "u5-ab59-d6",
+                "promptEn": "6 · What do you draw in Mark's bag?",
+                "promptZh": "第 6 题：听一听，在桌下红色书包里添画什么？",
+                "image": null,
+                "options": [
+                  "a pencil",
+                  "a small boat",
+                  "a big book"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "答对啦！Draw a big book in the bag（在书包里画一本大书）。",
+                "audioStart": 128.7,
+                "audioEnd": 152.8
+              },
+              {
+                "id": "u5-ab59-d7",
+                "promptEn": "7 · What do you draw on the purple monster?",
+                "promptZh": "第 7 题：听一听，给桌下紫色小怪兽再添画什么？",
+                "image": null,
+                "options": [
+                  "three blue eyes",
+                  "two big ears",
+                  "two long legs"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "太仔细啦！怪兽原本有 4 只大耳朵，图上只有 2 只，再画 two big ears！",
+                "audioStart": 154.7,
+                "audioEnd": 182.5
+              }
+            ],
+            "paperGuideZh": "可以打开原页，在纸上完成涂色、描画或连线。"
+          },
+          {
+            "id": "u05-l10-c5",
+            "type": "rolePlayMission",
+            "titleEn": "Unit 5 Poster · My Body",
+            "titleZh": "描述外貌",
+            "lilyGuideZh": "指一指图中的人物和动物，用英语介绍它们的外貌。",
+            "previewImages": [
+              "pages/poster.jpg"
+            ],
+            "referenceImage": "pages/poster.jpg",
+            "printablePdf": "docs/poster.pdf",
+            "speakingPromptsEn": [
+              "He's got big eyes and short hair.",
+              "She's got long hair and a big mouth.",
+              "He hasn't got long legs.",
+              "I wash my hands and brush my teeth."
+            ],
+            "paperGuideZh": "可打印高清海报贴在墙上，每天指着画面用 He's / She's got 和形容词玩抢答游戏！"
+          },
+          {
+            "id": "u05-l10-c6",
+            "type": "officialActivity",
+            "titleEn": "Extension Test p.1 · Read and Number",
+            "titleZh": "单元拓展测验 第 1 页 · 读句子找怪兽编号",
+            "lilyGuideZh": "仔细读每一句英文，数清眼睛、耳朵、嘴巴和腿的数量，选出对应的怪兽编号！",
+            "activityMode": "chooseNumber",
+            "referenceImage": "pages/ext-01.jpg",
+            "printablePdf": "docs/ext-01.pdf",
+            "items": [
+              {
+                "id": "u5-ext1-a",
+                "promptEn": "a · He's got two ears, one eye and four legs.",
+                "promptZh": "例题 · a：卷面已写好 2，有 2 只耳朵、1 只眼、4 条腿的男孩怪兽是几号？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！2 号怪兽有两只耳、一只眼、四条腿。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext1-b",
+                "promptEn": "b · She's got one ear, one eye and long hair.",
+                "promptZh": "b：1 只耳朵、1 只眼睛、长头发的女孩怪兽是几号？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "答对啦！5 号女孩怪兽头顶 1 只耳朵、1 只眼。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext1-c",
+                "promptEn": "c · He's got one ear, two mouths and three legs.",
+                "promptZh": "c：1 只耳朵、2 个嘴巴、3 条腿的男孩怪兽是几号？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "optionImages": null,
+                "correctIndex": 5,
+                "feedbackZh": "看得很准！6 号男孩怪兽有 1 只耳、2 个嘴、3 条腿。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext1-d",
+                "promptEn": "d · She's got one ear, three legs and two mouths.",
+                "promptZh": "d：1 只耳朵、3 条腿、2 个嘴巴的女孩怪兽是几号？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！1 号扎辫子的女孩怪兽有 1 只耳、3 条腿、2 个嘴。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext1-e",
+                "promptEn": "e · He's got two ears, one eye and two legs.",
+                "promptZh": "e：2 只耳朵、1 只眼睛、2 条腿的男孩怪兽是几号？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "很棒！4 号男孩怪兽有 2 只耳、1 只眼、2 条腿。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext1-f",
+                "promptEn": "f · She's got one eye, two ears and long hair.",
+                "promptZh": "f：1 只眼睛、2 只耳朵、长头发的女孩怪兽是几号？",
+                "image": null,
+                "options": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "太棒了！3 号女孩怪兽有 1 只眼、2 只耳、长头发。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c7",
+            "type": "officialActivity",
+            "titleEn": "Extension Test p.2 · Listen and Number",
+            "titleZh": "单元拓展测验 第 2 页 · 听录音标序号",
+            "lilyGuideZh": "听测试原声 Track 6，判断第 1 到第 6 题分别在说图 a 还是图 b 里的哪位家人！",
+            "activityMode": "pictureMatch",
+            "referenceImage": "pages/ext-02.jpg",
+            "activityAudio": "audio/ext-tr06.mp3",
+            "printablePdf": "docs/ext-02.pdf",
+            "items": [
+              {
+                "id": "u5-ext2-q1",
+                "promptEn": "1 · Dad hasn't got hair or watermelon.",
+                "promptZh": "例题 · 第 1 题：卷面已在图 b 爸爸旁标好 1，听听是谁？",
+                "image": null,
+                "options": [
+                  "图 a · 爸爸",
+                  "图 a · 妹妹",
+                  "图 a · 弟弟",
+                  "图 b · 爸爸",
+                  "图 b · 妹妹",
+                  "图 b · 弟弟"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "没错！第 1 题是图 b 里没有头发和西瓜的爸爸。",
+                "audioStart": 11.2,
+                "audioEnd": 23.5
+              },
+              {
+                "id": "u5-ext2-q2",
+                "promptEn": "2 · My sister has got a cat, a book and a computer.",
+                "promptZh": "第 2 题：听一听，这一段说的是哪幅图里的谁？",
+                "image": null,
+                "options": [
+                  "图 a · 爸爸",
+                  "图 a · 妹妹",
+                  "图 a · 弟弟",
+                  "图 b · 爸爸",
+                  "图 b · 妹妹",
+                  "图 b · 弟弟"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "听得真准！第 2 题是图 a 里抱着猫、拿着书的妹妹。",
+                "audioStart": 24.6,
+                "audioEnd": 41.65
+              },
+              {
+                "id": "u5-ext2-q3",
+                "promptEn": "3 · My brother hasn't got a boat or crayons.",
+                "promptZh": "第 3 题：听一听，这一段说的是哪幅图里的谁？",
+                "image": null,
+                "options": [
+                  "图 a · 爸爸",
+                  "图 a · 妹妹",
+                  "图 a · 弟弟",
+                  "图 b · 爸爸",
+                  "图 b · 妹妹",
+                  "图 b · 弟弟"
+                ],
+                "optionImages": null,
+                "correctIndex": 5,
+                "feedbackZh": "答对啦！第 3 题是图 b 里没有小船和蜡笔的弟弟。",
+                "audioStart": 42.25,
+                "audioEnd": 58.05
+              },
+              {
+                "id": "u5-ext2-q4",
+                "promptEn": "4 · My brother has got a boat and crayons.",
+                "promptZh": "第 4 题：听一听，这一段说的是哪幅图里的谁？",
+                "image": null,
+                "options": [
+                  "图 a · 爸爸",
+                  "图 a · 妹妹",
+                  "图 a · 弟弟",
+                  "图 b · 爸爸",
+                  "图 b · 妹妹",
+                  "图 b · 弟弟"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "没错！第 4 题是图 a 里有小船和蜡笔的弟弟。",
+                "audioStart": 59.4,
+                "audioEnd": 73.75
+              },
+              {
+                "id": "u5-ext2-q5",
+                "promptEn": "5 · Dad has got hair and watermelon.",
+                "promptZh": "第 5 题：听一听，这一段说的是哪幅图里的谁？",
+                "image": null,
+                "options": [
+                  "图 a · 爸爸",
+                  "图 a · 妹妹",
+                  "图 a · 弟弟",
+                  "图 b · 爸爸",
+                  "图 b · 妹妹",
+                  "图 b · 弟弟"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "很棒！第 5 题是图 a 里有头发、吃西瓜的爸爸。",
+                "audioStart": 76.1,
+                "audioEnd": 86.85
+              },
+              {
+                "id": "u5-ext2-q6",
+                "promptEn": "6 · My sister hasn't got a cat, a book or a computer.",
+                "promptZh": "第 6 题：听一听，这一段说的是哪幅图里的谁？",
+                "image": null,
+                "options": [
+                  "图 a · 爸爸",
+                  "图 a · 妹妹",
+                  "图 a · 弟弟",
+                  "图 b · 爸爸",
+                  "图 b · 妹妹",
+                  "图 b · 弟弟"
+                ],
+                "optionImages": null,
+                "correctIndex": 4,
+                "feedbackZh": "太棒了！第 6 题是图 b 里没有猫、书和电脑的妹妹。",
+                "audioStart": 88.55,
+                "audioEnd": 106.85
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c8",
+            "type": "sentenceBuild",
+            "titleEn": "Extension Test p.2 · Complete the Sentences",
+            "titleZh": "单元拓展测验 第 2 页 · 拼出对比完整句",
+            "lilyGuideZh": "看测试第 2 页图 a 和图 b，用 's got 和 hasn't got 拼出 6 句对比句子！",
+            "sentenceItems": [
+              {
+                "id": "u5-ext-sb1",
+                "sentenceEn": "Dad's got hair.",
+                "words": [
+                  "Dad's",
+                  "got",
+                  "hair"
+                ],
+                "punctuation": ".",
+                "hintZh": "图 a 里，爸爸有头发。",
+                "image": "pages/ext-02.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext-sb2",
+                "sentenceEn": "He hasn't got hair.",
+                "words": [
+                  "He",
+                  "hasn't",
+                  "got",
+                  "hair"
+                ],
+                "punctuation": ".",
+                "hintZh": "图 b 里，他没有头发。",
+                "image": "pages/ext-02.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext-sb3",
+                "sentenceEn": "My sister's got a cat.",
+                "words": [
+                  "My",
+                  "sister's",
+                  "got",
+                  "a",
+                  "cat"
+                ],
+                "punctuation": ".",
+                "hintZh": "图 a 里，妹妹有一只猫。",
+                "image": "pages/ext-02.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext-sb4",
+                "sentenceEn": "She hasn't got a cat.",
+                "words": [
+                  "She",
+                  "hasn't",
+                  "got",
+                  "a",
+                  "cat"
+                ],
+                "punctuation": ".",
+                "hintZh": "图 b 里，她没有猫。",
+                "image": "pages/ext-02.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext-sb5",
+                "sentenceEn": "My brother's got a boat.",
+                "words": [
+                  "My",
+                  "brother's",
+                  "got",
+                  "a",
+                  "boat"
+                ],
+                "punctuation": ".",
+                "hintZh": "图 a 里，弟弟有一艘小船。",
+                "image": "pages/ext-02.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-ext-sb6",
+                "sentenceEn": "He hasn't got a boat.",
+                "words": [
+                  "He",
+                  "hasn't",
+                  "got",
+                  "a",
+                  "boat"
+                ],
+                "punctuation": ".",
+                "hintZh": "图 b 里，他没有小船。",
+                "image": "pages/ext-02.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c9",
+            "type": "officialActivity",
+            "titleEn": "Home Booklet p.10 · Our World Match",
+            "titleZh": "家庭小册子 第 10 页 · 动物身体特写配对",
+            "lilyGuideZh": "看看 5 张超近距离的动物身体照片，把身体词和对应的动物剪影连起来！",
+            "activityMode": "matchPairs",
+            "referenceImage": "pages/hb-10.jpg",
+            "printablePdf": "docs/hb-10.pdf",
+            "pairs": [
+              {
+                "id": "u5-hb10-p1",
+                "leftEn": "hair",
+                "leftImage": null,
+                "rightEn": "dog",
+                "rightImage": null
+              },
+              {
+                "id": "u5-hb10-p2",
+                "leftEn": "legs",
+                "leftImage": null,
+                "rightEn": "elephant",
+                "rightImage": null
+              },
+              {
+                "id": "u5-hb10-p3",
+                "leftEn": "eyes",
+                "leftImage": null,
+                "rightEn": "cat",
+                "rightImage": null
+              },
+              {
+                "id": "u5-hb10-p4",
+                "leftEn": "mouth",
+                "leftImage": null,
+                "rightEn": "lion",
+                "rightImage": null
+              },
+              {
+                "id": "u5-hb10-p5",
+                "leftEn": "ears",
+                "leftImage": null,
+                "rightEn": "rabbit",
+                "rightImage": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c10",
+            "type": "officialActivity",
+            "titleEn": "Home Booklet p.10 · Colour the Spider",
+            "titleZh": "家庭小册子 第 10 页 · 按颜色密码给蜘蛛选颜色",
+            "lilyGuideZh": "看清左下角的颜色密码（legs 已涂绿和红），选出另外 4 个身体部位对应的颜色！",
+            "activityMode": "colourPick",
+            "referenceImage": "pages/hb-10.jpg",
+            "printablePdf": "docs/hb-10.pdf",
+            "items": [
+              {
+                "id": "u5-hb10-c1",
+                "promptEn": "hair = ?",
+                "promptZh": "看看密码表：蜘蛛的头发（hair）涂什么颜色？",
+                "image": null,
+                "options": [
+                  "purple",
+                  "orange",
+                  "blue",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！hair 涂紫色（purple）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb10-c2",
+                "promptEn": "eyes = ?",
+                "promptZh": "看看密码表：蜘蛛的眼睛（eyes）涂什么颜色？",
+                "image": null,
+                "options": [
+                  "purple",
+                  "orange",
+                  "blue",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "没错！eyes 涂橘色（orange）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb10-c3",
+                "promptEn": "mouth = ?",
+                "promptZh": "看看密码表：蜘蛛的嘴巴（mouth）涂什么颜色？",
+                "image": null,
+                "options": [
+                  "purple",
+                  "orange",
+                  "blue",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 2,
+                "feedbackZh": "很准！mouth 涂蓝色（blue）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb10-c4",
+                "promptEn": "ears = ?",
+                "promptZh": "看看密码表：蜘蛛的耳朵（ears）涂什么颜色？",
+                "image": null,
+                "options": [
+                  "purple",
+                  "orange",
+                  "blue",
+                  "yellow"
+                ],
+                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "太棒了！ears 涂黄色（yellow）。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c11",
+            "type": "officialActivity",
+            "titleEn": "Home Booklet p.11 · Look and Tick or Cross",
+            "titleZh": "家庭小册子 第 11 页 · 看蓝兔子打 ✓ 或 ✗",
+            "lilyGuideZh": "仔细观察第 11 页左上角的蓝色小兔子，符合描述的打 ✓，不符合的打 ✗！",
+            "activityMode": "tickOrCross",
+            "referenceImage": "pages/hb-11.jpg",
+            "printablePdf": "docs/hb-11.pdf",
+            "items": [
+              {
+                "id": "u5-hb11-q1",
+                "promptEn": "small ears",
+                "promptZh": "例题 · small ears：书上已画好 ✗，蓝兔子的耳朵小吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "对啦！兔子耳朵很长很大，不是 small ears（✗）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-q2",
+                "promptEn": "red eyes",
+                "promptZh": "red eyes：蓝兔子的眼睛是红色的吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "按官方答案，它的眼睛不是红色（✗）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-q3",
+                "promptEn": "blue hair",
+                "promptZh": "blue hair：蓝兔子浑身是蓝色的毛吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "没错！它一身蓝蓝的毛（✓）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-q4",
+                "promptEn": "big eyes",
+                "promptZh": "big eyes：蓝兔子的眼睛大吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "答对啦！眼睛大大圆圆的（✓）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-q5",
+                "promptEn": "long hair",
+                "promptZh": "long hair：蓝兔子有长长的头发吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "看得很准！它身上是短毛，不是长头发（✗）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-q6",
+                "promptEn": "short legs",
+                "promptZh": "short legs：蓝兔子的腿短短的吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 0,
+                "feedbackZh": "很棒！它的两只小腿短短的（✓）。",
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-q7",
+                "promptEn": "a big mouth",
+                "promptZh": "a big mouth：蓝兔子的嘴巴很大吗？",
+                "image": null,
+                "options": [
+                  "✓",
+                  "✗"
+                ],
+                "optionImages": null,
+                "correctIndex": 1,
+                "feedbackZh": "太仔细了！它的嘴巴很小巧，不是大嘴巴（✗）。",
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c12",
+            "type": "readAloud",
+            "titleEn": "Home Booklet p.11 · Say This!",
+            "titleZh": "家庭小册子 第 11 页 · 绕口趣味跟读",
+            "lilyGuideZh": "看看吃巧克力冰淇淋沾满嘴的小北极熊，大声读出 brown mouth 和他的好朋友们！",
+            "readItems": [
+              {
+                "id": "u5-hb11-say1",
+                "kind": "sentence",
+                "sentenceEn": "brown mouth",
+                "meaningZh": "棕色的嘴巴",
+                "image": "pages/hb-11.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-say2",
+                "kind": "sentence",
+                "sentenceEn": "He's got a brown mouth!",
+                "meaningZh": "他有一张棕色的嘴巴！",
+                "image": "pages/hb-11.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-say3",
+                "kind": "sentence",
+                "sentenceEn": "Jenny's got long hair.",
+                "meaningZh": "珍妮有长头发。",
+                "image": "pages/hb-11.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-say4",
+                "kind": "sentence",
+                "sentenceEn": "Jim's got a big mouth.",
+                "meaningZh": "吉姆有一张大嘴巴。",
+                "image": "pages/hb-11.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              },
+              {
+                "id": "u5-hb11-say5",
+                "kind": "sentence",
+                "sentenceEn": "Cameron's got small ears.",
+                "meaningZh": "卡梅隆有一对小耳朵。",
+                "image": "pages/hb-11.jpg",
+                "audio": null,
+                "audioStart": null,
+                "audioEnd": null
+              }
+            ]
+          },
+          {
+            "id": "u05-l10-c13",
+            "type": "rolePlayMission",
+            "titleEn": "Home Booklet p.11 · Write, Draw & Colour",
+            "titleZh": "说说他们的样子",
+            "lilyGuideZh": "根据下方的提示，想象珍妮、吉姆和卡梅隆的样子，再跟着说一说。",
+            "previewImages": [
+              "pages/hb-11.jpg"
+            ],
+            "referenceImage": "pages/hb-11.jpg",
+            "printablePdf": "docs/hb-11.pdf",
+            "speakingPromptsEn": [
+              "Jenny has got long hair.",
+              "Jim has got a big mouth.",
+              "Cameron has got small ears."
+            ],
+            "paperGuideZh": "可打印家庭小册子第 11 页：沿着虚线描出 long hair、a big mouth、small ears，为三位主角添画并涂上喜欢的颜色。"
+          },
+          {
+            "id": "u05-l10-c14",
+            "type": "officialActivity",
+            "titleEn": "Unit 5 Final Self-Evaluation",
+            "titleZh": "我的学习感受",
+            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
+            "activityMode": "selfEval",
+            "evalImages": [
+              "cards/cameron-eval-1.jpg",
+              "cards/cameron-eval-2.jpg",
+              "cards/cameron-eval-3.jpg",
+              "cards/cameron-eval-4.jpg"
+            ]
+          }
+        ]
+      }
+    ],
+    "homeBookletPages": [
+      "pages/hb-10.jpg",
+      "pages/hb-11.jpg"
+    ],
+    "craftPdf": "docs/craft-05.pdf",
+    "craftPreviewImage": "pages/craft-05.jpg"
+  }
+}

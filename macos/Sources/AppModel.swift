@@ -875,6 +875,7 @@ import Combine
         }
         voice.stopSpeaking(); busy = true; activity = "莉莉在认真听"
         let context=runtime(for:selectedConversationID)
+        let capturedCourseContext = context.session.powerUpContext
         engine.seedHistory(history(excluding:messageID, includeGalleryReference:true))
         let requestID=UUID(),revision=store.revision
         context.requestID=requestID
@@ -888,7 +889,7 @@ import Combine
         }
         context.work = Task { [weak self,weak context] in
             do {
-                let result = try await engine.turn(request, newStory: startingStory) { [weak self, weak context] approved in
+                let result = try await engine.turn(request, newStory: startingStory, powerUpContext: capturedCourseContext) { [weak self, weak context] approved in
                     guard let self, let context, self.conversationRuntimes[id] === context,
                           context.requestID == requestID, self.store.revision == revision else { return }
                     self.finishInputReview(approved, messageID:messageID, in:id)
