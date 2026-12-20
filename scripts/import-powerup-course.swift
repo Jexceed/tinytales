@@ -849,7 +849,7 @@ let unit0Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u00-l03-c4", type: "officialActivity",
                 titleEn: "Listen and choose the number (AB p.6)", titleZh: "数一数，有几个？",
-                lilyGuideZh: "逐题点播放只听当前这一题的原声，选出听到的数字！",
+                lilyGuideZh: "听一听，选出听到的数字！",
                 activityMode: "chooseNumber", referenceImage: "pages/ab-06.jpg", activityAudio: "audio/ab-0.01.mp3",
                 items: [
                     PowerUpActivityItem(id: "u0-ab6-1", promptEn: "1. Cats", promptZh: "例题 · 听到有几只橘猫？", image: "cards/orange-cat-1.jpg", options: ["1", "2", "3", "4", "5", "6"], optionImages: nil, correctIndex: 2, feedbackZh: "答对啦！Three cats，3 只猫！", audioStart: 1.05, audioEnd: 3.00),
@@ -1991,7 +1991,7 @@ let unit1Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u01-l09-c3", type: "officialActivity",
                 titleEn: "Listen and choose. Who is it? (AB p.16)", titleZh: "4 段台词猜是谁说的",
-                lilyGuideZh: "点播放听当前这一句原版台词，选出说话的小主角！",
+                lilyGuideZh: "听这句台词，选出说话的小主角！",
                 activityMode: "whoIsSpeaking", referenceImage: "pages/ab-16.jpg", activityAudio: "audio/ab-1.13.mp3",
                 items: [
                     PowerUpActivityItem(id: "ab16-1", promptEn: "1. Who is speaking?", promptZh: "例题 · 第 1 句是谁说的？", image: nil, options: ["Jim", "Jenny", "Anna", "Matt"], optionImages: ["cards/fc-13.jpg", "cards/fc-14.jpg", "cards/fc-15.jpg", "cards/fc-16.jpg"], correctIndex: 2, feedbackZh: "答对啦！是安娜夸卡梅隆可爱。", audioStart: 0.65, audioEnd: 8.25),

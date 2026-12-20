@@ -195,8 +195,23 @@ struct PowerUpCard: Codable, Identifiable, Equatable {
     var wordChoices: [String]? = nil
 
     var usesSpokenChoices: Bool { type == "officialActivity" && activityMode == "listenAndSay" }
-    var readsEnglishOnEntry: Bool { type == "readAloud" || usesSpokenChoices }
     var hasPaperActivity: Bool { printablePdf != nil || paperGuideZh != nil }
+
+    // These four printed tests ask the child to supply the word from a picture.
+    // The other spelling tasks provide an English pronunciation as the cue.
+    var isSpellingTest: Bool {
+        type == "wordSpell" && ["u01-l10-c4", "u06-l10-ext2-spell", "u09-l10-ext-write", "u09-l12-c7"].contains(id)
+    }
+
+    // Older imports still tell the child to press Play before every question.
+    var guideText: String {
+        guard type == "officialActivity" || type == "rolePlayMission" else { return lilyGuideZh }
+        return lilyGuideZh
+            .replacingOccurrences(of: "逐题点播放只听当前这一题的原声", with: "听一听")
+            .replacingOccurrences(of: "点播放听当前这一句原版台词", with: "听这句台词")
+            .replacingOccurrences(of: "点录音听", with: "听")
+            .replacingOccurrences(of: "选六个词开始，点「听原声」。", with: "选六个词，开始宾果。")
+    }
 
     /// Whether this officialActivity uses stepped single-question segmentation.
     var usesSteppedActivityItems: Bool {
@@ -283,6 +298,19 @@ struct PowerUpUnit: Codable, Identifiable, Equatable {
 
     func flashcard(id: String) -> PowerUpFlashcard? {
         vocabulary.first { $0.id == id }
+    }
+
+    // A performance may link the whole story as an optional reference. It also
+    // appears on the illustrated pages as a sequence of individual panel clips.
+    func isStoryRecording(_ file: String) -> Bool {
+        lessons.contains { lesson in
+            lesson.cards.contains { card in
+                guard card.type == "pageExplore", let tracks = card.audioTracks else { return false }
+                return tracks.filter {
+                    $0.file == file && $0.audioStart != nil && $0.audioEnd != nil
+                }.count > 1
+            }
+        }
     }
 
     private static func isValidAudioSlice(start: Double?, end: Double?) -> Bool {
@@ -940,7 +968,7 @@ enum PowerUpLibrary {
         didSet {
             guard quietMode && !oldValue else { return }
             stopLilyGuide()
-            if activeCard?.readsEnglishOnEntry == true || activeCountingAnswer != nil { stopAudio() }
+            if playingAudioID != nil || speakingEnglishID != nil { stopAudio() }
         }
     }
     @Published var showSubtitles = true
@@ -1068,6 +1096,19 @@ enum PowerUpLibrary {
     var activeReadItem: PowerUpReadItem? {
         guard let items = activeCard?.readItems, !items.isEmpty else { return nil }
         return items[min(max(0, activeSubItemIndex), items.count - 1)]
+    }
+
+    var activeMissionPrompt: (id: String, text: String)? {
+        guard let card = activeCard, card.type == "rolePlayMission",
+              let lines = card.speakingPromptsEn, lines.indices.contains(activeSubItemIndex) else { return nil }
+        return ("\(card.id)-p\(activeSubItemIndex)", lines[activeSubItemIndex])
+    }
+
+    var activeFlashcard: PowerUpFlashcard? {
+        guard let unit = activeUnit, let ids = activeCard?.cardIDs else { return nil }
+        let cards = ids.compactMap { unit.flashcard(id: $0) }
+        guard !cards.isEmpty else { return nil }
+        return cards[min(max(0, activeFlashcardIndex), cards.count - 1)]
     }
 
     var activeSpellItem: PowerUpSpellItem? {
@@ -1198,8 +1239,15 @@ enum PowerUpLibrary {
         let count = currentSubItemCount
         guard count > 0, let card = activeCard else { return }
         let clamped = min(max(0, index), count - 1)
-        if clamped == activeSubItemIndex && card.usesSpokenChoices { return }
-        if activeCountingAnswer != nil { stopLilyGuide() }
+        if clamped == activeSubItemIndex {
+            // A named word tab is also a replay control. Number tabs only navigate.
+            if card.type == "readAloud", !recording, !evaluatingSpeech, !quietMode,
+               let item = activeReadItem, !isPlayingOrSpeaking("read:\(item.id)") {
+                toggleActiveReadAudio()
+            }
+            return
+        }
+        stopLilyGuide()
         stopAudio()
         stopMyRecordingReplay()
         cancelSpeakingPractice()
@@ -1209,7 +1257,7 @@ enum PowerUpLibrary {
         statusBanner = ""
         activeSubItemIndex = clamped
         prepareActiveSubItemState()
-        readEnglishOnEntry(for: card)
+        playOnEntry(card, enteringCard: false)
     }
 
     func nextSubItem() {
@@ -1328,21 +1376,63 @@ enum PowerUpLibrary {
         }
         prepareActiveSubItemState()
         publishContext()
-        if card.readsEnglishOnEntry {
-            readEnglishOnEntry(for: card)
-        } else if autoGuide && isInCloudCall?() != true {
-            let guide = activeCardIndex == 0 && card.activityMode != "selfEval" ? lesson.lilyOpeningZh : card.lilyGuideZh
+        if !playOnEntry(card, enteringCard: true), autoGuide {
+            let guide = activeCardIndex == 0 && card.activityMode != "selfEval" ? lesson.lilyOpeningZh : card.guideText
             speakLilyGuide(guide)
         }
     }
 
-    // Use the same demonstration as manual replay. Leave the Chinese guide available on demand.
-    private func readEnglishOnEntry(for card: PowerUpCard) {
-        guard card.readsEnglishOnEntry, !quietMode, isInCloudCall?() != true else { return }
-        if card.usesSpokenChoices {
-            toggleActiveActivityItemAudio()
-        } else {
+    // Navigation has already stopped the previous item. Pick just one cue and use
+    // its regular playback ID so the same button can stop and replay it.
+    @discardableResult
+    private func playOnEntry(_ card: PowerUpCard, enteringCard: Bool) -> Bool {
+        guard !quietMode, isInCloudCall?() != true else { return false }
+        switch card.type {
+        case "readAloud":
             toggleActiveReadAudio()
+        case "flashcardSpeak":
+            guard let word = activeFlashcard else { return false }
+            toggleFlashcardAudio(word)
+        case "wordSpell" where !card.isSpellingTest:
+            toggleActiveSpellAudio()
+        case "officialActivity":
+            if card.usesSpokenChoices || activeCountingAnswer != nil {
+                toggleActiveActivityItemAudio()
+                return true
+            }
+            guard activeUnit?.assetURL(for: card.activityAudio) != nil else { return false }
+            if let item = activeActivityItem {
+                // An unsliced file shared by several questions could give away later items.
+                guard currentSubItemCount == 1 || (item.audioStart != nil && item.audioEnd != nil) else { return false }
+                toggleActiveActivityItemAudio()
+            } else {
+                guard card.activityMode == "matchPairs" || card.activityMode == "multiPick" else { return false }
+                toggleFullActivityAudio()
+            }
+        case "rolePlayMission":
+            if enteringCard {
+                guard card.wordChoices == nil else { return false }
+                if let file = card.missionAudio, let unit = activeUnit,
+                   unit.assetURL(for: file) != nil, !unit.isStoryRecording(file) {
+                    toggleAudio(relativePath: file)
+                    return true
+                }
+            }
+            guard let prompt = activeMissionPrompt else { return false }
+            togglePromptEnglish(prompt.text, id: prompt.id)
+        default:
+            return false
+        }
+        return true
+    }
+
+    func playWordRound(_ round: PowerUpWordRound) {
+        guard !quietMode, isInCloudCall?() != true, !recording, round.started, !round.retry,
+              let current = round.current, let card = activeCard, card.wordChoices != nil else { return }
+        if card.activityMode == "bingo", let file = card.missionAudio {
+            toggleAudio(relativePath: file)
+        } else if card.activityMode == "reviewWords" {
+            togglePromptEnglish(current, id: "draw-\(current)")
         }
     }
 
@@ -1857,8 +1947,8 @@ enum PowerUpLibrary {
         if let all = card.spellItems, all.allSatisfy({ prog.spelledWordIDs.contains($0.id) }) {
             markCurrentCardVisited()
         }
-        if isInCloudCall?() != true {
-            playExactEnglish(text: item.word, audioFile: item.audio, start: item.audioStart, end: item.audioEnd, playbackID: "spell:\(item.id)")
+        if !quietMode && !isPlayingOrSpeaking("spell:\(item.id)") {
+            toggleActiveSpellAudio()
         }
     }
 
@@ -1975,8 +2065,8 @@ enum PowerUpLibrary {
         if let all = card.sentenceItems, all.allSatisfy({ prog.builtSentenceIDs.contains($0.id) }) {
             markCurrentCardVisited()
         }
-        if isInCloudCall?() != true {
-            playExactEnglish(text: item.sentenceEn, audioFile: item.audio, start: item.audioStart, end: item.audioEnd, playbackID: "sent:\(item.id)")
+        if !quietMode && !isPlayingOrSpeaking("sent:\(item.id)") {
+            toggleActiveSentenceAudio()
         }
     }
 

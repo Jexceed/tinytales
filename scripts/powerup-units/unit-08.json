@@ -983,7 +983,7 @@
             "type": "rolePlayMission",
             "titleEn": "Talk to Cameron",
             "titleZh": "和卡梅隆聊聊天",
-            "lilyGuideZh": "点录音听卡梅隆向你问好并提四个问题，大声用英语回答他吧！",
+            "lilyGuideZh": "听卡梅隆向你问好并提四个问题，大声用英语回答他吧！",
             "missionAudio": "audio/pb-8.06.mp3",
             "previewImages": [
               "pages/pb-83.jpg"

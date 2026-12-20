@@ -1034,6 +1034,174 @@ private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem
             }
         }),
 
+        ("PUC-038 listening starts the current cut once, including on return, without reading options or a whole shared track", {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-038-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = try fixture(); defer { remove(store) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let file = root.appendingPathComponent("powerup-0/unit-01/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            unit.lessons[1].cards[0].activityAudio = "audio/pb-1.01.mp3"
+            unit.lessons[1].cards[1].activityAudio = "audio/ab-1.01.mp3"
+            var unsliced = unit.lessons[0].cards[2]
+            unsliced.id = "shared"
+            unsliced.items?[0].audioStart = nil
+            unsliced.items?[0].audioEnd = nil
+            unit.lessons[1].cards.append(unsliced)
+            try JSONEncoder().encode(unit).write(to: file)
+            let audio = FakePowerUpAudio(), speaker = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: speaker)
+            try expect(engine.openUnit(number: 1) && audio.playedCalls.isEmpty, "exploration chose a track for the child")
+            engine.selectCard(2)
+            let first = FakePowerUpAudio.PlayCall(file: "item:pb17-1", start: 0.4, end: 13.55, rate: 1)
+            try expect(audio.playedCalls == [first] && !engine.lilySpeaking, "entry missed the first cut or added a guide")
+            let stale = audio.takeCompletion()
+            engine.selectSubItem(0)
+            engine.toggleSpeed()
+            engine.nextSubItem()
+            engine.selectSubItem(2)
+            engine.previousSubItem()
+            stale?(true)
+            let second = FakePowerUpAudio.PlayCall(file: "item:pb17-2", start: 18.85, end: 31.10, rate: 0.8)
+            try expect(audio.playedCalls == [first, second, .init(file: "item:pb17-3", start: 36.25, end: 51, rate: 0.8), second]
+                       && engine.playingAudioID == second.file, "wrong cut, rate, duplicate or stale completion")
+            engine.toggleActiveActivityItemAudio()
+            try expect(!audio.isPlaying, "manual stop failed")
+            engine.toggleActiveActivityItemAudio()
+            try expect(audio.isPlaying && audio.playedCalls.last == second, "manual replay failed")
+            engine.quietMode = true
+            engine.nextSubItem()
+            engine.quietMode = false
+            try expect(!audio.isPlaying && audio.playedCalls.count == 5, "quiet navigation leaked or queued audio")
+            engine.exitCourseSpace()
+            try expect(engine.openUnit(number: 1) && audio.currentFile == first.file && !engine.isCardCompleted("u01-l01-c3"),
+                       "resuming a listening card was silent or awarded credit")
+            engine.selectLesson(1)
+            try expect(audio.currentFile == "audio/pb-1.01.mp3", "sound matching did not start")
+            engine.selectCard(1)
+            try expect(audio.currentFile == "audio/ab-1.01.mp3", "shared multi-select track did not start")
+            engine.selectCard(3)
+            try expect(!audio.isPlaying && speaker.spokenCalls.isEmpty, "missing cut played a whole test or read a label")
+        }),
+
+        ("PUC-039 spelling models the word, preserves independent answers and respects quiet mode after solving", {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-039-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = try fixture(); defer { remove(store) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let file = root.appendingPathComponent("powerup-0/unit-01/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            var test = unit.lessons[0].cards[3]
+            test.id = "u01-l10-c4"
+            unit.lessons[0].cards.append(test)
+            try JSONEncoder().encode(unit).write(to: file)
+            let audio = FakePowerUpAudio(), speaker = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: speaker)
+            try expect(engine.openUnit(number: 0), "missing Hello")
+            engine.selectLesson(1)
+            try expect(speaker.spokenCalls.last?.text == "bus" && !engine.lilySpeaking, "did not pronounce the word")
+            try expect(engine.handleSpellKey("b"), "first letter rejected")
+            engine.selectSubItem(0)
+            try expect(engine.spellTypedLetters.count == 1, "tapping current number discarded the attempt")
+            for ch in "us" { try expect(engine.handleSpellKey(ch), "could not finish word") }
+            try expect(engine.spellSolved && speaker.isSpeaking, "a fast answer toggled the prompt off")
+            engine.nextSubItem()
+            try expect(speaker.spokenCalls.last?.text == "cat" && !engine.spellSolved && engine.spellTypedLetters.isEmpty,
+                       "new word was silent or disclosed letters")
+            engine.quietMode = true
+            for ch in "cat" { try expect(engine.handleSpellKey(ch), "silent spelling failed") }
+            try expect(!speaker.isSpeaking && !audio.isPlaying, "silent spelling spoke the answer")
+            engine.quietMode = false
+            try expect(engine.openUnit(number: 1), "missing unit 1")
+            engine.selectCard(1)
+            try expect(audio.currentFile == "fc:fc-26", "legacy flashcard missed its recording")
+            engine.selectCard(3)
+            try expect(audio.currentFile == "spell:sp-boy" && audio.playedCalls.last?.start == 0.4, "word cut not used")
+            engine.selectCard(6)
+            engine.nextSubItem()
+            try expect(!audio.isPlaying && !speaker.isSpeaking, "picture test supplied the word")
+            engine.toggleActiveSpellAudio()
+            try expect(audio.currentFile == "spell:sp-mum", "manual spelling help unavailable")
+            engine.selectCard(4)
+            try expect(!audio.isPlaying && !speaker.isSpeaking, "unsolved sentence order disclosed")
+            engine.sentenceTypedInput = "what's your name"
+            try expect(engine.checkTypedSentence() && audio.currentFile == "sent:sb-1", "solved sentence not modeled")
+            engine.quietMode = true
+            engine.nextSubItem()
+            engine.sentenceTypedInput = "how old are you"
+            try expect(engine.checkTypedSentence() && !audio.isPlaying && !speaker.isSpeaking, "quiet sentence spoke")
+        }),
+
+        ("PUC-040 oral tasks play the opening recording or current line once and never start a word game early", {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-040-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = try fixture(); defer { remove(store) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let file = root.appendingPathComponent("powerup-0/unit-01/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            let talk = PowerUpCard(id: "talk", type: "rolePlayMission", titleEn: "Talk", titleZh: "说一说",
+                                   lilyGuideZh: "跟读。", speakingPromptsEn: ["Hello!", "I'm six."])
+            var listen = talk
+            listen.id = "interview"
+            listen.missionAudio = "audio/pb-1.01.mp3"
+            let words = ["kite", "cat", "desk", "fish", "toy", "sun"]
+            var bingo = listen
+            bingo.id = "bingo"
+            bingo.activityMode = "bingo"
+            bingo.wordChoices = words
+            var draw = talk
+            draw.id = "draw"
+            draw.activityMode = "reviewWords"
+            draw.wordChoices = words
+            var story = listen
+            story.id = "story"
+            story.missionAudio = "audio/pb-1.02.mp3"
+            var panels = unit.lessons[0].cards[0]
+            panels.audioTracks = (0...1).map { i in
+                PowerUpAudioTrack(id: "panel-\(i)", titleEn: "Story", titleZh: "故事", file: "audio/pb-1.02.mp3",
+                                  audioStart: Double(i), audioEnd: Double(i + 1))
+            }
+            unit.lessons[0].cards = [talk, listen, bingo, draw, story, panels]
+            try JSONEncoder().encode(unit).write(to: file)
+            let audio = FakePowerUpAudio(), speaker = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: speaker)
+            try expect(engine.openUnit(number: 1) && engine.speakingEnglishID == "prompt:talk-p0", "no opening demonstration")
+            engine.nextSubItem()
+            engine.selectSubItem(1)
+            try expect(speaker.spokenCalls.map(\.text) == ["Hello!", "I'm six."] && !engine.lilySpeaking, "wrong oral prompt")
+            engine.selectCard(1)
+            try expect(audio.currentFile == listen.missionAudio && !speaker.isSpeaking, "example answer replaced the question")
+            engine.nextSubItem()
+            engine.previousSubItem()
+            try expect(!audio.isPlaying && audio.playedCalls.count == 1 && engine.speakingEnglishID == "prompt:interview-p0",
+                       "changing lines replayed the full recording")
+            engine.selectCard(2)
+            try expect(!audio.isPlaying && !speaker.isSpeaking, "Bingo started before choosing words")
+            var round = PowerUpWordRound()
+            for word in words { round.select(word) }
+            round.start(words: words)
+            engine.playWordRound(round)
+            try expect(audio.currentFile == bingo.missionAudio && !speaker.isSpeaking, "Bingo missed its caller")
+            engine.selectCard(3)
+            try expect(!audio.isPlaying && !speaker.isSpeaking, "review started before choosing words")
+            engine.playWordRound(round)
+            try expect(speaker.spokenCalls.last?.text == round.current, "missed first draw")
+            let before = speaker.spokenCalls.count
+            round.answer(false)
+            engine.playWordRound(round)
+            try expect(speaker.spokenCalls.count == before, "retry restarted the same word")
+            round.answer(true)
+            engine.playWordRound(round)
+            try expect(speaker.spokenCalls.count == before + 1 && speaker.spokenCalls.last?.text == round.current, "missed next draw")
+            engine.quietMode = true
+            round.answer(true)
+            engine.playWordRound(round)
+            try expect(!speaker.isSpeaking && !audio.isPlaying, "quiet mode leaked a game prompt")
+            engine.quietMode = false
+            engine.selectCard(4)
+            try expect(engine.speakingEnglishID == "prompt:story-p0" && !audio.isPlaying, "whole story replaced the active line")
+        }),
+
         ("PUC-037 counting pictures speak the question and correct count, with replay and uninterrupted final feedback", {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-puc-037-\(UUID())")
             defer { try? FileManager.default.removeItem(at: root) }
@@ -1055,13 +1223,16 @@ private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem
             var guides: [String] = []
             engine.speakLily = { guides.append($0) }
             try expect(engine.openUnit(number: 0), "missing counting exercise")
+            try expect(speaker.spokenCalls == [.init(text: "How many cats?", slow: false)] && guides.isEmpty,
+                       "counting should ask the question without the answer")
             let first = engine.activeActivityItem!
             try expect(engine.answerActivityItem(first, choiceIndex: 1), "correct count rejected")
-            try expect(speaker.spokenCalls == [.init(text: "How many cats? One cat.", slow: false)] && !engine.lilySpeaking,
+            try expect(speaker.spokenCalls.count == 2 && speaker.spokenCalls.last == .init(text: "How many cats? One cat.", slow: false) && !engine.lilySpeaking,
                        "selecting one must read the English question and singular answer once")
             engine.nextSubItem()
             let last = engine.activeActivityItem!
-            try expect(!speaker.isSpeaking && !engine.isActivityItemSolved(last), "previous answer leaked")
+            try expect(speaker.isSpeaking && speaker.spokenCalls.last?.text == "How many cats?" && !engine.isActivityItemSolved(last),
+                       "previous answer leaked")
             engine.toggleSpeed()
             try expect(!engine.answerActivityItem(last, choiceIndex: 1) && !engine.isActivityItemSolved(last) &&
                        speaker.spokenCalls.last == .init(text: "How many cats?", slow: true), "retry revealed the count")
@@ -1072,16 +1243,18 @@ private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem
             speaker.finishCurrent()
             try expect(guides.count == 1 && engine.lilySpeaking, "group praise should follow the answer")
             engine.toggleActiveActivityItemAudio()
-            try expect(!engine.lilySpeaking && speaker.spokenCalls.count == 4 && speaker.spokenCalls.last?.text == "How many cats? Three cats.",
+            try expect(!engine.lilySpeaking && speaker.spokenCalls.count == 6 && speaker.spokenCalls.last?.text == "How many cats? Three cats.",
                        "solved item did not replay the full answer")
             engine.toggleActiveActivityItemAudio()
             try expect(!speaker.isSpeaking && guides.count == 1, "stopping replay repeated praise")
             engine.selectCard(1)
+            try expect(speaker.spokenCalls.last?.text == "How many dots?", "dot question missed")
             engine.quietMode = true
+            let beforeReplay = speaker.spokenCalls.count
             engine.toggleActiveActivityItemAudio()
             try expect(speaker.spokenCalls.last?.text == "How many dots?", "manual question leaked an answer")
             speaker.finishCurrent()
-            try expect(engine.answerActivityItem(engine.activeActivityItem!, choiceIndex: 1) && speaker.spokenCalls.count == 5,
+            try expect(engine.answerActivityItem(engine.activeActivityItem!, choiceIndex: 1) && speaker.spokenCalls.count == beforeReplay + 1,
                        "quiet answer started speech")
             engine.toggleActiveActivityItemAudio()
             try expect(speaker.spokenCalls.last?.text == "How many dots? One dot.", "manual quiet replay missed the answer")
@@ -1092,7 +1265,7 @@ private func makeSpokenChoiceCourse(at root: URL) throws -> [PowerUpActivityItem
                        speaker.spokenCalls.last?.text == "How many dots? Three dots.", "dots answer was not plural")
             engine.quietMode = true
             engine.quietMode = false
-            try expect(!speaker.isSpeaking && guides.isEmpty && speaker.spokenCalls.count == 7, "muting queued praise or replay")
+            try expect(!speaker.isSpeaking && guides.isEmpty && speaker.spokenCalls.count == beforeReplay + 3, "muting queued praise or replay")
             try expect(engine.answerActivityItem(engine.activeActivityItem!, choiceIndex: 0) && speaker.isSpeaking,
                        "tapping the correct number again should repeat the answer")
             speaker.finishCurrent()

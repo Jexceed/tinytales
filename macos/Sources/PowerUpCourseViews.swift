@@ -171,7 +171,10 @@ private struct CourseWordBoard: View {
                     }
                 }
                 if !round.started {
-                    Button { round.start(words: words) } label: {
+                    Button {
+                        round.start(words: words)
+                        engine.playWordRound(round)
+                    } label: {
                         Label(bingo ? "开始宾果" : "开始抽词", systemImage: "play.fill")
                             .font(.system(size: 15, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
@@ -182,7 +185,7 @@ private struct CourseWordBoard: View {
                     Label(bingo ? "Bingo!" : "六个词都找到了！", systemImage: "star.fill")
                         .font(.title3.bold()).foregroundStyle(courseAccentGreen)
                 } else if bingo {
-                    Text("点右边的「听原声」，听到哪个词就点亮它。再点一次可以取消。")
+                    Text("听到哪个词就点亮它，再点一次可取消。点「听原声」可以重听。")
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let word = round.current {
                     Button { engine.togglePromptEnglish(word, id: "draw-\(word)") } label: {
@@ -194,7 +197,13 @@ private struct CourseWordBoard: View {
                     Text(round.retry ? "再看看上面选过的词。" : "你选过这个词吗？")
                     HStack(spacing: 12) {
                         ForEach([true, false], id: \.self) { yes in
-                            Button { engine.stopAudio(); round.answer(yes) } label: {
+                            Button {
+                                round.answer(yes)
+                                if !round.retry {
+                                    engine.stopAudio()
+                                    engine.playWordRound(round)
+                                }
+                            } label: {
                                 Text(yes ? "Yes" : "No")
                                     .font(.system(size: 17, weight: .bold, design: .rounded))
                                     .padding(.horizontal, 24).padding(.vertical, 8)
@@ -546,7 +555,7 @@ struct PowerUpUnitStageView: View {
     }
 
     private func slimLilyGuideBar(card: PowerUpCard) -> some View {
-        let text = engine.statusBanner.isEmpty ? card.lilyGuideZh : engine.statusBanner
+        let text = engine.statusBanner.isEmpty ? card.guideText : engine.statusBanner
         return HStack(spacing: 8) {
             LilyAvatar(size: 24)
             Text(card.titleZh)
@@ -565,7 +574,7 @@ struct PowerUpUnitStageView: View {
             paperButton(card)
             Button {
                 if engine.lilySpeaking { engine.stopLilyGuide() }
-                else { engine.speakLilyGuide(card.lilyGuideZh) }
+                else { engine.speakLilyGuide(card.guideText) }
             } label: {
                 Label(engine.lilySpeaking ? "停" : "听莉莉", systemImage: engine.lilySpeaking ? "stop.fill" : "speaker.wave.2.fill")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
@@ -627,7 +636,7 @@ struct PowerUpUnitStageView: View {
         case "pageExplore":
             pageExploreCard(unit: unit, card: card, stageSize: stageSize)
         case "flashcardSpeak":
-            legacyFlashcardSpeakCard(unit: unit, card: card, stageSize: stageSize)
+            legacyFlashcardSpeakCard(unit: unit, stageSize: stageSize)
         case "readAloud":
             readAloudCard(unit: unit, card: card, stageSize: stageSize)
         case "wordSpell":
@@ -1045,13 +1054,10 @@ struct PowerUpUnitStageView: View {
     }
 
     // Legacy fallback if an external fixture uses flashcardSpeak directly
-    private func legacyFlashcardSpeakCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
-        let cards = (card.cardIDs ?? []).compactMap { unit.flashcard(id: $0) }
-        let safeIdx = min(max(0, engine.activeFlashcardIndex), max(0, cards.count - 1))
+    private func legacyFlashcardSpeakCard(unit: PowerUpUnit, stageSize: CGSize) -> some View {
         let imgSize = max(250, min(380, stageSize.height * 0.66))
         return VStack(spacing: 14) {
-            if cards.indices.contains(safeIdx) {
-                let fc = cards[safeIdx]
+            if let fc = engine.activeFlashcard {
                 HStack(spacing: 24) {
                     if let url = unit.assetURL(for: fc.image) {
                         WarmCourseImage(url: url, cornerRadius: 18).frame(width: imgSize, height: imgSize)
@@ -1481,7 +1487,7 @@ struct PowerUpUnitStageView: View {
 
                     VStack(alignment: .leading, spacing: compact ? 9 : 14) {
                         HStack(spacing: 8) {
-                            Text(solved ? "拼写成功！" : "看图听音，亲手拼出这个单词")
+                            Text(solved ? "拼写成功！" : (card.isSpellingTest ? "看图拼出这个单词" : "看图听音，亲手拼出这个单词"))
                                 .font(.system(size: 14, weight: .bold, design: .rounded))
                                 .foregroundStyle(solved ? courseAccentGreen : Color.sage)
                             if engine.isWordSpelled(item.id) {
@@ -2055,9 +2061,9 @@ struct PowerUpUnitStageView: View {
                             .background(Color.peach.opacity(0.8), in: Capsule())
                     }.buttonStyle(StoryButtonStyle())
                 }
-                if prompts.indices.contains(index) {
-                    let sentence = prompts[index]
-                    let id = "\(card.id)-p\(index)"
+                if let prompt = engine.activeMissionPrompt {
+                    let sentence = prompt.text
+                    let id = prompt.id
                     let playing = engine.isPlayingOrSpeaking("prompt:\(id)")
                     subItemStepperBar(count: prompts.count, activeIndex: index, label: "口语") { i in
                         engine.isSpokenCompleted("\(card.id)-p\(i)")

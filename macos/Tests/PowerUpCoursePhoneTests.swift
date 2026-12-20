@@ -81,6 +81,16 @@ private func makePhonePowerUpFixture(at root: URL) throws {
                         lilyGuideZh: "数一数。", activityMode: "pictureMatch",
                         items: [PowerUpActivityItem(id: "cats", promptEn: "How many cats?", promptZh: "几只猫？",
                             image: "cards/cat.jpg", options: ["1", "2"], optionImages: nil, correctIndex: 0, feedbackZh: "数对了！")]
+                    ),
+                    PowerUpCard(
+                        id: "listen", type: "officialActivity", titleEn: "Listen", titleZh: "听数字", lilyGuideZh: "听一听。",
+                        activityMode: "chooseNumber", activityAudio: "audio/pb-1.01.mp3",
+                        items: [PowerUpActivityItem(id: "age", promptEn: "Age?", promptZh: "几岁？", image: nil,
+                            options: ["1", "2"], correctIndex: 0, feedbackZh: "对了", audioStart: 0, audioEnd: 2)]
+                    ),
+                    PowerUpCard(
+                        id: "talk", type: "rolePlayMission", titleEn: "Talk", titleZh: "口语", lilyGuideZh: "读一读。",
+                        speakingPromptsEn: ["Hi!", "Bye!"]
                     )
                 ]
             )
@@ -230,6 +240,18 @@ private func makePhonePowerUpFixture(at root: URL) throws {
             try require(enSpeaker.isSpeaking, "answer replay after hangup failed")
             app.toggleCall(); await settle()
             try require(app.inCall && !enSpeaker.isSpeaking, "dialing did not interrupt the answer")
+
+            engine.selectCard(5)
+            try require(!courseAudio.isPlaying && !engine.lilySpeaking, "listening question interrupted call")
+            engine.selectCard(6)
+            engine.nextSubItem()
+            try require(!enSpeaker.isSpeaking && !engine.lilySpeaking, "oral prompt interrupted call")
+            app.toggleCall(); await settle()
+            try require(!app.inCall && !enSpeaker.isSpeaking && !courseAudio.isPlaying, "hangup queued a prompt")
+            engine.selectCard(5)
+            try require(courseAudio.currentFile == "item:age", "missing question after navigation")
+            app.toggleCall(); await settle()
+            try require(app.inCall && !courseAudio.isPlaying, "call did not interrupt question")
         }),
     ]
 }

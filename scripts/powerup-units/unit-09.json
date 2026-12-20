@@ -3772,7 +3772,7 @@
             "type": "rolePlayMission",
             "titleEn": "Bingo!",
             "titleZh": "听音宾果",
-            "lilyGuideZh": "选六个词开始，点「听原声」。听到选过的词就点亮它，六个都亮了就喊宾果！",
+            "lilyGuideZh": "选六个词，开始宾果。听到选过的词就点亮它，六个都亮了就喊宾果！",
             "missionAudio": "audio/ab-9.06.mp3",
             "printablePdf": "docs/ab-98.pdf",
             "previewImages": [
