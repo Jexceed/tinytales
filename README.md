@@ -60,6 +60,8 @@
 
 点侧栏「英语课」或按 `⌘E`，在右上角切换已导入的分册，再选单元。也可以输入「Power Up 3 Unit 9」或「英语课第二册第一单元」。每册独立保存进度，目录会在上次学习的单元标出「继续」或「复习」。课节菜单把单元课程、阶段复习和附录分组展示。步骤菜单会标出朗读分组和试卷页码。
 
+目录里的「看过」表示已经走过这节课的所有步骤，可以自由前进、回看。题组中的「练习已对」只统计自己作答的练习，书上已经给出答案的例题单列。选对后可以点「再练一次」，这次练习不会清除以前的正确记录。
+
 | 第二版 | 单元 | 课数 | 学生用书 | 活动练习册 |
 | --- | --- | ---: | --- | --- |
 | 启蒙 Starter | Hello、Unit 1–9 | 100 | 4–103 页 | 4–103 页 |
@@ -68,7 +70,14 @@
 | 第 3 册 | Welcome to Diversicus、Unit 1–9 | 124 | 4–127 页 | 4–120 页 |
 | 第 4 册 | Welcome to Diversicus、Unit 1–9 | 124 | 4–127 页 | 4–120 页 |
 
-第 1–4 册每课以一页学生用书为主线，配套练习册、课内活动和补充材料。用「活动」数字查看分开的任务，「看整页」可找回共用的图和前文，点「放大」阅读小字。需要查看前页或同课课文时，点「对照」并排阅读，点「回到本题」继续作答。开场课的「查看人物卡」可看图听名字。听词选图、语法和阅读理解可以直接答题，开放回答可录音回听。歌曲分「原唱」和「伴奏」，同页的听写按活动切换。阅读时点「听原声」或「放大」，跨页故事可以切换前文与续文。多词短语可以按顺序点词块，也能用键盘输入。原卷可口头或纸上完成，有参考答案的练习册页面可主动核对。每三单元有一次阶段复习。第 3 册第 9 单元的原包视频错册，课堂使用本册的课文、音频和互动练习。
+第 1–4 册每课以一页学生用书为主线，配套练习册、课内活动和补充材料。
+
+- 点活动编号切换任务。右侧会说明这一步要做什么，点「听莉莉」能听到当前说明。「看整页」可以找回共用的图和前文，「放大」方便看小字。需要前页或同课课文时，点「对照」并排阅读，再点「回到本题」。开场课的「查看人物卡」可看图听名字。
+- 歌曲分「原唱」和「伴奏」，同页的听写可以单独重听。要求先作答再听录音核对的题，做完后自己点播放。阅读可以听原声，跨页故事可以切换前文与续文。
+- 听词选图、语法和阅读理解可以直接作答，开放回答可录音回听。跟读例句有逐句译文，多词短语可按顺序点词块或用键盘输入。每三单元有一次阶段复习。复习和附录选词题会换一个情境练习同一语法点。
+- 原卷可以口头或纸上完成。有些题会用到同卷前面的图片，按提示点「对照」即可回看。阶段口试可点英文问题听提问，自己录音回答。练习册有参考答案的页面可在做完后主动核对。
+
+第 3 册第 9 单元的原包视频错册，课堂使用本册的课文、音频和互动练习。
 
 #### 启蒙册与 Intel 专用学习包
 
@@ -98,27 +107,21 @@ Unit 3–9 依次学习购物、家庭、身体、玩具、自由时间、海边
 
 #### 开发机课程导入和检查
 
-课程素材保存在本机 Application Support，普通安装包不带商业教材。已具备本机第二版 Starter 资料的开发机可以在项目根目录执行以下命令，导入后用隔离进度检查教材与练习。已有学习记录独立保存在本机。
-
-```sh
-swift scripts/import-powerup-course.swift
-npm run mac:test
-build/native/NativeTests --check-power-up
-node scripts/macos.mjs course-layout
-```
-
-第 1–4 册使用本机第二版资料。开发环境需有 `pypdfium2`、`Pillow`，运行应用无需 Python。以下命令在新目录里构建和检查四册，原有课程和学习记录不受影响。加 `--level 2` 可只生成第 2 册。
+普通安装包不带商业教材。先准备本机第二版资料。第 1–4 册导入需要 Python 3.10 或以上版本、`pypdfium2` 和 `Pillow`，运行应用无需 Python。以下命令在新目录里生成五册，用隔离的学习记录检查。只导入启蒙册时可跳过 Python 导入和四册检查。给两条 Python 命令加 `--level 2` 可只处理第 2 册。
 
 ```sh
 stage="$(mktemp -d /tmp/tinytales-powerup.XXXXXXXX)"
+swift scripts/import-powerup-course.swift --output "$stage/powerup-0"
 python3 scripts/import-powerup-levels.py --output "$stage"
 python3 scripts/import-powerup-levels.py --output "$stage" --check
 npm run mac:test
+npm run mac:test:phone
+build/native/NativeTests --check-power-up "$stage"
 build/native/NativeTests --check-power-up-levels "$stage"
 node scripts/macos.mjs course-layout "$stage" --level 1 --unit 0
 ```
 
-全册检查通过后将新生成的 `powerup-1` 至 `powerup-4` 目录放到 `~/Library/Application Support/com.jexceed.tinytales/courses/` 下。重新打开应用即可看到新增的册数。去掉 `--check-power-up-levels` 后面的路径可核对正式目录中的四册。
+上面的两项教材检查分别需要完整的启蒙册和第 1–4 册。最后一行演示检查第 1 册导入单元的布局，省略 `--unit 0` 可检查该册全部单元。检查通过后，备份原课程，退出应用，将生成的 `powerup-0` 至 `powerup-4` 对应目录放到 `~/Library/Application Support/com.jexceed.tinytales/courses/` 下。重新打开应用即可读到更新。学习记录单独保存在本机。去掉两项教材检查命令末尾的路径可核对正式目录。
 
 已导入完整 Starter 课程且装有本机温柔老师模型的开发机可运行 `npm run mac:build -- --intel --power-up`。脚本在 `build/private-mac-*/` 生成独立签名的应用，首次逐条生成语音，后续复用已生成的同版提示。请仅在获准使用这套教材的设备上安装。该构建不改动本机安装，也不包含密钥、学习记录或语音模型。
 

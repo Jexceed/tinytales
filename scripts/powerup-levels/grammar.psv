@@ -1,41 +1,161 @@
-# Two controlled examples for each of the two language lessons. The first alternative completes the sentence.
-1.0|My [name/names] is Sam.|[What/Who] is your name?|I [am/is] six.|How old [are/is] you?
-1.1|[Where/Who] is my red pencil?|The pen is next [to/at] the book.|This [is/are] a chair.|These [are/is] my books.
-1.2|Who [is/are] that boy?|[She/He] is my sister.|I [have/has] got two hands.|We [haven't/hasn't] got tails.
-1.3|The horses [are/is] big.|It is a [small/smalls] duck.|A spider [has/have] got eight legs.|A chicken [hasn't/haven't] got four legs.
-1.4|I [like/likes] bananas.|[Do/Does] you like cheese?|Can I [have/has] some juice, please?|Would you [like/likes] some bread?
-1.5|[Whose/Where] blue kite is this?|Jenny loves [her/his] new doll.|He [wants/want] a bike.|[Does/Do] she want a drum?
-1.6|There [is/are] a bus in the park.|There [are/is] three bears.|Let's [go/goes] to the zoo.|Let's [look/looking] at the monkeys.
-1.7|She [is/are] playing tennis.|What are you [doing/do]?|[Can/Am] I play here?|You [can/are] play football here.
-1.8|I can [play/playing] the piano.|Can your brother [swim/swimming] well?|The chair is in front [of/to] the desk.|The rug is [between/behind of] two beds.
-1.9|[Put/Puts] on your hat.|Don't [run/runs] on the boat.|I like [swimming/swims] in the sea.|You like fishing and so [do/am] I.
-2.0|Where [do/does] your parents live?|My sister [has/have] got curly hair.|What [is/are] she doing?|They [are/is] feeding the animals.
-2.1|The farmer [is/are] driving a tractor.|We are [walking/walk] to the lake.|My brother [gets/get] up at seven.|[Do/Does] you have breakfast at eight?
-2.2|[How/What] often do you go skating?|I go swimming twice [a/an] week.|You must [wear/wearing] a helmet.|You mustn't [run/running] near the pool.
-2.3|She usually [works/work] at a hospital.|Today she is [wearing/wear] a costume.|Why [are/is] you laughing today?|I'm happy [because/where] it's my birthday.
-2.4|The tower is [taller/tall] than my house.|My room is bigger [than/that] yours.|This blue school bag is [mine/my].|That red mountain bike is [hers/her].
-2.5|This is the [biggest/bigger] animal in the park.|The whale is [the/a] largest of the three.|The bank is [opposite/between] the shop.|The plane is flying [above/onto] the clouds.
-2.6|Yesterday it [was/were] windy.|We [were/was] at the beach yesterday.|There [was/were] a storm last night.|There [were/was] two rainbows.
-2.7|Yesterday I [ate/eat] a sandwich.|Did you [go/went] to the café?|We [washed/wash] the cups yesterday.|She didn't [cook/cooked] the soup.
-2.8|He [took/take] the bus yesterday.|We [bought/buy] tickets last week.|I have [to/for] buy a ticket.|She [has/have] to wait here.
-2.9|The trip was [more/most] exciting than the ride.|This puzzle is more difficult [than/then] that one.|It was the [most/more] exciting day of the year.|That is [the/a] most dangerous road here.
-3.0|Who [works/work] in this circus?|Where [is/are] the big circus tent?|How often [do/does] you practise?|I [like/likes] drawing pictures.
-3.1|When [do/does] our circus lessons start?|Why [are/is] the children running fast?|When I [was/were] five, I could swim.|They could [dance/danced] when they were little.
-3.2|A chef is a person [who/where] cooks food.|This is the café [where/who] we met.|When I was little, I [had/have] cereal every day.|I saw my friend when I [went/go] to the café.
-3.3|My arm is [longer/longest] than yours.|She is as tall [as/than] her brother.|I want [to/for] play outside.|He needs to [rest/rests] today.
-3.4|The monkey moved [quietly/quiet] through the trees.|The bird sang [beautifully/beautiful].|She swims faster [than/as] I do.|I can jump [higher/highest] than before.
-3.5|The wings [are/is] made of paper.|What is the chair made [of/at]?|[Shall/Are] we make a mask?|We could [use/using] some old card.
-3.6|You should [ask/asking] a question.|We shouldn't [drop/dropped] our books.|I'm good [at/to] maths.|She's good at [drawing/draw] maps.
-3.7|He [has/have] to wear a uniform.|You must [listen/listening] carefully.|She's a [careful/carefully] driver.|She drives [carefully/careful].
-3.8|We're going [to/for] visit the museum.|What [are/is] you going to do?|Walk [across/between] the bridge.|Go [through/between] the tunnel.
-3.9|I packed my bag before I [left/leave] yesterday.|We saw a lake when we [arrived/arrive] last night.|The film was [exciting/excited].|We felt [excited/exciting] about the trip.
-4.0|He's the artist [who/where] paints the signs.|They [have/has] got new costumes.|We're going to [visit/visiting] a new city.|[Are/Is] you going to travel by train?
-4.1|It might [rain/rains] tomorrow.|We may [take/taking] a taxi.|Nobody [knows/know] the answer.|Everyone [is/are] ready.
-4.2|We [saw/see] an eagle yesterday.|Did they [visit/visited] the caves?|The bag is too heavy [to/for] carry.|He is tall [enough/too] to reach the shelf.
-4.3|[Have/Has] you ever won a prize?|We have [seen/saw] that team before.|She has just [finished/finish] the match.|I haven't eaten [yet/yesterday].
-4.4|I [was/were] reading at six yesterday.|They were [playing/play] when it started to rain.|I've lived here [since/for] March.|We've known each other [for/since] six years.
-4.5|It will [snow/snows] tonight.|The ice won't [melt/melts] today.|We stayed inside [because/so] it was cold.|We were tired, [so/or] we went home.
-4.6|She's a pilot, [isn't/doesn't] she?|You like robots, [don't/aren't] you?|He can drive a car, [can't/don't] he?|She's got a new job, [hasn't/isn't] she?
-4.7|I have [written/wrote] a report.|They've [made/make] a new key.|A comb is used for [tidying/tidy] hair.|A fridge is used to [keep/keeping] food cool.
-4.8|I think people will [live/living] on Mars.|They're going [to/for] build a rocket.|I was reading when the phone [rang/rings].|They [were/was] working at nine last night.
-4.9|It smells [like/as] chocolate.|The soup [tastes/taste] like mushrooms.|The story makes me [happy/happily].|These songs [make/makes] me feel cheerful.
+# 册.单元.句序|选词示范（第一项正确）|完整句意
+1.0.1|My [name/names] is Sam.|我叫萨姆。
+1.0.2|[What/Who] is your name?|你叫什么名字？
+1.0.3|I [am/is] six.|我六岁。
+1.0.4|How old [are/is] you?|你几岁了？
+1.1.1|[Where/Who] is my red pencil?|我的红铅笔在哪儿？
+1.1.2|The pen is next [to/at] the book.|钢笔在书的旁边。
+1.1.3|This [is/are] a chair.|这是一把椅子。
+1.1.4|These [are/is] my books.|这些是我的书。
+1.2.1|Who [is/are] that boy?|那个男孩是谁？
+1.2.2|[She/He] is my sister.|她是我的姐姐或妹妹。
+1.2.3|I [have/has] got two hands.|我有两只手。
+1.2.4|We [haven't/hasn't] got tails.|我们没有尾巴。
+1.3.1|The horses [are/is] big.|这些马很大。
+1.3.2|It is a [small/smalls] duck.|这是一只小鸭子。
+1.3.3|A spider [has/have] got eight legs.|蜘蛛有八条腿。
+1.3.4|A chicken [hasn't/haven't] got four legs.|鸡没有四条腿。
+1.4.1|I [like/likes] bananas.|我喜欢香蕉。
+1.4.2|[Do/Does] you like cheese?|你喜欢奶酪吗？
+1.4.3|Can I [have/has] some juice, please?|请给我一些果汁，好吗？
+1.4.4|Would you [like/likes] some bread?|你想吃点面包吗？
+1.5.1|[Whose/Where] blue kite is this?|这只蓝风筝是谁的？
+1.5.2|Jenny loves [her/she] new doll.|珍妮很喜欢她的新玩偶。
+1.5.3|He [wants/want] a bike.|他想要一辆自行车。
+1.5.4|[Does/Do] she want a drum?|她想要一面鼓吗？
+1.6.1|There [is/are] a bus in the park.|公园里有一辆公交车。
+1.6.2|There [are/is] three bears.|有三只熊。
+1.6.3|Let's [go/goes] to the zoo.|我们去动物园吧。
+1.6.4|Let's [look/looking] at the monkeys.|我们去看看猴子吧。
+1.7.1|She [is/are] playing tennis.|她正在打网球。
+1.7.2|What are you [doing/do]?|你正在做什么？
+1.7.3|[Can/Am] I play here?|我可以在这里玩吗？
+1.7.4|You [can/are] play football here.|你可以在这里踢足球。
+1.8.1|I can [play/playing] the piano.|我会弹钢琴。
+1.8.2|Can your brother [swim/swimming] well?|你的哥哥或弟弟游泳游得好吗？
+1.8.3|The chair is in front [of/to] the desk.|椅子在书桌前面。
+1.8.4|The rug is [between/behind of] two beds.|小地毯在两张床之间。
+1.9.1|[Put/Puts] on your hat.|戴上你的帽子。
+1.9.2|Don't [run/runs] on the boat.|不要在船上跑。
+1.9.3|I like [swimming/swims] in the sea.|我喜欢在海里游泳。
+1.9.4|You like fishing and so [do/am] I.|你喜欢钓鱼，我也喜欢。
+2.0.1|Where [do/does] your parents live?|你爸爸妈妈住在哪儿？
+2.0.2|My sister [has/have] got curly hair.|我的姐姐或妹妹有一头卷发。
+2.0.3|What [is/are] she doing?|她正在做什么？
+2.0.4|They [are/is] feeding the animals.|他们正在喂动物。
+2.1.1|The farmer [is/are] driving a tractor.|农民正在开拖拉机。
+2.1.2|We are [walking/walk] to the lake.|我们正朝湖边走去。
+2.1.3|My brother [gets/get] up at seven.|我的哥哥或弟弟七点起床。
+2.1.4|[Do/Does] you have breakfast at eight?|你八点吃早饭吗？
+2.2.1|[How/What] often do you go skating?|你多久去滑一次冰？
+2.2.2|I go swimming twice [a/an] week.|我每周游泳两次。
+2.2.3|You must [wear/wearing] a helmet.|你必须戴头盔。
+2.2.4|You mustn't [run/running] near the pool.|你不能在泳池边跑。
+2.3.1|She usually [works/work] at a hospital.|她平时在一家医院工作。
+2.3.2|Today she is [wearing/wear] a costume.|她今天穿着一套化装服。
+2.3.3|Why [are/is] you laughing today?|你今天为什么在笑？
+2.3.4|I'm happy [because/where] it's my birthday.|我很开心，因为今天是我的生日。
+2.4.1|The tower is [taller/tall] than my house.|这座塔比我家房子高。
+2.4.2|My room is bigger [than/that] yours.|我的房间比你的大。
+2.4.3|This blue school bag is [mine/my].|这个蓝色书包是我的。
+2.4.4|That red mountain bike is [hers/her].|那辆红色山地自行车是她的。
+2.5.1|This is the [biggest/bigger] of the five animals.|这是五只动物中最大的一只。
+2.5.2|The whale is [the/a] largest of the three.|鲸是这三只动物中最大的。
+2.5.3|The bank is [opposite/between] the shop.|银行在商店对面。
+2.5.4|The plane is flying [above/onto] the clouds.|飞机正在云层上方飞行。
+2.6.1|Yesterday it [was/were] windy.|昨天刮风了。
+2.6.2|We [were/was] at the beach yesterday.|我们昨天在海滩上。
+2.6.3|There [was/were] a storm last night.|昨晚有一场暴风雨。
+2.6.4|There [were/was] two rainbows.|当时有两道彩虹。
+2.7.1|Yesterday I [ate/eat] a sandwich.|昨天我吃了一个三明治。
+2.7.2|Did you [go/went] to the café?|你去咖啡馆了吗？
+2.7.3|We [washed/wash] the cups yesterday.|我们昨天洗了杯子。
+2.7.4|She didn't [cook/cooked] the soup.|她没有煮汤。
+2.8.1|He [took/take] the bus yesterday.|他昨天坐了公交车。
+2.8.2|We [bought/buy] tickets last week.|我们上周买了票。
+2.8.3|I have [to/for] buy a ticket.|我得买一张票。
+2.8.4|She [has/have] to wait here.|她得在这儿等。
+2.9.1|The trip was [more/most] exciting than the ride.|这次旅行比乘坐游乐设施更刺激。
+2.9.2|This puzzle is more difficult [than/then] that one.|这道谜题比那道难。
+2.9.3|It was the [most/more] exciting day of the year.|那是一年中最令人兴奋的一天。
+2.9.4|That is [the/a] most dangerous road here.|那是这里最危险的路。
+3.0.1|Who [works/work] in this circus?|谁在这个马戏团工作？
+3.0.2|Where [is/are] the big circus tent?|马戏团的大帐篷在哪儿？
+3.0.3|How often [do/does] you practise?|你多久练习一次？
+3.0.4|I [like/likes] drawing pictures.|我喜欢画画。
+3.1.1|When [do/does] our circus lessons start?|我们的马戏表演课什么时候开始？
+3.1.2|Why [are/is] the children running fast?|孩子们为什么跑得这么快？
+3.1.3|When I [was/were] five, I could swim.|我五岁时就会游泳了。
+3.1.4|They could [dance/danced] when they were little.|他们小时候会跳舞。
+3.2.1|A chef is a person [who/where] cooks food.|厨师是做饭的人。
+3.2.2|This is the café [where/who] we met.|这就是我们见面的那家咖啡馆。
+3.2.3|When I was little, I [had/have] cereal every day.|我小时候每天都吃麦片。
+3.2.4|I saw my friend when I [went/go] to the café.|我去咖啡馆时遇到了朋友。
+3.3.1|My arm is [longer/longest] than yours.|我的胳膊比你的长。
+3.3.2|She is as tall [as/than] her brother.|她和她的哥哥或弟弟一样高。
+3.3.3|I want [to/for] play outside.|我想出去玩。
+3.3.4|He needs to [rest/rests] today.|他今天需要休息。
+3.4.1|The monkey moved [quietly/quiet] through the trees.|猴子在树林里悄悄穿行。
+3.4.2|The bird sang [beautifully/beautiful].|小鸟唱得很好听。
+3.4.3|She swims faster [than/as] I do.|她游得比我快。
+3.4.4|I can jump [higher/highest] than before.|我能比以前跳得更高。
+3.5.1|The wings [are/is] made of paper.|这对翅膀是用纸做的。
+3.5.2|What is the chair made [of/at]?|这把椅子是用什么做的？
+3.5.3|[Shall/Are] we make a mask?|我们做一个面具好吗？
+3.5.4|We could [use/using] some old card.|我们可以用一些旧卡纸。
+3.6.1|You should [ask/asking] a question.|你应该提一个问题。
+3.6.2|We shouldn't [drop/dropped] our books.|我们不应该把书弄掉在地上。
+3.6.3|I'm good [at/to] maths.|我擅长数学。
+3.6.4|She's good at [drawing/draw] maps.|她擅长画地图。
+3.7.1|He [has/have] to wear a uniform.|他必须穿制服。
+3.7.2|You must [listen/listening] carefully.|你必须仔细听。
+3.7.3|She's a [careful/carefully] driver.|她是一位细心的司机。
+3.7.4|She drives [carefully/careful].|她开车很小心。
+3.8.1|We're going [to/for] visit the museum.|我们打算参观博物馆。
+3.8.2|What [are/is] you going to do?|你打算做什么？
+3.8.3|Walk [across/between] the bridge.|走过这座桥。
+3.8.4|Go [through/between] the tunnel.|穿过隧道。
+3.9.1|I packed my bag before I [left/leave] yesterday.|昨天我出发前收拾好了包。
+3.9.2|We saw a lake when we [arrived/arrive] last night.|昨晚到达时我们看到了一座湖。
+3.9.3|The film was [exciting/excited].|这部电影很精彩。
+3.9.4|We felt [excited/exciting] about the trip.|想到这次旅行，我们很兴奋。
+4.0.1|He's the artist [who/where] paints the signs.|他就是画这些招牌的艺术家。
+4.0.2|They [have/has] got new costumes.|他们有了新演出服。
+4.0.3|We're going to [visit/visiting] a new city.|我们打算去一座没去过的城市。
+4.0.4|[Are/Is] you going to travel by train?|你打算坐火车去旅行吗？
+4.1.1|It might [rain/rains] tomorrow.|明天可能会下雨。
+4.1.2|We may [take/taking] a taxi.|我们可能会打车。
+4.1.3|Nobody [knows/know] the answer.|没有人知道答案。
+4.1.4|Everyone [is/are] ready.|大家都准备好了。
+4.2.1|We [saw/see] an eagle yesterday.|我们昨天看到了一只鹰。
+4.2.2|Did they [visit/visited] the caves?|他们去参观那些洞穴了吗？
+4.2.3|The bag is too heavy [to/for] carry.|这个包太重了，提不动。
+4.2.4|He is tall [enough/too] to reach the shelf.|他个子够高，能碰到那个架子。
+4.3.1|[Have/Has] you ever won a prize?|你曾经得过奖吗？
+4.3.2|We have [seen/saw] that team before.|我们以前见过那支队伍。
+4.3.3|She has just [finished/finish] the match.|她刚刚结束比赛。
+4.3.4|I haven't eaten [yet/yesterday].|我还没吃东西。
+4.4.1|I [was/were] reading at six yesterday.|昨天六点时我正在看书。
+4.4.2|They were [playing/play] when it started to rain.|开始下雨时，他们正在玩。
+4.4.3|I've lived here [since/for] March.|我从三月起就一直住在这儿。
+4.4.4|We've known each other [for/since] six years.|我们已经认识六年了。
+4.5.1|It will [snow/snows] tonight.|今晚会下雪。
+4.5.2|The ice won't [melt/melts] today.|今天冰不会融化。
+4.5.3|We stayed inside [because/so] it was cold.|因为天气冷，我们待在了屋里。
+4.5.4|We were tired, [so/or] we went home.|我们累了，所以就回家了。
+4.6.1|She's a pilot, [isn't/doesn't] she?|她是飞行员，对吧？
+4.6.2|You like robots, [don't/aren't] you?|你喜欢机器人，对吧？
+4.6.3|He can drive a car, [can't/don't] he?|他会开车，对吧？
+4.6.4|She's got a new job, [hasn't/isn't] she?|她有了一份新工作，对吧？
+4.7.1|I have [written/wrote] a report.|我已经写好了一份报告。
+4.7.2|They've [made/make] a new key.|他们做了一把新钥匙。
+4.7.3|A comb is used for [tidying/tidy] hair.|梳子是用来梳头的。
+4.7.4|A fridge is used to [keep/keeping] food cool.|冰箱是用来给食物冷藏保鲜的。
+4.8.1|I think people will [live/living] on Mars.|我认为将来人们会住在火星上。
+4.8.2|They're going [to/for] build a rocket.|他们打算造一枚火箭。
+4.8.3|I was reading when the phone [rang/rings].|电话响时我正在看书。
+4.8.4|They [were/was] working at nine last night.|昨晚九点他们正在工作。
+4.9.1|It smells [like/as] chocolate.|闻起来像巧克力。
+4.9.2|The soup [tastes/taste] like mushrooms.|这汤喝起来有蘑菇味。
+4.9.3|The story makes me [happy/happily].|这个故事让我开心。
+4.9.4|These songs [make/makes] me feel cheerful.|这些歌让我感到快乐。

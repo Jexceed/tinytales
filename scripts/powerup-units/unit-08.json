@@ -413,7 +413,7 @@
             "type": "wordSpell",
             "titleEn": "Spell the action words",
             "titleZh": "拼写动作词",
-            "lilyGuideZh": "看图片和中文提示，按顺序拼出每个动作单词。注意 take a photo 里我们先拼 photo！",
+            "lilyGuideZh": "看着图，拼出动作词。拍照这一题，先拼照片这个词。",
             "spellItems": [
               {
                 "id": "u08-sp-clean",
@@ -4524,8 +4524,8 @@
             "items": [
               {
                 "id": "u08-clil-vq-1",
-                "promptEn": "Video Question 1",
-                "promptZh": "视频第 1 个小问答：堆雪人是什么天气？",
+                "promptEn": "What's the weather like?",
+                "promptZh": "画面里是什么天气？",
                 "image": null,
                 "options": [
                   "It's sunny.",
@@ -4542,8 +4542,8 @@
               },
               {
                 "id": "u08-clil-vq-2",
-                "promptEn": "Video Question 2",
-                "promptZh": "视频第 2 个小问答：看不见太阳、天空灰灰的是什么天气？",
+                "promptEn": "What's the weather like?",
+                "promptZh": "画面里是什么天气？",
                 "image": null,
                 "options": [
                   "It's sunny.",

@@ -35,9 +35,18 @@ import SwiftUI
         if let level = option("--level"), !engine.selectLevel(level) { throw PartnerError.message("Unknown level") }
         engine.startLocalRecording = { ready in ready(RealtimeNarrator.wave(Data(repeating: 0, count: 2048))) }
         let screen = PowerUpUnitStageView(model: model, engine: engine)
-        let windows = [CGSize(width: 1000, height: 600), CGSize(width: 1440, height: 600),
+        // PUC-077. Keep the three measured maximized content sizes in the
+        // regression set even if the Dock moves or a monitor is unplugged.
+        var windows = [CGSize(width: 1000, height: 600), CGSize(width: 1440, height: 600),
                        CGSize(width: 1060, height: 720), CGSize(width: 1120, height: 700),
-                       CGSize(width: 1000, height: 840), CGSize(width: 1440, height: 840)]
+                       CGSize(width: 1000, height: 840), CGSize(width: 1440, height: 840),
+                       CGSize(width: 1512, height: 839), CGSize(width: 1512, height: 917),
+                       CGSize(width: 1920, height: 940)]
+        for display in NSScreen.screens {
+            let size = NSWindow.contentRect(forFrameRect: display.visibleFrame, styleMask: [.titled, .closable, .miniaturizable, .resizable]).size
+            if size.width >= 1000 && size.height >= 600 && !windows.contains(size) { windows.append(size) }
+        }
+        print("Content sizes:", windows)
         var checks = 0, failures = 0, cards = 0
         guard let manifest = engine.manifest, !manifest.availableUnits.isEmpty else {
             throw PartnerError.message("No imported course")
@@ -80,6 +89,13 @@ import SwiftUI
                         measure("recorded-\(key)")
                     }
                     measure("initial")
+                    if engine.currentSubItemCount > 1 {
+                        for k in 1..<engine.currentSubItemCount {
+                            engine.selectSubItem(k)
+                            measure("initial-\(k)")
+                        }
+                        engine.selectSubItem(0)
+                    }
                     for k in (card.studyParts ?? []).indices {
                         engine.selectSubItem(k)
                         guard let track = engine.studyRecordID else { throw PartnerError.message(card.id) }
@@ -131,6 +147,8 @@ import SwiftUI
                         for letter in item.word.dropLast() { engine.handleSpellKey(letter) }
                         measure("spelling-\(k)")
                         if let last = item.word.last { engine.handleSpellKey(last) }
+                        guard engine.spellSolved else { throw PartnerError.message("Cannot spell \(item.id)") }
+                        measure("spelled-\(k)")
                         try await recorded(item.word, item.id)
                     }
                     for (k, item) in (card.sentenceItems ?? []).enumerated() {
@@ -144,6 +162,13 @@ import SwiftUI
                         measure("keyboard-\(k)")
                         engine.sentenceKeyboardMode = false
                         engine.tapSentenceTile(id: item.words.count - 1)
+                        guard engine.sentenceSolved else { throw PartnerError.message("Cannot assemble \(item.id)") }
+                        measure("solved-tiles-\(k)")
+                        engine.resetSentenceBuild()
+                        engine.sentenceKeyboardMode = true
+                        engine.sentenceTypedInput = item.sentenceEn
+                        guard engine.checkTypedSentence() else { throw PartnerError.message("Cannot type \(item.id)") }
+                        engine.sentenceKeyboardMode = false
                         try await recorded(item.sentenceEn, item.id)
                     }
                 }

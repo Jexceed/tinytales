@@ -6,8 +6,10 @@ Requires pypdfium2 and Pillow. Never modifies the source, the live library, or p
 
 import argparse
 import json
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -36,7 +38,18 @@ def check(root, n):
     catalog = json.loads((root / 'course.json').read_text())
     require(catalog['courseID'] == root.name, 'wrong course')
     require([s['unitNumber'] for s in catalog['units']] == list(range(10)), 'incomplete book')
-    counts = dict(lessons=0, steps=0, pictures=0, recordings=0, videos=0, words=0, originalWords=0)
+    counts = {
+        'lessons': 0,
+        'steps': 0,
+        'pictures': 0,
+        'recordings': 0,
+        'videos': 0,
+        'words': 0,
+        'originalWords': 0,
+    }
+    seen = set()
+    taught, transfer = set(), set()
+    sentences = exams = speaking = 0
     for u, summary in enumerate(catalog['units']):
         folder = root / f'unit-{u:02}'
         unit = json.loads((folder / 'unit.json').read_text())
@@ -66,17 +79,68 @@ def check(root, n):
                 counts['pictures'] += 1
             for card in lesson['cards']:
                 parts = card.get('studyParts', [])
+                require(card['type'] != 'studyPage' or parts, f'{card["id"]} has no task')
                 if parts:
                     require(
                         parts[0]['top'] == 0
                         and parts[-1]['bottom'] == 100
-                        and (
-                            all(a['bottom'] == b['top'] for a, b in zip(parts, parts[1:]))
-                            or all(part['top'] == 0 and part['bottom'] == 100 for part in parts)
-                        )
-                        and all(part['top'] < part['bottom'] for part in parts),
+                        and all(a['top'] <= b['top'] <= a['bottom'] <= b['bottom'] for a, b in pairwise(parts))
+                        and all(0 <= part['top'] < part['bottom'] <= 100 for part in parts),
                         card['id'],
                     )
+                    recorded = [track['id'] for track in card['audioTracks']]
+                    assigned = [track for part in parts for track in part['trackIDs']]
+                    require(
+                        assigned == recorded and len(set(assigned)) == len(assigned),
+                        f'{card["id"]} recording order',
+                    )
+                    for part in parts:
+                        cue = part['actionZh']
+                        require(cue.strip() and not re.search(r'[A-Za-z]', cue), f'{part["id"]} guidance')
+                        if part['autoplay'] or part.get('listeningCueEn'):
+                            require(len(part['trackIDs']) == 1, f'{part["id"]} ambiguous recording')
+                        if part.get('questionsEn'):
+                            require(
+                                len(part['questionsEn']) == 2 and card.get('printablePdf') == 'docs/review.pdf',
+                                f'{part["id"]} oral test',
+                            )
+                            speaking += 1
+                    if card.get('printablePdf') in ('docs/test.pdf', 'docs/review.pdf'):
+                        exams += 1
+                        require(
+                            parts[0]['actionZh']
+                            not in (
+                                '先读题，再到文中找一句能说明答案的话。',
+                                '听本页原声，试着说出听到的要点。',
+                            ),
+                            f'{card["id"]} generic test prompt',
+                        )
+                for field in ('items', 'readItems', 'spellItems', 'sentenceItems'):
+                    for item in card.get(field, []):
+                        require(item['id'] not in seen, f'Duplicate practice item: {item["id"]}')
+                        seen.add(item['id'])
+                for item in card.get('readItems', []):
+                    if item.get('kind') == 'sentence':
+                        require(
+                            item['meaningZh'].strip() and item['meaningZh'] != lesson['titleZh'],
+                            f'{item["id"]} missing sentence meaning',
+                        )
+                        sentences += 1
+                        taught.add(item['sentenceEn'])
+                for item in card.get('items', []):
+                    if '____' not in item['promptEn']:
+                        continue
+                    answer = item['options'][item['correctIndex']]
+                    sentence = item['promptEn'].replace('____', answer)
+                    require(sentence == item['feedbackZh'], f'{item["id"]} wrong completed sentence')
+                    if lesson['order'] in (11, 14) or p >= 120:
+                        require(
+                            item['id'].endswith('-transfer') and sentence not in transfer,
+                            f'{item["id"]} repeated or unversioned review',
+                        )
+                        transfer.add(sentence)
+                    else:
+                        taught.add(sentence)
         counts['lessons'] += len(unit['lessons'])
         counts['steps'] += sum(len(lesson['cards']) for lesson in unit['lessons'])
         counts['words'] += len(unit['vocabulary'])
@@ -88,6 +152,11 @@ def check(root, n):
         counts['words'] == NUMBERS[n] and counts['originalWords'] == NUMBERS[n] - len(LOCAL[n]), 'word count'
     )
     require(counts['videos'] == (65, 65, 56, 73)[n - 1], 'video count')
+    require(sentences == 38 and len(taught) == 40, 'missing taught sentences')
+    require(
+        not taught.intersection(transfer) and len(transfer) == (36, 36, 56, 55)[n - 1], 'review repeats a model'
+    )
+    require(exams == (55, 73, 66, 64)[n - 1] and speaking == 3, 'test pages or oral questions missing')
     return counts
 
 

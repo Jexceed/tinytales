@@ -96,6 +96,13 @@ private func makePhonePowerUpFixture(at root: URL) throws {
                         id: "answer", type: "rolePlayMission", titleEn: "Answer", titleZh: "回答", lilyGuideZh: "听问题。",
                         replyTurns: [.init(questionEn: "How old are you?", sampleEn: "I'm six.", audioStart: 0.5, audioEnd: 2)],
                         missionAudio: "audio/pb-1.01.mp3"
+                    ),
+                    PowerUpCard(
+                        id: "oral", type: "studyPage", titleEn: "Speak", titleZh: "口语", lilyGuideZh: "看图。",
+                        pageImages: ["pages/review-1.jpg"], printablePdf: "docs/review.pdf",
+                        studyParts: [.init(id: "compare", top: 0, bottom: 100, actionZh: "比较两幅图。",
+                                           trackIDs: [], autoplay: false,
+                                           questionsEn: ["Where are the children?", "How many can you see?"])]
                     )
                 ]
             )
@@ -277,6 +284,17 @@ private func makePhonePowerUpFixture(at root: URL) throws {
             await settle()
             try require(app.inCall && !engine.recording && engine.recordedAudioData == nil &&
                         !engine.isSpokenCompleted(turn.id), "stale reply was kept after dialing")
+
+            // PUC-070. On-demand teacher questions share the same media boundary.
+            engine.selectCard(8)
+            engine.toggleStudyQuestion(0)
+            try require(engine.activeCard?.id == "oral" && !enSpeaker.isSpeaking, "exam prompt interrupted the call")
+            app.toggleCall(); await settle()
+            try require(!enSpeaker.isSpeaking, "queued teacher question after hangup")
+            engine.toggleStudyQuestion(1)
+            try require(enSpeaker.isSpeaking, "missing on-demand teacher question")
+            app.toggleCall(); await settle()
+            try require(app.inCall && !enSpeaker.isSpeaking, "dialling did not stop the exam prompt")
         }),
     ]
 }

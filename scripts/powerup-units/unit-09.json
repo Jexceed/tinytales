@@ -409,7 +409,7 @@
             "type": "wordSpell",
             "titleEn": "Spell the 5 Clothes Words",
             "titleZh": "字母拼词 · 5 种衣物",
-            "lilyGuideZh": "看闪卡、听读音，把 5 个衣物单词一个个拼出来，注意 T-shirt 中间有短横线哦！",
+            "lilyGuideZh": "看图听读音，拼出五个衣物单词。留意其中的短横线。",
             "spellItems": [
               {
                 "id": "u9-sp-jacket",
@@ -4102,8 +4102,8 @@
             "items": [
               {
                 "id": "u9-clil-v1",
-                "promptEn": "1. Bad weather — Water, food or shelter?",
-                "promptZh": "1. 下雨刮风下雪时，动物最需要哪一项？",
+                "promptEn": "What keeps the sheep dry?",
+                "promptZh": "图里的羊靠什么遮风挡雨？",
                 "image": null,
                 "options": [
                   "food",
@@ -4118,8 +4118,8 @@
               },
               {
                 "id": "u9-clil-v2",
-                "promptEn": "2. Drinking — Water or food?",
-                "promptZh": "2. 动物口渴喝东西时，需要的是 water 还是 food？",
+                "promptEn": "What is the cow drinking?",
+                "promptZh": "这头牛正在喝什么？",
                 "image": null,
                 "options": [
                   "water",
@@ -5911,7 +5911,7 @@
               {
                 "id": "u9-ab102w-1",
                 "promptEn": "1. Top-left: sheep",
-                "promptZh": "例题 · 上排左（两只绵羊）：swimming 还是 drinking？",
+                "promptZh": "例题 · 上排左（两只绵羊）在做什么？",
                 "image": null,
                 "options": [
                   "swimming",
@@ -5926,7 +5926,7 @@
               {
                 "id": "u9-ab102w-2",
                 "promptEn": "2. Top-middle: horse",
-                "promptZh": "上排中（大马越过灌木）：running 还是 jumping？",
+                "promptZh": "上排中（马）在做什么？",
                 "image": null,
                 "options": [
                   "running",
@@ -5941,7 +5941,7 @@
               {
                 "id": "u9-ab102w-3",
                 "promptEn": "3. Top-right: duck",
-                "promptZh": "上排右（空中的鸭子）：flying 还是 swimming？",
+                "promptZh": "上排右（鸭子）在做什么？",
                 "image": null,
                 "options": [
                   "flying",
@@ -5956,7 +5956,7 @@
               {
                 "id": "u9-ab102w-4",
                 "promptEn": "4. Bottom-left: girl",
-                "promptZh": "下排左（女孩接篮球）：catching 还是 walking？",
+                "promptZh": "下排左（女孩）在做什么？",
                 "image": null,
                 "options": [
                   "catching",
@@ -5971,7 +5971,7 @@
               {
                 "id": "u9-ab102w-5",
                 "promptEn": "5. Bottom-middle: boy",
-                "promptZh": "下排中（男孩擦鞋子）：singing 还是 cleaning？",
+                "promptZh": "下排中（男孩）在做什么？",
                 "image": null,
                 "options": [
                   "singing",
@@ -5986,7 +5986,7 @@
               {
                 "id": "u9-ab102w-6",
                 "promptEn": "6. Bottom-right: dogs",
-                "promptZh": "下排右（阳光下的两只狗）：sleeping 还是 running？",
+                "promptZh": "下排右（两只狗）在做什么？",
                 "image": null,
                 "options": [
                   "sleeping",

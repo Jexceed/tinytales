@@ -1615,7 +1615,7 @@
             "type": "wordSpell",
             "titleEn": "Spell the Room Words",
             "titleZh": "字母拼词 · 房间单词",
-            "lilyGuideZh": "仔细听并拼出这些房间单词，注意 bathroom 和 bedroom 里都有 room！",
+            "lilyGuideZh": "仔细听，再拼出房间的名字。找找看，哪两个词结尾一样？",
             "spellItems": [
               {
                 "id": "u4-sp-bathroom",

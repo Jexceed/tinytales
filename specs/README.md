@@ -1,7 +1,7 @@
 # 当前规格
 
 - [产品基线](product.md)：跨版本保留的产品决定与约束。
-- [Power Up 0–4 原生交互式课程](014-power-up-course/spec.md)涵盖第二版 Starter 和第 1–4 册，共 50 个单元、582 课。含分册进度、分项原书、听说读写、纸上选做与 Starter 的 Intel 离线学习包（`PUC-001`–`PUC-066`）。
+- [Power Up 0–4 原生交互式课程](014-power-up-course/spec.md)涵盖第二版 Starter 和第 1–4 册，共 50 个单元、582 课。含分册进度、分项原书、听说读写、纸上选做与 Starter 的 Intel 离线学习包（`PUC-001`–`PUC-077`）。
 - [交互式绘本共读](013-picture-book-reading/spec.md)：A 至 D 四级、37 个单元的学习路线、纯英原声与本机伴读、听句找图、读写拼练习、分项进度及间隔复习。
 - [本机对话历史](012-conversation-history/spec.md)记录双方发言、旧书签配图、重开和删除的行为。
 - [对话工具与设置](010-conversation-tools/spec.md)记录记忆、词卡、故事、配图及跨入口历史的执行约束。

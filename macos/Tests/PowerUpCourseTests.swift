@@ -389,8 +389,205 @@ private func makeLevelFixture(_ root: URL) throws {
     }
 }
 
-@MainActor func powerUpCourseTestCases() -> [(String, @MainActor () async throws -> Void)] {
+// The same checks also run against the locally imported course in the two
+// --check-power-up commands. These fixtures need no commercial assets.
+@MainActor private func classroomReviewTests() -> [(String, @MainActor () async throws -> Void)] {
+    func testRoot() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("pu-review-\(UUID())") }
     return [
+        ("PUC-067 the frame follows the current question without replacing a shared counting page", {
+            var card = PowerUpCard(id: "scene", type: "officialActivity", titleEn: "Picture", titleZh: "看图",
+                                   lilyGuideZh: "看一看。", activityMode: "pictureMatch")
+            let qs = ["hands", "face"].map { id in
+                PowerUpActivityItem(id: id, promptEn: "", promptZh: "在做什么？", image: "\(id).jpg",
+                                    options: ["wash", "read"], correctIndex: 0, feedbackZh: "对了")
+            }
+            try expect(qs.map { card.activityPicture(for: $0) } == ["hands.jpg", "face.jpg"], "unchanged scene")
+            card.referenceImage = "shared.jpg"
+            try expect(card.activityPicture(for: qs[1]) == "shared.jpg" && qs[1].image == "face.jpg", "lost detail")
+        }),
+        ("PUC-068 listening and correction use separate scenes and recordings even after going back", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeLevelFixture(root)
+            let file = root.appendingPathComponent("powerup-2/unit-01/unit.json")
+            var u = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            var c = u.lessons[0].cards[0]
+            c.audioTracks?.append(.init(id: "two", titleEn: "2", titleZh: "2", file: "audio/pb-1.01.mp3", scriptEn: "Spot the mistake."))
+            c.studyParts?[1].trackIDs = ["two"]
+            c.studyParts?[1].autoplay = true
+            u.lessons[0].cards[0] = c
+            try JSONEncoder().encode(u).write(to: file)
+            let store = try fixture(); defer { remove(store) }
+            let audio = FakePowerUpAudio()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: audio, englishSpeaker: FakeEnglishSpeaker())
+            try expect(engine.openRequest("Power Up 2 Unit 1") && audio.currentFile == "track:one", "first recording")
+            engine.nextSubItem()
+            try expect(audio.currentFile == "track:two" && engine.activeStudyPart?.top == 48, "wrong recording or region")
+            engine.leaveWholeStudyPage()
+            try expect(audio.currentFile == "track:two", "stopped the current task")
+            engine.toggleAudioTrack(c.audioTracks![0])
+            engine.leaveWholeStudyPage()
+            try expect(!audio.isPlaying, "hid an unrelated recording while it played")
+            engine.previousSubItem()
+            try expect(audio.currentFile == "track:one", "correction replayed over the question")
+        }),
+        ("PUC-069 an exam can only reference an earlier original from the same paper and lesson", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeLevelFixture(root)
+            let course = PowerUpLibrary.loadCourse(courseID: "powerup-2", from: root)!
+            var unit = PowerUpLibrary.loadUnit(summary: course.availableUnits[1], courseID: course.courseID, from: root)!
+            var first = unit.lessons[0].cards[0]
+            first.printablePdf = "docs/review.pdf"
+            first.pageImages = ["pages/review-1.jpg"]
+            var last = first
+            last.id = "last"; last.pageImages = ["pages/review-2.jpg"]; last.examSourcePage = 1
+            func source(_ a: PowerUpCard, _ b: PowerUpCard) -> [String] {
+                unit.lessons[0].cards = [a,b]
+                return PowerUpPageReference.sources(in: unit, lessonIndex: 0, card: b).map(\.image)
+            }
+            try expect(source(first, last) == ["pages/review-1.jpg"], "same paper not found")
+            var bad = first; bad.reviewText = "solution"
+            try expect(source(bad, last).isEmpty, "answer sheet exposed")
+            bad = first; bad.printablePdf = "docs/test.pdf"
+            try expect(source(bad, last).isEmpty, "cross-paper reference")
+            last.examSourcePage = 2
+            try expect(source(first, last).isEmpty, "reference points at itself")
+        }),
+        ("PUC-070 solo prompts are manual, stop on navigation and never dictate a graded answer", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeLevelFixture(root)
+            let file = root.appendingPathComponent("powerup-2/unit-01/unit.json")
+            var u = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            u.lessons[0].cards[0].printablePdf = "docs/review.pdf"
+            u.lessons[0].cards[0].studyParts?[1].questionsEn = ["What can you see?", "How many cats?"]
+            try JSONEncoder().encode(u).write(to: file)
+            let store = try fixture(); defer { remove(store) }
+            let voice = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: voice)
+            engine.quietMode = true
+            try expect(engine.openRequest("Power Up 2 Unit 1"), "missing practice")
+            engine.nextSubItem()
+            try expect(voice.spokenCalls.isEmpty, "unexpected automatic speech")
+            var finish: ((Data) -> Void)?
+            engine.startLocalRecording = { finish = $0 }
+            engine.toggleSpeakingRecording(expectedText: "", trackingID: engine.studyRecordID!)
+            for _ in 0..<200 where finish == nil { try await Task.sleep(nanoseconds: 1_000_000) }
+            try expect(engine.recording && finish != nil, "exam response not ready")
+            engine.toggleStudyQuestion(0)
+            try expect(!voice.isSpeaking, "prompt spoke into a live recording")
+            engine.previousSubItem()
+            finish?(RealtimeNarrator.wave(Data(repeating: 1, count: 2048)))
+            await Task.yield()
+            engine.nextSubItem()
+            engine.toggleStudyQuestion(1)
+            try expect(voice.spokenCalls.last?.text == "How many cats?" && !engine.isSpokenCompleted(engine.studyRecordID!), "prompt counted as an answer")
+            engine.previousSubItem(); engine.toggleStudyQuestion(1)
+            try expect(!voice.isSpeaking && voice.spokenCalls.count == 1, "prompt from a different task")
+        }),
+        ("PUC-071 Lily uses the selected task's instruction rather than a generic page cue", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeLevelFixture(root)
+            let store = try fixture(); defer { remove(store) }
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openRequest("Power Up 2 Unit 1") && engine.currentInstruction == "听一听。", "wrong first task")
+            engine.nextSubItem()
+            try expect(engine.currentInstruction == "说一说。", "stale cue")
+            engine.nextCardOrLesson()
+            try expect(engine.currentInstruction == engine.activeCard?.guideText, "non-page cue lost")
+        }),
+        ("PUC-072 a picture question carries its illustration and offers a matching sample only on request", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeLevelFixture(root)
+            let file = root.appendingPathComponent("powerup-2/unit-01/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            let picture = "pages/pb-08.jpg"
+            unit.lessons[0].cards[0] = PowerUpCard(id: "talk", type: "rolePlayMission", titleEn: "Talk", titleZh: "聊一聊",
+                lilyGuideZh: "看图说一说。", replyTurns: [.init(questionEn: "Where might you go?", sampleEn: "I might go to the park.")],
+                previewImages: [picture], pageRegions: [.init(image: picture, top: 65, bottom: 100)])
+            try JSONEncoder().encode(unit).write(to: file)
+            let store = try fixture(); defer { remove(store) }
+            let voice = FakeEnglishSpeaker()
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: voice)
+            try expect(engine.openRequest("Power Up 2 Unit 1") && engine.activeCard?.pageRegion(for: picture)?.top == 65 &&
+                       voice.spokenCalls.map(\.text) == ["Where might you go?"], "missing illustration or unsolicited sample")
+            engine.toggleReplyAudio(sample: true)
+            try expect(voice.spokenCalls.last?.text == "I might go to the park.", "missing answer model")
+        }),
+        ("PUC-073 wrong taps after success cannot contradict credit and a retry never deletes prior progress", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let store = try fixture(); defer { remove(store) }
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 0), "missing exercise")
+            engine.selectLesson(2)
+            let item = engine.activeActivityItem!
+            try expect(engine.answerActivityItem(item, choiceIndex: 2) && !engine.answerActivityItem(item, choiceIndex: 1) &&
+                       engine.activityWrongItemID == nil && engine.statusBanner == item.feedbackZh, "success and retry shown together")
+            engine.retryActivityItem()
+            try expect(!engine.isActivityItemSolved(item) && !engine.answerActivityItem(item, choiceIndex: 0) &&
+                       engine.activityWrongItemID == item.id && engine.statusBanner != item.feedbackZh, "stale success on explicit retry")
+            engine.nextSubItem(); engine.previousSubItem()
+            try expect(engine.isActivityItemSolved(item) && engine.activityWrongItemID == nil, "lost historical answer")
+        }),
+        ("PUC-074 examples are practice aids, not independent correct answers or a requirement for group praise", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let file = root.appendingPathComponent("powerup-0/unit-00/unit.json")
+            var unit = try JSONDecoder().decode(PowerUpUnit.self, from: Data(contentsOf: file))
+            unit.lessons[2].cards[0].items?[1].promptZh = "例题 · 数一数"
+            try JSONEncoder().encode(unit).write(to: file)
+            let store = try fixture(); defer { remove(store) }
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 0), "missing course")
+            engine.selectLesson(2)
+            let items = engine.activeCard!.items!
+            try expect(engine.activityScore(items) == (0,1,1), "example in denominator")
+            try expect(engine.answerActivityItem(items[0], choiceIndex: 2) && engine.isCardCompleted(engine.activeCard!.id), "example required for credit")
+            engine.nextSubItem()
+            try expect(engine.answerActivityItem(items[1], choiceIndex: 1) && engine.activityScore(items) == (1,1,1), "example counted twice")
+            engine.nextCardOrLesson()
+            try expect(engine.isLessonCompleted(unit.lessons[2].id), "lost browse progress")
+        }),
+        ("PUC-075 spelling preserves the prompt and resolves sentence, first-letter and phrase forms", {
+            for (word, frame, result) in [("ears","Touch your ___.","Touch your ears."),("boat","1. b _ _ _","1. boat"),
+                ("hello","____, Mum!","Hello, Mum!"),("mum","Hello, ____.","Hello, Mum."),("board","____ game","board game"),
+                ("six","____ books.","Six books."),("T-shirt","My ____ is orange.","My T-shirt is orange.")] {
+                let item = PowerUpSpellItem(id: word, word: word, hintZh: "看图", sentenceFrameEn: frame)
+                try expect(item.frame(solved: false) == frame && item.frame(solved: true) == result, "wrong spelling model for \(word)")
+            }
+        }),
+        ("PUC-076 a revised transfer exercise starts unanswered without removing its previous answer or bookmark", {
+            let root = testRoot(); defer { try? FileManager.default.removeItem(at: root) }
+            try makeSyntheticPowerUpCourse(at: root)
+            let store = try fixture(); defer { remove(store) }
+            let engine = PowerUpCourseEngine(store: store, coursesRoot: root, audio: FakePowerUpAudio(), englishSpeaker: FakeEnglishSpeaker())
+            engine.quietMode = true
+            try expect(engine.openUnit(number: 0), "missing unit")
+            engine.selectLesson(2)
+            let old = engine.activeActivityItem!
+            try expect(engine.answerActivityItem(old, choiceIndex: old.correctIndex), "answer not saved")
+            var unit = engine.activeUnit!
+            var fresh = old; fresh.id += "-transfer"; fresh.promptZh = "数一数新的图片。"
+            unit.lessons[2].cards[0].items?[0] = fresh
+            try JSONEncoder().encode(unit).write(to: root.appendingPathComponent("powerup-0/unit-00/unit.json"))
+            engine.returnToShelf()
+            try expect(engine.openUnit(number: 0) && engine.activeActivityItem == fresh && !engine.isActivityItemSolved(fresh) &&
+                       engine.progress(for: unit).activityAnswers[old.id] == old.correctIndex, "stale grade or lost prior answer")
+        }),
+        ("PUC-077 number tabs balance rows without changing the order or ordinary word wrap", {
+            let tabs = Array(repeating: CGSize(width: 34, height: 28), count: 12)
+            let grid = PowerUpFlowRows(sizes: tabs, width: 425, gap: 5, balanced: true)
+            try expect(grid.rows.map(\.indices) == [0..<6,6..<12] && grid.rows.allSatisfy { $0.width <= 425 }, "orphaned twelfth tab")
+            try expect(PowerUpFlowRows(sizes: tabs, width: 480, gap: 5, balanced: true).rows.count == 1 &&
+                       PowerUpFlowRows(sizes: tabs, width: 425, gap: 5).rows.first?.indices == 0..<11, "ordinary wrapping changed")
+        })
+    ]
+}
+
+@MainActor func powerUpCourseTestCases() -> [(String, @MainActor () async throws -> Void)] {
+    return classroomReviewTests() + [
         ("PUC-053 switch levels without sharing a unit bookmark, cached media or clip source", {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-053-\(UUID())")
             defer { try? FileManager.default.removeItem(at: root) }
@@ -2830,6 +3027,7 @@ private func makeLevelFixture(_ root: URL) throws {
                         var answers: [String] = []
                         for (i, item) in (card.items ?? []).enumerated() {
                             engine.selectSubItem(i)
+                            if let picture = item.image { visible.insert(picture) }
                             try expect(questions.insert(item.id).inserted && engine.activeActivityItem == item, "question \(item.id)")
                             try expect((card.activityAudio == nil) == (item.audioStart == nil), "missing cut \(item.id)")
                             try media(card.activityAudio, item.audioStart, item.audioEnd)
@@ -2868,6 +3066,9 @@ private func makeLevelFixture(_ root: URL) throws {
                     for r in card.sentenceItems ?? [] { try media(r.audio, r.audioStart, r.audioEnd) }
                     if number >= 2 {
                         for (i, item) in (card.spellItems ?? []).enumerated() {
+                            let tokens = card.guideText.lowercased().split { !$0.isLetter && $0 != "-" }
+                            try expect(!tokens.contains(Substring(item.word.lowercased())) &&
+                                       item.frame(solved: true)?.contains("_") != true, "PUC-075 incomplete or disclosed \(item.id)")
                             engine.selectSubItem(i)
                             for ch in item.word.lowercased() { try expect(engine.handleSpellKey(ch), "cannot spell \(item.word) on \(card.id)") }
                             try expect(engine.isWordSpelled(item.id), "missing spelling credit: \(item.id)")
@@ -3010,7 +3211,7 @@ private func makeLevelFixture(_ root: URL) throws {
     }
     for (key, text) in [("correct","太棒啦，这一组练习全部答对啦！"), ("matched","太棒啦，全部连对啦！"),
                         ("found","全部找对啦，真厉害！"), ("family","听全啦！姐妹、宠物、妈妈和爸爸。"),
-                        ("complete","太棒啦，这个单元学完了！"), ("last","到最后一页啦，可以选一课接着学。")] {
+                        ("complete","太棒啦，这个单元的课都看过啦！"), ("last","到最后一页啦，可以选一课接着学。")] {
         try check(key, text)
     }
     try expect(seen.count + sharedCues == cardCount + 106 && unexpectedSpeech == 0 && !app.cloudAvailable,
@@ -3075,10 +3276,21 @@ private func checkPracticeContent(_ unit: PowerUpUnit) throws {
         "school-guesses": "school-object-", "u04-l02-c3": "u4-pb41-things-",
         "u04-l02-c7": "ab41-objects-", "u04-l04-c10": "u4-ws11-missing-",
         "u05-l02-c7": "u5-ab51-feature-", "u06-l04-pb-who": "u6-pb63-meaning-"]
-    let framedCount = [14, 31, 39, 36, 38, 43, 45, 35, 39, 52]
+    if unit.unitNumber > 0 {
+        let film = unit.lessons[7].cards[1]
+        try expect(film.referenceImage == nil && film.items?.compactMap(\.image) == ["cards/film-question-1.jpg","cards/film-question-2.jpg"],
+                   "PUC-067 missing the two film questions in \(unit.id)")
+        if unit.unitNumber == 6 {
+            let materials = byID["u06-l08-ab-mat"]
+            try expect(materials?.referenceImage == nil && materials?.paperImage == "pages/ab-67.jpg" &&
+                       materials?.items?.compactMap(\.image) == (1...5).map { "cards/material-\($0).jpg" },
+                       "PUC-067 tracing words visible before answering")
+        }
+    }
+    let framedCount = [14, 30, 38, 35, 37, 42, 43, 34, 38, 51]
     let framed = cards.filter { $0.pageRegions != nil }
     let originalIDs = Set(framed.map { $0.missionPage?.sourceID ?? $0.id })
-    let regionCounts = [14, 32, 40, 37, 39, 45, 45, 35, 40, 54]
+    let regionCounts = [14, 31, 39, 36, 38, 44, 43, 34, 39, 53]
     try expect(originalIDs.count == framedCount[unit.unitNumber] &&
                framed.compactMap(\.pageRegions).flatMap { $0 }.count == regionCounts[unit.unitNumber],
                "PUC-047 lost or added activity frames on \(unit.id)")
@@ -3239,6 +3451,12 @@ private func answerMatchesPage(_ id: String, _ text: String) -> Bool {
     var totalScripts = 0, totalPaperPreviews = 0, songs = 0, followUps = 0, phrases = 0
     // Independent printed-page checks. The keys are not generated from the importer's allocation.
     let printedTracks: [String: [[String]]] = [
+        "L2-unit-05-p62pb62": [["pb-5.13", "pb-5.14"], ["pb-5.15"]],
+        "L2-unit-07-p92pb92": [[], ["pb-7.18"], ["pb-7.19"]],
+        "L2-unit-09-p120pb120": [["pb-9.18"], ["pb-9.19"]],
+        "L3-unit-02-p28ab28": [["ab-2.03"], ["ab-2.04"]],
+        "L4-unit-03-p40pb40": [["pb-3.16"], ["pb-3.17"]],
+        "L4-unit-04-p54pb54": [["pb-4.14"], ["pb-4.15"]],
         "L3-unit-05-p61ab61": [[], ["ab-5.03"]], "L3-unit-07-p87ab87": [[], ["ab-7.03"]],
         "L4-unit-05-p66ab66": [["ab-5.03"], ["ab-5.04"]],
         "L3-unit-03-p34pb34": [["pb-3.07","pb-3.08"], [], ["pb-3.09"]],
@@ -3247,6 +3465,11 @@ private func answerMatchesPage(_ id: String, _ text: String) -> Bool {
         "L4-unit-00-p5pb5": [["pb-0.03"],["pb-0.04"]]
     ]
     var verifiedPages = Set<String>(), verifiedAnswers = Set<String>()
+    var examLinks = Set<String>(), listeningCues = 0, speakingTests = 0, translated = 0
+    let expectedExamLinks = ["L1-unit-04-p54test4": "pages/test-3.jpg",
+                             "L1-unit-09-p119review6": "pages/review-5.jpg",
+                             "L2-unit-05-p66test4": "pages/test-3.jpg",
+                             "L3-unit-02-p28test5": "pages/test-4.jpg"]
     for level in 1...4 {
         let end = level < 3 ? 121 : 128
         let course = "powerup-\(level)"
@@ -3307,7 +3530,68 @@ private func answerMatchesPage(_ id: String, _ text: String) -> Bool {
                         try expect(answerMatchesPage(card.id, review), "PUC-061 missing or misplaced answers: \(card.id)")
                         if answerWitnesses[card.id] != nil { verifiedAnswers.insert(card.id) }
                         try expect(!review.contains("Learners’ own") && !review.contains("Learners' own") &&
-                                   !review.lowercased().contains("(possible answers)"), "PUC-058 unlocalized reviewText \(card.id)")
+                                   !review.lowercased().contains("(possible answers)") && !review.contains("Look at match") &&
+                                   !review.lowercased().contains("sample answer"), "PUC-058 unlocalized reviewText \(card.id)")
+                    }
+                    if card.isExamSheet {
+                        let sources = PowerUpPageReference.sources(in: unit, lessonIndex: l, card: card)
+                        let expected = expectedExamLinks[card.id].map { [$0] } ?? []
+                        try expect(sources.map(\.image) == expected, "PUC-069 wrong reference \(card.id)")
+                        if !expected.isEmpty { examLinks.insert(card.id) }
+                    }
+                    for part in card.studyParts ?? [] {
+                        // A page-wide hint must stay usable after switching
+                        // activities and must not ask a second quiz question.
+                        if card.guideText.contains("看整页") {
+                            try expect(part.top > 0 || part.bottom < 100 || part.listeningCueEn != nil,
+                                       "PUC-071 whole-page button is absent \(part.id)")
+                        }
+                        if card.guideText.contains("核对本页答案") {
+                            try expect(card.reviewText != nil, "PUC-071 answer button is absent \(part.id)")
+                        }
+                        if part.listeningCueEn != nil {
+                            try expect(part.trackIDs.count == 1 && card.audioTracks?.last?.id == part.trackIDs[0],
+                                       "PUC-068 listening cue points to a song \(part.id)")
+                            listeningCues += 1
+                        }
+                        if let prompts = part.questionsEn {
+                            try expect(prompts.count == 2 && Set(prompts).count == 2 && prompts.allSatisfy { $0.hasSuffix("?") } &&
+                                       card.printablePdf == "docs/review.pdf", "PUC-070 wrong oral exercise \(part.id)")
+                            speakingTests += 1
+                        }
+                    }
+                    switch card.id {
+                    case "L1-unit-09-p116pb116":
+                        try expect(card.studyParts?.first?.bottom ?? 0 >= 60, "PUC-068 missing beach scene for matching")
+                    case "L1-unit-09-p120pb120":
+                        try expect(card.studyParts?.first?.bottom ?? 0 >= 47, "PUC-068 missing balloon dialogue")
+                    case "L3-unit-09-p113pb113":
+                        try expect(card.studyParts?[0].bottom ?? 0 > 56 && card.studyParts?[1].top == 0, "PUC-068 diary cut in half")
+                    case "L2-unit-09-p109ab109":
+                        try expect(card.studyParts?.first?.bottom ?? 0 > 47, "PUC-068 lost final comparison")
+                    case "L1-unit-03-p38pb38":
+                        try expect(card.audioTracks?.first?.scriptEn?.contains("duckling") == true, "PUC-068 wrong reading transcript")
+                    case "L2-unit-09-p111ab111":
+                        try expect(card.audioTracks?.first?.titleZh == "9.03" && card.audioTracks?.first?.id == "ab-9.04",
+                                   "PUC-068 page/recording numbering offset")
+                    case "L4-unit-03-p43ab43":
+                        let actions = card.studyParts?.map(\.actionZh) ?? []
+                        try expect(actions.count == 3 && actions[0].contains("回答") && actions[2].contains("回信"), "PUC-071 email tasks")
+                    case "L2-unit-01-p14ab14":
+                        try expect(card.studyParts?.last?.actionZh.contains("家人") == true, "PUC-071 family activity")
+                    case "L3-unit-01-p8pb8":
+                        try expect(card.studyParts?.first?.actionZh.contains("午饭") == true, "PUC-071 lunchtime")
+                    case "L4-unit-08-p102ab102":
+                        let task = card.studyParts?.last?.actionZh ?? ""
+                        try expect(task.contains("带") && task.contains("三"), "PUC-071 three things taken into space")
+                    case "L2-unit-05-p56-talk":
+                        try expect(card.previewImages == ["pages/pb-056.jpg"] && card.pageRegions?.first?.top ?? 0 > 60,
+                                   "PUC-072 missing animal choices")
+                    case "L4-unit-01-p6-talk":
+                        try expect(card.replyTurns?.first?.sampleEn == "I might go to the seaside.", "PUC-072 missing destination")
+                    case "L1-unit-05-p59-grammar":
+                        try expect(Set(card.items?.last?.options ?? []) == ["her","she"], "PUC-076 ambiguous ownership")
+                    default: break
                     }
                     for image in (card.pageImages ?? []) + (card.previewImages ?? []) { try asset(image) }
                     try asset(card.referenceImage)
@@ -3349,7 +3633,13 @@ private func answerMatchesPage(_ id: String, _ text: String) -> Bool {
                         try asset(card.videoFile)
                         try asset(card.vttFile)
                     }
-                    for r in card.readItems ?? [] { try asset(r.image); try asset(r.audio) }
+                    for r in card.readItems ?? [] {
+                        try asset(r.image); try asset(r.audio)
+                        if !r.isWord {
+                            try expect(!r.meaningZh.isEmpty && r.meaningZh != lesson.titleZh, "PUC-072 missing sentence translation \(r.id)")
+                            translated += 1
+                        }
+                    }
                     for w in card.spellItems ?? [] { try asset(w.image); try asset(w.audio) }
                     for s in card.sentenceItems ?? [] {
                         try expect(s.words.joined(separator: " ") + s.punctuation == s.sentenceEn, "Wrong tiles \(s.id)")
@@ -3400,5 +3690,7 @@ private func answerMatchesPage(_ id: String, _ text: String) -> Bool {
                "PUC-059/060 verified \(verifiedPages.count) assignments, \(songs) songs, \(followUps) continuations, \(phrases) phrase cards")
     try expect(engine.progressByUnit.count == 40 && totalScripts >= 743 && totalPaperPreviews == 206,
                "Lost progress, scripts (\(totalScripts)) or previews (\(totalPaperPreviews)) across levels")
-    print("PUC-053–063: \(stepIDs.count) unique steps, \(totalScripts) scripted tracks, \(totalPaperPreviews) worksheet previews across 40 units verified.")
+    try expect(examLinks == Set(expectedExamLinks.keys) && translated == 152 && speakingTests == 12 && listeningCues == 9,
+               "PUC-068–072 missing exam references, sentence meanings or listening/speaking prompts")
+    print("Power Up 1–4: \(stepIDs.count) unique steps, \(totalScripts) scripts, \(totalPaperPreviews) worksheets, \(translated) sentence meanings, \(speakingTests) oral tests, \(listeningCues) listening cues and \(examLinks.count) exam references.")
 }

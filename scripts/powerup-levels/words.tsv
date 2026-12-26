@@ -251,7 +251,7 @@
 2	64	straight	直的
 2	65	tall	高的
 2	66	thin	瘦的
-2	67	aunt	姑姨
+2	67	aunt	姑姑或姨妈等
 2	68	cousin	表亲或堂亲
 2	69	daughter	女儿
 2	70	granddaughter	孙女或外孙女
@@ -259,7 +259,7 @@
 2	72	grandson	孙子或外孙
 2	73	parents	父母
 2	74	son	儿子
-2	75	uncle	叔伯或舅舅
+2	75	uncle	叔叔、伯伯或舅舅等
 2	76	balcony	阳台
 2	77	basement	地下室
 2	78	downstairs	楼下
@@ -401,11 +401,11 @@
 3	35	gave	给了
 3	36	got dressed up	穿上盛装
 3	37	grew up	长大了
-3	38	had	曾有
+3	38	had	有过、吃过或度过
 3	39	saw	看见了
 3	40	taught	教过
 3	41	told	告诉了
-3	42	took	拿了
+3	42	took	拍了（照片）
 3	43	wrote	写了
 3	44	back	背部
 3	45	bandage	绷带
@@ -443,7 +443,7 @@
 3	77	kicked	踢了
 3	78	learnt	学会了
 3	79	sailed	航行过
-3	80	skipped	跳过绳
+3	80	skipped	跳了绳
 3	81	threw	扔了
 3	82	bright	明亮的
 3	83	dark	黑暗的
@@ -624,13 +624,13 @@
 4	83	quarter past three / a quarter after three	三点一刻
 4	84	twenty past three / twenty after three	三点二十
 4	85	twenty-five past three / twenty-five after three	三点二十五
-4	86	twenty-five to four	差二十五分四点
-4	87	twenty to four	差二十分四点
-4	88	(a) quarter to four	差一刻四点
-4	89	ten to four	差十分四点
-4	90	five to four	差五分四点
-4	91	a.m.	上午
-4	92	p.m.	下午
+4	86	twenty-five to four	三点三十五分（差二十五分到四点）
+4	87	twenty to four	三点四十分（差二十分到四点）
+4	88	(a) quarter to four	三点四十五分（差一刻到四点）
+4	89	ten to four	三点五十分（差十分到四点）
+4	90	five to four	三点五十五分（差五分到四点）
+4	91	a.m.	午前（图中是上午十点）
+4	92	p.m.	午后到午夜前（图中是晚上十点）
 4	93	spring	春季
 4	94	summer	夏季
 4	95	autumn / fall	秋季

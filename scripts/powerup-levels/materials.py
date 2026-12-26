@@ -245,7 +245,7 @@ def save_videos(n, base, out):
         'brain break': 'break',
     }
     for path, data in members(only(base, FILMS[n] + '*'), ['.mp4', '.vtt']):
-        match = re.search(rf'Edition {n}_U(\d)_(.+)\.(mp4|vtt)$', path, re.I)
+        match = re.search(rf'Edition {n}_U(\d)_(.+)\.(mp4|vtt)$', path, re.IGNORECASE)
         if not match:
             continue
         unit, title, ext = int(match[1]), match[2].lower(), match[3]
@@ -289,13 +289,17 @@ def save_supplements(n, base, out):
     """Export student sheets only. Answer keys and archive names never enter the app."""
     source = only(base, TESTS[n] + '*')
     for key, data in contents(source, lambda s: 'Extension' in s):
-        if 'extension' not in key.lower() or re.search('answer|_ak| ak[.]', key, re.I):
+        if 'extension' not in key.lower() or re.search('answer|_ak| ak[.]', key, re.IGNORECASE):
             continue
-        span = re.search(r'(?:Review (?:Units |U)?)([147])-([369])', key, re.I)
-        unit = re.search(r'(?:Unit |_)U?(\d)(?:_| )', Path(key).name.replace(f'Edition {n}_', 'Edition_'), re.I)
+        span = re.search(r'(?:Review (?:Units |U)?)([147])-([369])', key, re.IGNORECASE)
+        unit = re.search(
+            r'(?:Unit |_)U?(\d)(?:_| )', Path(key).name.replace(f'Edition {n}_', 'Edition_'), re.IGNORECASE
+        )
         if not span:
             unit = re.search(
-                r'(?:Unit |[_/]U)0?(\d)\b(?=[^0-9]|$)', key.replace('_', '/').replace('Unit/', 'Unit '), re.I
+                r'(?:Unit |[_/]U)0?(\d)\b(?=[^0-9]|$)',
+                key.replace('_', '/').replace('Unit/', 'Unit '),
+                re.IGNORECASE,
             )
         if not span and not unit:
             raise ValueError(f'Cannot identify test: {key}')
@@ -341,9 +345,9 @@ def save_supplements(n, base, out):
     for pattern in packs[n]:
         archive = only(base, pattern + '*.zip')
         for key, data in contents(archive, lambda s: 'Festivals' not in s):
-            if re.search(r'Answer|Introduction|How to play|Festivals|_AK\b', key, re.I):
+            if re.search(r'Answer|Introduction|How to play|Festivals|_AK\b', key, re.IGNORECASE):
                 continue
-            unit = re.search(r'Unit[ _]0?([1-9])(?=$|\D)', key, re.I)
+            unit = re.search(r'Unit[ _]0?([1-9])(?=$|\D)', key, re.IGNORECASE)
             if not unit:
                 continue
             u = int(unit[1])
@@ -363,7 +367,7 @@ def save_supplements(n, base, out):
             )
             if label is None:
                 continue
-            tag = re.search(r'(Vocabulary|Grammar)[ _]([12])', key, re.I)
+            tag = re.search(r'(Vocabulary|Grammar)[ _]([12])', key, re.IGNORECASE)
             if tag:
                 label += tag[2]
             if label == 'skills' and n in (1, 2, 4):

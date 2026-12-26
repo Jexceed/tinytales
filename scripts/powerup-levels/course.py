@@ -23,49 +23,6 @@ from materials import (
 )
 
 DATA = Path(__file__).resolve().parent
-ACTIONS = {
-    'song': '先听原唱，找到歌词里的新词。熟悉后可以跟着伴奏唱。',
-    'chant': '听一遍，再跟着节奏读。',
-    'numberChant': '跟着节奏从一数到二十。',
-    'alphabet': '听字母歌，指着字母唱一遍。',
-    'listenSpell': '听清每个词，再试着把它拼出来。',
-    'checkAudio': '先按题目填好，再听录音核对。',
-    'interview': '看提示提出问题，听一听对方怎么回答。',
-    'answer': '听清问题，用自己的话回答。',
-    'sayLine': '听一句，在图中找到说这句话的人，学着说一遍。',
-    'finishLine': '听录音，补全句子，再说一遍。',
-    'correct': '对照故事，找出录音里说错的地方并改正。',
-    'sceneNumber': '边听边看故事，说出对应的图号。',
-    'yesNo': '对照故事，判断听到的句子对不对。',
-    'mistake': '听录音，找出和图里不一样的地方。',
-    'listenFind': '听录音，指出对应的图片，按顺序说一说。',
-    'listenSay': '听完一小段，暂停下来模仿一句。',
-    'listenPick': '先听清细节，再指一指或说出你选的答案。',
-    'listen': '听本页原声，试着说出听到的要点。',
-    'friend': '听一听他们怎样互相介绍。想知道是谁，可以打开人物卡。',
-    'opener': '看看下面的选项，选一个，用自己的话回答图上的问题。',
-    'mission': '把刚学的词或句子用到这个小任务里。可以先说，再动手做。',
-    'age': '先听孩子们怎样问好，再说说你听到了几岁。',
-    'colour': '指一指你听到的颜色和数字，再自己说一个。',
-    'story': '边听边看故事。挑一句角色的话，试着模仿。',
-    'reader': '先看标题和插图，再读一段，找出一条重要的线索。',
-    'goal': '看看单元任务，选一件你想学会用英语做的事。',
-    'favourites': '回想这学期学过的词，选三个你喜欢的，试着造句。',
-    'reference': '找一个例句，换掉里面的人或事物，再说一遍。',
-    'verbs': '先读左边的动词，再试着说出它的过去式。',
-    'scene': '看图听录音，说一说你看到了什么、听到了什么。',
-    'film': '看图回想短片，用一句话说说你看到了什么。',
-    'talk': '和同伴轮流问答，也可以自己扮演两个角色。',
-    'readFind': '先读题，再到文中找一句能说明答案的话。',
-    'readChoose': '先读一读句子或题目，选出合适的词并大声读出来。',
-    'supply': '先看例子，试着把缺少的词说出来，再读完整句。',
-    'pick': '比较几个选项，选好后大声读出来。',
-    'look': '仔细看这一组图，说出你找到的对应关系。',
-    'make': '先说说你的想法。准备好纸笔后，还可以把它画下来。',
-    'say': '选一句练习，换个角色再说一遍。',
-    'read': '读一小段，用自己的话说说它的意思。',
-    'study': '看看这一页，试着用英语说出你的答案。',
-}
 VIDEOS = {
     'intro': (0, '走进单元', '先看场景，想想这个单元会用到哪些词。'),
     'vocab1': (1, '词汇韵律', '边听边指图，跟着节奏说出刚学的词。'),
@@ -127,10 +84,15 @@ SHEETS = {
 
 
 def read_data(file):
-    return {
-        row[0]: row[1:]
-        for row in (s.split('|') for s in (DATA / file).read_text().splitlines() if s and not s.startswith('#'))
-    }
+    result = {}
+    for line in (DATA / file).read_text().splitlines():
+        if not line or line.startswith('#'):
+            continue
+        key, *row = line.split('|')
+        if key in result:
+            raise ValueError(f'Duplicate row in {file}: {key}')
+        result[key] = row
+    return result
 
 
 def answer_columns(doc):
@@ -161,6 +123,8 @@ def answer_columns(doc):
 
 
 def answer_note(n, page, body):
+    if (n, page) == (2, 50):
+        body = body.replace('Look at match the machine', 'Look and match the machine')
     # Do not show a long, open board game's teacher rules as a correct answer.
     if n in (1, 3) and page in (17, 29, 41, 55, 67, 79, 93, 105, 117) and 'Play the game' in body:
         return ''
@@ -181,7 +145,7 @@ def answer_note(n, page, body):
             r'\(possible sentences, depending on where learners draw the symbols\)',
             '（按符号位置给出的一种示范）',
         ),
-        (r'\((?:possible|suggested) (?:answers?|questions?|sentences?|differences?)\)', '（示例）'),
+        (r'\((?:possible|suggested|sample) (?:answers?|questions?|sentences?|differences?)\)', '（示例）'),
         (r"\(learners[’'] own sentences\)", '（自己造句）'),
         (
             r"learner(?:s[’']?|[’']s) own (?:answers?|ideas?|drawings?|sentences?|work|questions?|countries|performances|stories)(?: and (?:answers|drawings))?\.?",
@@ -196,7 +160,7 @@ def answer_note(n, page, body):
         (r'(?:possible|suggested) answers?:', '示例'),
         (r'answers? vary\.?', '自由作答'),
     ]:
-        body = re.sub(pattern.replace(' ', r'\s+'), replacement, body, flags=re.I | re.S)
+        body = re.sub(pattern.replace(' ', r'\s+'), replacement, body, flags=re.IGNORECASE | re.DOTALL)
     return re.sub(r'\n{2,}', '\n', body).strip()
 
 
@@ -237,8 +201,24 @@ def scripts(n, base):
             text = '\n'.join(p.get_textpage().get_text_bounded().replace('\r', '') for p in doc)
         parts = re.split(r'(?m)^Track\s+(\d+\.\d+)\b[^\n]*\n?', text)
         for num, body in zip(parts[1::2], parts[2::2]):
+            # L1 prints the same heading twice for two different recordings.
+            # Preserve both: animal babies / farm presentation and Ben's
+            # equipment / sport pictures / choosing a reply. L2 PB 2.02 really
+            # is the same classroom dialogue twice, so retain the first copy.
+            if (kind, num) in result:
+                if (n, kind, num) == (2, 'pb', '2.02'):
+                    continue
+                if (n, kind, num) not in ((1, 'pb', '3.16'), (1, 'ab', '7.04'), (1, 'ab', '7.05')):
+                    raise ValueError(f'Unexpected duplicate transcript: {n} {kind} {num}')
+                num = {'3.16': '3.17', '7.04': '7.05', '7.05': '7.06'}[num]
+                if (kind, num) in result:
+                    raise ValueError(f'Conflicting transcript: {n} {kind} {num}')
             clean = re.sub(r'©\s*Cambridge[^\n]*|\bSecond Edition\b|\bAudioscripts\b', '', body)
-            clean = re.sub(r'(?m)^\s*(?:Unit|Review Units|Page)\s+\d+[^\n]*$', '', clean)
+            clean = re.sub(
+                r'(?m)^[ \t]*(?:(?:Unit|Review Units|Page)\s+\d+[^\n]*|(?:Activity|Pupil[’\']s) Book)[ \t]*$',
+                '',
+                clean,
+            )
             clean = re.sub(r'\s+', ' ', clean).strip()
             if clean:
                 result[kind, num] = clean[:280]
@@ -267,15 +247,15 @@ def lexicon(n, labels):
         if word == 'fog':
             meaning = '雾'
         group = 'people' if not u else ('vocab2' if i >= SECOND[n][u] else 'vocab1')
-        bank[i] = dict(
-            id=f'l{n}-fc{i}',
-            number=i,
-            group=group,
-            word=word,
-            zh=meaning,
-            image=f'cards/{i}.jpg',
-            audio=None if i in LOCAL[n] else f'cards/{i}.mp3',
-        )
+        bank[i] = {
+            'id': f'l{n}-fc{i}',
+            'number': i,
+            'group': group,
+            'word': word,
+            'zh': meaning,
+            'image': f'cards/{i}.jpg',
+            'audio': None if i in LOCAL[n] else f'cards/{i}.mp3',
+        }
     if len(bank) != NUMBERS[n]:
         raise ValueError('Incomplete vocabulary')
     return bank
@@ -301,7 +281,26 @@ def track_map(n, u, source, directory, transcripts):
         for p, file in zip(assigned, files):
             tag = file.stem.split('-')[1]
             script = transcripts.get((kind, tag))
-            entry = dict(id=file.stem, file='audio/' + file.name, titleZh=tag, titleEn='Track ' + tag)
+            # Level 2 AB 107 prints 9.01 for both passes. The media and script
+            # have two files, so their numbers run one ahead from here on.
+            label = tag
+            if (n, u, kind) == (2, 9, 'ab'):
+                label = {
+                    '9.01': '9.01',
+                    '9.02': '9.01',
+                    '9.03': '9.02',
+                    '9.04': '9.03',
+                    '9.05': '9.04',
+                    '9.06': '9.05',
+                }[tag]
+            entry = {
+                'id': file.stem,
+                'file': 'audio/' + file.name,
+                'titleZh': label,
+                'titleEn': 'Track ' + label,
+            }
+            if label == '9.01' and label != tag:
+                entry.update(titleZh=label + ' 再听', titleEn='Track ' + label + ' (repeat)')
             if script:
                 entry['scriptEn'] = script
             mapping[kind, p].append(entry)
@@ -332,13 +331,11 @@ def study(id, book, p, guide, areas, hotspots, tracks, review=None, *, track_par
     }[book]
     lesson = id + book + str(p)
     parts = []
-    listening = [
-        i
-        for i, (_, tag) in enumerate(areas)
-        if tag.startswith('listen') or tag in ('film', 'scene', 'story', 'friend', 'age', 'colour', 'reader')
-    ]
-    # The optional third column in pages-N lists one-based activity numbers
-    # in recording order. Only a single activity admits a safe default.
+    # pages-N.json has one entry per print page:
+    #   [activities, point targets, optional one-based activity for each recording].
+    # Each activity is [top %, bottom %, instruction in Chinese, optional autoplay].
+    # Ranges can overlap when a task explicitly needs an earlier picture or text.
+    # The binding is independent of the words chosen for a child's instructions.
     if track_parts is None:
         if len(areas) > 1 and tracks:
             raise ValueError(f'Missing recording assignments on {lesson}')
@@ -348,29 +345,22 @@ def study(id, book, p, guide, areas, hotspots, tracks, review=None, *, track_par
     bypart = defaultdict(list)
     for track, number in zip(tracks, track_parts):
         bypart[number - 1].append(track['id'])
-    # A dialogue and its follow-up may both need the same illustrated scene.
-    shared = all(top == 0 for top, _ in areas)
-    for j, (top, tag) in enumerate(areas):
-        end = areas[j + 1][0] if not shared and j + 1 < len(areas) else 100
+    for j, (top, end, action, *flags) in enumerate(areas):
         assigned = bypart[j]
-        auto = bool(
-            assigned
-            and len(assigned) == 1
-            and (len(tracks) == 1 or shared)
-            and (tag.startswith('listen') or tag in ('story', 'reader'))
-        )
-        action = ACTIONS[tag]
-        if assigned and not listening and tag == 'study':
-            action = '听本页原声，看图试着用英语说出你的答案。'
+        auto = flags[0] if flags else False
+        if len(flags) > 1 or type(auto) is not bool or (auto and len(assigned) != 1):
+            raise ValueError(f'Check prompt or autoplay for {lesson}, activity {j + 1}')
+        if not action.strip() or re.search(r'[A-Za-z]', action):
+            raise ValueError(f'Expected Mandarin directions for {lesson}, activity {j + 1}')
         parts.append(
-            dict(
-                id=f'{lesson}-s{j}',
-                top=top,
-                bottom=end,
-                actionZh=action,
-                trackIDs=assigned,
-                autoplay=auto,
-            )
+            {
+                'id': f'{lesson}-s{j}',
+                'top': top,
+                'bottom': end,
+                'actionZh': action,
+                'trackIDs': assigned,
+                'autoplay': auto,
+            }
         )
     name = f'{book}-{p:03}' if book in ('pb', 'ab') else f'{book}-{p}'
     return activity(
@@ -405,14 +395,14 @@ def choose(id, title, questions, guide='先自己选一选，答对后再读一�
     for j, (cue, english, correct, other, feedback) in enumerate(questions):
         idx = positions[j]
         items.append(
-            dict(
-                id=f'{id}-i{j}',
-                promptZh=cue,
-                promptEn=english,
-                options=[other, correct] if idx else [correct, other],
-                correctIndex=idx,
-                feedbackZh=feedback,
-            )
+            {
+                'id': f'{id}-i{j}',
+                'promptZh': cue,
+                'promptEn': english,
+                'options': [other, correct] if idx else [correct, other],
+                'correctIndex': idx,
+                'feedbackZh': feedback,
+            }
         )
     return activity(
         id,
@@ -451,7 +441,7 @@ def comprehension(id, title, question, source, level, page, position):
     if extra:
         next_page = f'pages/pb-{page + 1:03}.jpg'
         card['previewImages'] = [next_page]
-        card['pageRegions'] = [dict(image=next_page, top=0, bottom=extra[0])]
+        card['pageRegions'] = [{'image': next_page, 'top': 0, 'bottom': extra[0]}]
     # Cross-curricular pages usually start with the video soundtrack,
     # followed by the reading. Never play the next exercise as a story.
     tracks = source['audioTracks']
@@ -473,13 +463,13 @@ def build(id, title, problems):
     for j, s in enumerate(problems):
         phrase = exercise(s)[0]
         result.append(
-            dict(
-                id=f'{id}-s{j}',
-                sentenceEn=phrase,
-                words=phrase[:-1].split(),
-                punctuation=phrase[-1],
-                hintZh=title + '，先找句子的开头。',
-            )
+            {
+                'id': f'{id}-s{j}',
+                'sentenceEn': phrase,
+                'words': phrase[:-1].split(),
+                'punctuation': phrase[-1],
+                'hintZh': title + '，先找句子的开头。',
+            }
         )
     return activity(
         id,
@@ -498,7 +488,7 @@ def speak(id, title, question, reply):
         'Your turn',
         title,
         '先听问题，再用自己的话回答。录好后可以回听。',
-        replyTurns=[dict(questionEn=question, sampleEn=reply)],
+        replyTurns=[{'questionEn': question, 'sampleEn': reply}],
     )
 
 
@@ -508,13 +498,13 @@ def read(id, title, items):
     )
 
 
-def read_sentences(id, title, examples):
+def read_sentences(id, examples):
     return read(
         id,
         '句子跟读',
         [
-            dict(id=id + '-r' + str(j), kind='sentence', sentenceEn=exercise(s)[0], meaningZh=title)
-            for j, s in enumerate(examples)
+            {'id': id + '-r' + str(j), 'kind': 'sentence', 'sentenceEn': exercise(s)[0], 'meaningZh': meaning}
+            for j, (s, meaning) in enumerate(examples)
         ],
     )
 
@@ -524,14 +514,14 @@ def word_cards(id, title, words, pictures=True):
     # Keep the word tabs within the single-screen lesson even for longer phrases.
     for first in range(0, len(words), 6):
         items = [
-            dict(
-                id=id + '-read-' + w['id'],
-                kind='word',
-                sentenceEn=w['word'],
-                meaningZh=w['zh'],
-                image=w['image'],
-                audio=w['audio'],
-            )
+            {
+                'id': id + '-read-' + w['id'],
+                'kind': 'word',
+                'sentenceEn': w['word'],
+                'meaningZh': w['zh'],
+                'image': w['image'],
+                'audio': w['audio'],
+            }
             for w in words[first : first + 6]
         ]
         cards.append(read(id + f'-read{first}', title, items))
@@ -556,16 +546,16 @@ def word_cards(id, title, words, pictures=True):
                 raise ValueError('Need four distinct picture choices: ' + w['word'])
             rnd.shuffle(choices)
             items.append(
-                dict(
-                    id=id + '-hear-' + w['id'],
-                    promptEn=w['word'],
-                    wordAudio=w['audio'],
-                    promptZh='听到的是哪一幅图？',
-                    options=[x['word'] for x in choices],
-                    optionImages=[x['image'] for x in choices],
-                    correctIndex=choices.index(w),
-                    feedbackZh=w['zh'],
-                )
+                {
+                    'id': id + '-hear-' + w['id'],
+                    'promptEn': w['word'],
+                    'wordAudio': w['audio'],
+                    'promptZh': '听到的是哪一幅图？',
+                    'options': [x['word'] for x in choices],
+                    'optionImages': [x['image'] for x in choices],
+                    'correctIndex': choices.index(w),
+                    'feedbackZh': w['zh'],
+                }
             )
         cards.append(
             activity(
@@ -584,9 +574,13 @@ def word_cards(id, title, words, pictures=True):
     phrases = [w for w in words if len(w['word'].split()) > 1]
     if spells:
         items = [
-            dict(
-                id=id + '-spell-' + w['id'], word=w['word'], hintZh=w['zh'], image=w['image'], audio=w['audio']
-            )
+            {
+                'id': id + '-spell-' + w['id'],
+                'word': w['word'],
+                'hintZh': w['zh'],
+                'image': w['image'],
+                'audio': w['audio'],
+            }
             for w in spells
         ]
         cards.append(
@@ -601,15 +595,15 @@ def word_cards(id, title, words, pictures=True):
         )
     if phrases:
         items = [
-            dict(
-                id=id + '-phrase-' + w['id'],
-                sentenceEn=w['word'],
-                words=w['word'].split(),
-                punctuation='',
-                hintZh='看图听音，排出短语。' + w['zh'],
-                image=w['image'],
-                audio=w['audio'],
-            )
+            {
+                'id': id + '-phrase-' + w['id'],
+                'sentenceEn': w['word'],
+                'words': w['word'].split(),
+                'punctuation': '',
+                'hintZh': '看图听音，排出短语。' + w['zh'],
+                'image': w['image'],
+                'audio': w['audio'],
+            }
             for w in phrases
         ]
         cards.append(
@@ -638,26 +632,78 @@ def paper(card, name, label, preview=None):
         card['paperImage'] = preview
 
 
-def extra_cards(prefix, directory, exam):
+LISTENING_TASKS = {
+    (3, 34): (3, 'Listen. Write the words.'),
+    (3, 72): (2, 'Listen. Write the words.'),
+    (3, 86): (2, 'Listen and say the word.'),
+    (3, 110): (2, 'Listen and write.'),
+    **{(4, p): (2, 'Listen and write the words.') for p in (10, 34, 60, 72, 110)},
+}
+
+
+# Only these printed exercises need a different page of the SAME test.
+# L1 review 7–9 says Activity 5 (the beach), but the dialogue refers to
+# the living room in Activity 7 on page 5. Do not edit the original PDF.
+EXAM_SOURCES = {'1.4.test.4': 3, '1.9.review.6': 5, '2.5.test.4': 3, '3.2.test.5': 4}
+
+
+# These six listening pages start with a task to finish before pressing play.
+LISTEN_AFTER_WRITING = {
+    '1.1.test.1',
+    '1.3.test.1',
+    '1.6.test.1',
+    '1.8.test.1',
+    '3.1.test.1',
+    '3.2.test.2',
+}
+
+
+def extra_cards(prefix, directory, exam, key, directions):
     result = []
     files = sorted((directory / 'pages').glob(exam + '-*.jpg'))
     with pdf.PdfDocument(directory / 'docs' / f'{exam}.pdf') as doc:
-        track = next((j for j, p in enumerate(doc, 1) if re.search(r'\blisten\b', pdf_text(p), re.I)), 1)
+        printed = [pdf_text(p) for p in doc]
+        # "listen to music" can also appear in a word bank.
+        tracks = [
+            j
+            for j, text in enumerate(printed, 1)
+            if re.search(r'\b[Ll]isten (?:and|again|to the recording)', text)
+        ]
+    if len(printed) != len(files) or len(tracks) != 1:
+        raise ValueError(f'Check page count and listening task for {key}.{exam}: {tracks}')
+    track = tracks[0]
     for j in range(1, len(files) + 1):
         audio = (
-            [dict(id=exam, titleEn='Listening', titleZh='测验原声', file=f'audio/{exam}.mp3')]
+            [{'id': exam, 'titleEn': 'Listening', 'titleZh': '测验原声', 'file': f'audio/{exam}.mp3'}]
             if j == track
             else []
         )
+        page_key = f'{key}.{exam}.{j}'
+        instruction, *questions = directions.pop(page_key)
+        exercise_area = [0, 100, instruction]
+        if audio and page_key not in LISTEN_AFTER_WRITING:
+            exercise_area.append(True)
         page = study(
             prefix,
             exam,
             j,
             '按卷面顺序口头作答，写字和画线可在纸上选做。',
-            [(0, 'listen' if audio else 'readFind')],
+            [exercise_area],
             [],
             audio,
         )
+        oral = re.search(r"teacher[’']s\s+questions", printed[j - 1], re.IGNORECASE)
+        if (
+            not instruction
+            or len(questions) != (2 if oral else 0)
+            or (('听' in instruction and not oral) != bool(audio))
+        ):
+            raise ValueError(f'Check listening or speaking instructions for {page_key}')
+        part = page['studyParts'][0]
+        if questions:
+            part['questionsEn'] = questions
+        if page_key in EXAM_SOURCES:
+            page['examSourcePage'] = EXAM_SOURCES[page_key]
         paper(page, exam, '测验')
         result.append(page)
     return result
@@ -674,37 +720,46 @@ def write(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + '\n')
 
 
-def appendix_practice(n, p, patterns):
-    if p == 127:
-        return ['We [went/go] to school yesterday.', 'Last night I [wrote/write] a story.']
-    # Each grammar reference page spans one or more units.
-    examples = {
-        3: [
-            [(1, 0), (1, 2)],
-            [(2, 0), (2, 2), (3, 0)],
-            [(3, 2), (4, 0)],
-            [(4, 2), (5, 0), (5, 2)],
-            [(6, 0), (6, 2), (7, 0)],
-            [(7, 3), (8, 0)],
-            [(8, 2), (9, 0), (9, 2)],
-        ],
-        4: [
-            [(1, 0), (1, 2)],
-            [(2, 0), (2, 2)],
-            [(3, 0), (3, 2)],
-            [(4, 0), (4, 2), (5, 2)],
-            [(6, 0), (6, 2)],
-            [(7, 0), (7, 2), (8, 1)],
-            [(8, 2), (9, 0), (9, 2)],
-        ],
-    }
-    return [patterns[f'{n}.{u}'][i] for u, i in examples[n][p - 120]]
+# Keep card IDs for bookmarks. Give only substantively changed tasks new
+# record keys, so a saved answer cannot silently solve a different question.
+REVISED_ITEMS = {
+    'L1-unit-05-p59-grammar-i1',
+    'L2-unit-05-p59-grammar-i0',
+    'L2-unit-05-p59-read-r0',
+    'L2-unit-05-p59-build-s0',
+    *(
+        f'L{level}-unit-{u:02}-p{STARTS[u] + offset}-detail-i0'
+        for level, u, offset in [
+            (1, 2, 8),
+            (1, 4, 6),
+            (1, 8, 8),
+            (3, 1, 8),
+            (3, 3, 8),
+            (3, 9, 8),
+            (4, 1, 6),
+            (4, 2, 8),
+            (4, 4, 6),
+            (4, 6, 8),
+            (4, 8, 8),
+        ]
+    ),
+}
+
+
+def independent_exercise(id, title, examples):
+    card = grammar(id, title, examples)
+    for item in card['items']:
+        item['id'] += '-transfer'
+    return card
 
 
 def compile_level(n, base, out, labels):
     index = read_data('units.psv')
     patterns = read_data('grammar.psv')
+    exercises = read_data('review.psv')
+    directions = {k: v for k, v in read_data('exams.psv').items() if k.startswith(f'{n}.')}
     discussions = read_data('speaking.psv')
+    sheets = {k: v for k, v in read_data('worksheets.psv').items() if k.startswith(f'{n}.')}
     pages_index = json.loads((DATA / f'pages-{n}.json').read_text())
     glossary = lexicon(n, labels)
     answers = keys(n, base)
@@ -719,7 +774,8 @@ def compile_level(n, base, out, labels):
         directory = folder(out, u)
         perpage = track_map(n, u, audio_index[key], directory, transcripts)
         video = sorted(x.stem for x in (directory / 'videos').glob('*.mp4'))
-        practice = patterns[key]
+        examples = [patterns[f'{key}.{i}'] for i in range(1, 5)]
+        practice = [phrase for phrase, _ in examples]
         prompts = discussions.get(key, [])
         start = FIRST[n][u]
         end = FIRST[n][u + 1] if u < 9 else NUMBERS[n] + 1
@@ -728,7 +784,6 @@ def compile_level(n, base, out, labels):
         two = [w for w in vocab if w['group'] == 'vocab2']
         s = 'L' + str(n) + '-' + unitid
         lessons = []
-        review = [patterns[f'{n}.{j}'][i] for j in range(max(1, u - 2), u + 1) for i in (0, 2)]
         stage = 'active_read_spell' if n <= 2 else 'short_phrases'
         for pos, p in enumerate(pages(n, u)):
             ident = s + f'-p{p}'
@@ -774,55 +829,34 @@ def compile_level(n, base, out, labels):
                 if book == 'ab' and p > 120:
                     continue
                 areas, points, *assignments = pages_index[book][str(p)]
-                has_film = any(c['type'] == 'videoPlayer' for c in cards)
-                if not has_film:
-                    areas = [
-                        (y, ('scene' if (book, p) in perpage else 'look') if tag == 'film' else tag)
-                        for y, tag in areas
-                    ]
-                if book == 'pb':
-                    if pos == 8 and len(areas) == 1:
-                        areas = [(0, 'reader')]
-                    if n >= 3 and p >= 120:
-                        areas = [(0, 'verbs' if p == 127 else 'reference')]
-                elif p == 120:
-                    areas = [(0, 'favourites')]
-                elif u and pos == 0:
-                    areas = [(0, 'goal')]
-                # Avoid pointing children to a non-existent passage on standalone grammar/vocab drills.
-                if book == 'ab' or (u and pos not in (2, 6, 7, 8, 9)):
-                    areas = [(y, 'readChoose' if tag == 'readFind' else tag) for y, tag in areas]
                 spots = []
                 for number, x, y in points:
                     w = glossary[number]
                     spots.append(
-                        dict(
-                            id=ident + book + '-tap' + str(number),
-                            labelEn=w['word'],
-                            labelZh=w['zh'],
-                            x=x / 1000,
-                            y=y / 1000,
-                            radius=0.045,
-                            audio=w['audio'],
-                        )
+                        {
+                            'id': ident + book + '-tap' + str(number),
+                            'labelEn': w['word'],
+                            'labelZh': w['zh'],
+                            'x': x / 1000,
+                            'y': y / 1000,
+                            'radius': 0.045,
+                            'audio': w['audio'],
+                        }
                     )
-                guide = (
-                    '按图中的顺序试一试，需要前面的线索时可以看整页。'
-                    if book == 'ab'
-                    else '先看图和题目，找到这一课要用的词和句子。'
-                )
+                # The slim bar stays in view as the child changes tasks. A
+                # question for a later quiz here would compete with the page.
+                if all(top > 0 or bottom < 100 for top, bottom, *_ in areas):
+                    guide = '想看前后内容时，点「看整页」。小字可以放大看。'
+                elif len(areas) > 1:
+                    guide = '点活动编号切换任务，点「听莉莉」听这一项怎么做。'
+                else:
+                    guide = '小字可以放大看。需要时点「听莉莉」听这页怎么做。'
+                if book == 'ab' and p in answers:
+                    guide = '先自己试一试，做完再点「核对本页答案」。'
                 if book == 'ab' and pos == 0 and u:
-                    guide = '看看这个单元要完成什么，选一个你最想练的目标。'
-                if book == 'pb' and p >= 120:
-                    guide = '选一个词或例句读一读，再换成你自己的说法。'
+                    guide = '学完这个单元，可以回到这里看看自己的进步。'
                 if book == 'ab' and p == 120:
                     guide = '翻翻前面的课，挑出自己最喜欢的新词。'
-                if book == 'pb' and u and pos == 2:
-                    guide = '边听边看，想一想。' + dialogue.split('/')[0]
-                if book == 'pb' and pos == 8:
-                    guide = '读一读，找找看。' + reading.split('/')[0]
-                if book == 'ab' and pos == 11:
-                    guide = '选一个格子里的问题，试着说出自己的答案。'
                 sc = study(
                     ident,
                     book,
@@ -834,6 +868,11 @@ def compile_level(n, base, out, labels):
                     answers.get(p) if book == 'ab' else None,
                     track_parts=assignments[0] if assignments else None,
                 )
+                # These exercises consist of just one short printed line.
+                # Enlarge its meaning without displaying the song's answers.
+                if book == 'pb' and (n, p) in LISTENING_TASKS:
+                    number, cue = LISTENING_TASKS[n, p]
+                    sc['studyParts'][number - 1]['listeningCueEn'] = cue
                 if not u:
                     sc['cardIDs'] = [w['id'] for w in vocab]
                 # The practice that follows the book is independently answerable.
@@ -842,11 +881,18 @@ def compile_level(n, base, out, labels):
                     if u == 0:
                         if pos == 0:
                             welcome = [
-                                dict(id=f'{ident}-word{i}', word=word, zh=meaning, image=None, audio=None)
+                                {
+                                    'id': f'{ident}-word{i}',
+                                    'word': word,
+                                    'zh': meaning,
+                                    'image': None,
+                                    'audio': None,
+                                }
                                 for i, (word, meaning) in enumerate(WELCOME[n])
                             ]
                             cards.extend(word_cards(ident, '开场词汇', welcome, pictures=False))
-                            intro_quiz = grammar(ident + '-intro', '介绍自己', practice[:2])
+                            topic = ['姓名和年龄', '我的家人', '认识马戏团', '描述人物'][n - 1]
+                            intro_quiz = grammar(ident + '-intro', topic, practice[:2])
                             if n == 2:
                                 intro_quiz['items'][0]['id'] += '-parents'
                             cards.append(intro_quiz)
@@ -854,7 +900,7 @@ def compile_level(n, base, out, labels):
                         else:
                             cards.append(comprehension(ident + '-details', '听懂故事', dialogue, sc, n, p, pos))
                             cards.append(build(ident + '-build', g2, practice[2:]))
-                            cards.append(read_sentences(ident + '-say', g2, practice[2:]))
+                            cards.append(read_sentences(ident + '-say', examples[2:]))
                     elif p >= 120:
                         if n < 3:
                             vals = (
@@ -867,18 +913,28 @@ def compile_level(n, base, out, labels):
                                     ident + '-say',
                                     '数字跟读',
                                     [
-                                        dict(id=ident + str(i), kind='word', sentenceEn=e, meaningZh=z)
+                                        {'id': ident + str(i), 'kind': 'word', 'sentenceEn': e, 'meaningZh': z}
                                         for i, (e, z) in enumerate(vals)
                                     ],
                                 )
                             )
                         else:
                             cards.append(
-                                grammar(ident + '-grammar', '换个句子试试', appendix_practice(n, p, patterns))
+                                independent_exercise(ident + '-grammar', '换个句子试试', exercises[f'{n}.{p}'])
                             )
                     elif pos in (0, 11):
                         if pos == 0:
-                            cards.append(speak(ident + '-talk', '先聊一聊', q, r))
+                            talk = speak(ident + '-talk', '先聊一聊', q, r)
+                            if (n, u) == (2, 5):
+                                # The question explicitly refers to the three animal pictures.
+                                part = sc['studyParts'][-1]
+                                image = sc['pageImages'][0]
+                                talk.update(
+                                    previewImages=[image],
+                                    pageRegions=[{'image': image, 'top': part['top'], 'bottom': part['bottom']}],
+                                    lilyGuideZh='看看图中的三种动物，听问题，再说说你的想法。',
+                                )
+                            cards.append(talk)
                         else:
                             cards.append(build(ident + '-build', '单元回顾', [practice[1], practice[3]]))
                             cards.append(speak(ident + '-mission', mission, *prompts[4:]))
@@ -886,7 +942,7 @@ def compile_level(n, base, out, labels):
                         cards.extend(word_cards(ident, title, one if pos == 1 else two))
                     elif pos in (3, 5):
                         batch = practice[:2] if pos == 3 else practice[2:]
-                        cards.append(read_sentences(ident + '-read', title, batch))
+                        cards.append(read_sentences(ident + '-read', examples[:2] if pos == 3 else examples[2:]))
                         cards.append(grammar(ident + '-grammar', title, batch))
                         cards.append(build(ident + '-build', title, batch))
                     elif pos in (2, 6, 8):
@@ -906,7 +962,7 @@ def compile_level(n, base, out, labels):
                     elif pos == 9:
                         cards.append(speak(ident + '-talk', '我的想法', *prompts[2:4]))
                     elif pos == 10:
-                        cards.append(grammar(ident + '-check', '选词练习', [practice[0], practice[3]]))
+                        cards.append(independent_exercise(ident + '-check', '选词练习', exercises[key][:2]))
                     elif pos == 12:
                         collected = [
                             w
@@ -924,13 +980,14 @@ def compile_level(n, base, out, labels):
                                         shutil.copyfile(folder(out, source) / path, directory / path)
                         cards.extend(word_cards(ident, '复习三个单元', mixed))
                     else:
-                        cards.append(grammar(ident + '-check', '句型挑战', review))
+                        review = [q for j in range(u - 2, u + 1) for q in exercises[f'{n}.{j}'][2:]]
+                        cards.append(independent_exercise(ident + '-check', '句型挑战', review))
                 else:
                     cards.append(sc)
             if u and pos == 10:
-                cards.extend(extra_cards(ident, directory, 'test'))
+                cards.extend(extra_cards(ident, directory, 'test', key, directions))
             if u and pos == 13:
-                cards.extend(extra_cards(ident, directory, 'review'))
+                cards.extend(extra_cards(ident, directory, 'review', key, directions))
             if u and pos == 11:
                 home = activity(
                     ident + '-home',
@@ -939,73 +996,80 @@ def compile_level(n, base, out, labels):
                     '家庭活动',
                     '看图说一说，也可以和家人一起玩。',
                     previewImages=['pages/home-1.jpg', 'pages/home-2.jpg'],
-                    replyTurns=[dict(questionEn=q, sampleEn=r)],
+                    replyTurns=[{'questionEn': q, 'sampleEn': r}],
                 )
                 paper(home, 'home', '家庭活动')
                 cards.append(home)
+            for card in cards:
+                for field in ('items', 'sentenceItems', 'readItems'):
+                    for item in card.get(field, []):
+                        if item['id'] in REVISED_ITEMS:
+                            item['id'] += '-v2'
             lessons.append(
-                dict(
-                    id=ident,
-                    order=pos + 1,
-                    kind='review' if pos >= 11 else 'practice',
-                    badge=f'Unit {u}',
-                    title=title,
-                    titleZh=title,
-                    pbPage=p,
-                    abPage=p if p <= 120 else 0,
-                    outcomeZh=title,
-                    lilyOpeningZh=intro,
-                    cards=cards,
-                )
+                {
+                    'id': ident,
+                    'order': pos + 1,
+                    'kind': 'review' if pos >= 11 else 'practice',
+                    'badge': f'Unit {u}',
+                    'title': title,
+                    'titleZh': title,
+                    'pbPage': p,
+                    'abPage': p if p <= 120 else 0,
+                    'outcomeZh': title,
+                    'lilyOpeningZh': intro,
+                    'cards': cards,
+                }
             )
         if u:
-            attach_sheets(n, u, directory, lessons, s)
+            attach_sheets(n, u, directory, lessons, s, sheets)
         templates = [exercise(z)[0] for z in practice]
-        unit = dict(
-            id=unitid,
-            courseID=course,
-            unitNumber=u,
-            title=name,
-            titleZh=zh,
-            literacyStage=stage,
-            outcomesZh=[v1, v2, g1, g2, mission],
-            keyPatterns=templates,
-            phonicsFocus=v1,
-            crossCurricularTopic=world,
-            vocabulary=vocab,
-            lessons=lessons,
-            homeBookletPages=['pages/home-1.jpg', 'pages/home-2.jpg'] if u else [],
-        )
+        unit = {
+            'id': unitid,
+            'courseID': course,
+            'unitNumber': u,
+            'title': name,
+            'titleZh': zh,
+            'literacyStage': stage,
+            'outcomesZh': [v1, v2, g1, g2, mission],
+            'keyPatterns': templates,
+            'phonicsFocus': v1,
+            'crossCurricularTopic': world,
+            'vocabulary': vocab,
+            'lessons': lessons,
+            'homeBookletPages': ['pages/home-1.jpg', 'pages/home-2.jpg'] if u else [],
+        }
         write(directory / 'unit.json', unit)
         summaries.append(
-            dict(
-                id=unitid,
-                unitNumber=u,
-                title=name,
-                titleZh=zh,
-                subtitleZh=f'{v1} · {v2}',
-                literacyStage=stage,
-                coverImage=f'{unitid}/pages/pb-{STARTS[u]:03}.jpg',
-                folder=unitid,
-                available=True,
-                lessonCount=len(lessons),
-                videoCount=len(video),
-                vocabPreview=[w['word'] for w in vocab[:5]] if u else [v1, v2],
-            )
+            {
+                'id': unitid,
+                'unitNumber': u,
+                'title': name,
+                'titleZh': zh,
+                'subtitleZh': f'{v1} · {v2}',
+                'literacyStage': stage,
+                'coverImage': f'{unitid}/pages/pb-{STARTS[u]:03}.jpg',
+                'folder': unitid,
+                'available': True,
+                'lessonCount': len(lessons),
+                'videoCount': len(video),
+                'vocabPreview': [w['word'] for w in vocab[:5]] if u else [v1, v2],
+            }
         )
+    if directions or sheets:
+        raise ValueError(f'Unmatched instructions: {sorted(directions)} {sorted(sheets)}')
     write(
         out / 'course.json',
-        dict(
-            courseID=course,
-            title=f'Power Up {n}',
-            titleZh=f'剑桥英语 · Power Up {n}',
-            edition='Second Edition',
-            units=summaries,
-        ),
+        {
+            'courseID': course,
+            'title': f'Power Up {n}',
+            'titleZh': f'剑桥英语 · Power Up {n}',
+            'edition': 'Second Edition',
+            'units': summaries,
+        },
     )
 
 
-def attach_sheets(level, unit, directory, lessons, prefix):
+def attach_sheets(level, unit, directory, lessons, prefix, sheets):
     """Pair a sheet and its own optional soundtracks with the matching lesson."""
     for file in sorted((directory / 'docs').glob('*.pdf')):
         label = file.stem
@@ -1028,12 +1092,12 @@ def attach_sheets(level, unit, directory, lessons, prefix):
             if not audio.stem[len(label) + 1 :].isdigit():
                 continue
             tracks.append(
-                dict(
-                    id=audio.stem,
-                    titleZh='录音 ' + audio.stem.split('-')[-1],
-                    titleEn='Audio',
-                    file='audio/' + audio.name,
-                )
+                {
+                    'id': audio.stem,
+                    'titleZh': '录音 ' + audio.stem.split('-')[-1],
+                    'titleEn': 'Audio',
+                    'file': 'audio/' + audio.name,
+                }
             )
         if not tracks and not any(
             c.get('printablePdf')
@@ -1050,16 +1114,20 @@ def attach_sheets(level, unit, directory, lessons, prefix):
                 for j, p in enumerate(document, 1):
                     image = f'pages/{label}-{j}.jpg'
                     render(p, directory / image, 1280)
+                    title, instruction = sheets.pop(f'{level}.{unit}.{label}-{j}')
+                    # Level 3 pairs a listening sheet with a different reading
+                    # and writing sheet in the same PDF. Only page 1 uses audio.
+                    page_tracks = [] if level == 3 and label == 'skills' and j == 2 else tracks
                     page = study(
                         prefix + '-' + label,
                         'ab',
                         j,
                         '可以指着图直接说，也可以打开纸上选做。',
-                        [(0, 'study')],
+                        [(0, 100, instruction)],
                         [],
-                        tracks,
+                        page_tracks,
                     )
-                    page['titleZh'] = name + '加练'
+                    page['titleZh'] = title + '加练'
                     page['titleEn'] = f'Worksheet · {j}'
                     page['pageImages'] = [image]
                     paper(page, label, name)

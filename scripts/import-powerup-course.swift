@@ -2,6 +2,7 @@
 import Foundation
 import PDFKit
 import AppKit
+import AVFoundation
 
 // Official Power Up 0 (Second Edition · Start Smart) course importer.
 // Strictly reads ONLY verified Cambridge University Press & Assessment 2025 official files
@@ -496,6 +497,42 @@ func renderDetails(_ document: PDFDocument, page index: Int, into directory: URL
         renderPDFPage(page, to: directory.appendingPathComponent("\(prefix)-\(n + 1).jpg"),
                       scale: 2.6, cropNorm: region)
     }
+}
+
+// The end-of-film questions refer to the film, often showing different people
+// and actions from the next book exercise. These instants are inside the two
+// questions, before the countdown and answers, in the local second edition.
+@MainActor func exportFilmQuestions(_ unit: inout PowerUpUnit, into directory: URL) async throws {
+    let scenes: [Int: (String, [Int])] = [
+        1: ("tree-video", [136, 151]), 2: ("school-video-colours", [170, 192]),
+        3: ("u03-l08-c2", [155, 180]), 4: ("u04-l08-c2", [158, 177]),
+        5: ("u05-l08-c2", [155, 173]), 6: ("u06-l08-video-q", [123, 147]),
+        7: ("u07-l08-vq", [127, 144]), 8: ("u08-l08-video-q", [136, 153]),
+        9: ("u09-l08-c2", [124, 149])
+    ]
+    guard let (id, seconds) = scenes[unit.unitNumber],
+          let lesson = unit.lessons.firstIndex(where: { $0.cards.contains { $0.id == id } }),
+          let step = unit.lessons[lesson].cards.firstIndex(where: { $0.id == id }),
+          step > 0, let file = unit.lessons[lesson].cards[step - 1].videoFile,
+          file == "videos/u\(unit.unitNumber)-05-clil.mp4",
+          var questions = unit.lessons[lesson].cards[step].items, questions.count == seconds.count
+    else { fail("Mismatched end-of-film questions in \(unit.id)") }
+    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: directory.appendingPathComponent(file)))
+    generator.maximumSize = CGSize(width: 1280, height: 720)
+    generator.appliesPreferredTrackTransform = true
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    for i in questions.indices {
+        let time = CMTime(seconds: Double(seconds[i]), preferredTimescale: 600)
+        let frame = try await generator.image(at: time).image
+        guard let data = NSBitmapImageRep(cgImage: frame).representation(using: .jpeg, properties: [.compressionFactor: 0.94])
+        else { fail("Cannot render question \(questions[i].id)") }
+        let path = "cards/film-question-\(i + 1).jpg"
+        try data.write(to: directory.appendingPathComponent(path), options: .atomic)
+        questions[i].image = path
+    }
+    unit.lessons[lesson].cards[step].referenceImage = nil
+    unit.lessons[lesson].cards[step].items = questions
 }
 
 typealias Clip = (start: Double, end: Double)
@@ -2838,6 +2875,8 @@ var manifestUnits: [PowerUpUnitSummary] = [
 ]
 
 applyFraming(to: &unit0)
+try await exportFilmQuestions(&unit1, into: u1Dir)
+try await exportFilmQuestions(&unit2, into: u2Dir)
 applyFraming(to: &unit1)
 applyFraming(to: &unit2)
 let u0CardsCount = verifyUnit(unit0, in: u0Dir)
@@ -2867,6 +2906,7 @@ for unitNum in 3...9 {
     try exportClassroom(unit: unitNum, pages: cfg.pagesStart...cfg.pagesEnd,
                         pbCount: cfg.pbCount, abCount: cfg.abCount,
                         flashcards: cfg.flashcardsStart...cfg.flashcardsEnd, into: uDir)
+    try await exportFilmQuestions(&u, into: uDir)
     if (4...9).contains(unitNum) {
         // A portrait is enough when the dialogue is about the learner.
         renderFlashcards(19...19, into: uCardsDir)
@@ -2896,6 +2936,30 @@ for unitNum in 3...9 {
             CGRect(x: 0.650, y: 0.353, width: 0.053, height: 0.025), // two mouths
             CGRect(x: 0.624, y: 0.286, width: 0.113, height: 0.044)  // hair
         ])
+    }
+    if unitNum == 6 {
+        // AB 67 is a tracing worksheet. The matching exercise needs only the
+        // five objects, without the material names printed below them.
+        guard let page = abDoc.page(at: 67) else { fail("Missing AB 67") }
+        let pictures = [
+            CGRect(x: 0.120, y: 0.125, width: 0.118, height: 0.110),
+            CGRect(x: 0.391, y: 0.142, width: 0.218, height: 0.094),
+            CGRect(x: 0.690, y: 0.110, width: 0.230, height: 0.124),
+            CGRect(x: 0.265, y: 0.300, width: 0.198, height: 0.100),
+            CGRect(x: 0.535, y: 0.291, width: 0.235, height: 0.120)
+        ]
+        for (index, box) in pictures.enumerated() {
+            // The plane and book overlap the x-coordinate of the number
+            // badges. Exclude just those corners, not the tips of the objects.
+            let x = box.minX, y = box.minY
+            let outline: [CGPoint] = index == 2 || index == 4 ? [
+                .init(x: x + 0.014, y: y), .init(x: box.maxX, y: y),
+                .init(x: box.maxX, y: box.maxY), .init(x: x, y: box.maxY),
+                .init(x: x, y: y + 0.033), .init(x: x + 0.014, y: y + 0.033)
+            ] : []
+            renderPDFPage(page, to: uCardsDir.appendingPathComponent("material-\(index + 1).jpg"),
+                          scale: 5, cropNorm: box, outline: outline)
+        }
     }
     for extraFC in cfg.extraFlashcards {
         renderFlashcards(extraFC...extraFC, into: uCardsDir)

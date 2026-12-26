@@ -4219,9 +4219,8 @@
             "type": "officialActivity",
             "titleEn": "Look and match materials (AB p.67 Act 1)",
             "titleZh": "辨认五件物品的材料",
-            "lilyGuideZh": "看看练习册上方的五件物品，选出它们对应的英文材料词。",
+            "lilyGuideZh": "看看这件物品，选出制作它的材料。",
             "activityMode": "pictureMatch",
-            "referenceImage": "pages/ab-67.jpg",
             "items": [
               {
                 "id": "u06-ab67-1",
@@ -4235,7 +4234,8 @@
                   "paper"
                 ],
                 "correctIndex": 0,
-                "feedbackZh": "对了，泰迪熊是 fabric（布料）做的。"
+                "feedbackZh": "对了，泰迪熊是 fabric（布料）做的。",
+                "image": "cards/material-1.jpg"
               },
               {
                 "id": "u06-ab67-2",
@@ -4249,7 +4249,8 @@
                   "paper"
                 ],
                 "correctIndex": 1,
-                "feedbackZh": "答对了，小汽车是 metal（金属）做的。"
+                "feedbackZh": "答对了，小汽车是 metal（金属）做的。",
+                "image": "cards/material-2.jpg"
               },
               {
                 "id": "u06-ab67-3",
@@ -4263,7 +4264,8 @@
                   "paper"
                 ],
                 "correctIndex": 2,
-                "feedbackZh": "没错，这架飞机是 plastic（塑料）做的。"
+                "feedbackZh": "没错，这架飞机是 plastic（塑料）做的。",
+                "image": "cards/material-3.jpg"
               },
               {
                 "id": "u06-ab67-4",
@@ -4277,7 +4279,8 @@
                   "paper"
                 ],
                 "correctIndex": 3,
-                "feedbackZh": "选对了，小火车是 wood（木头）做的。"
+                "feedbackZh": "选对了，小火车是 wood（木头）做的。",
+                "image": "cards/material-4.jpg"
               },
               {
                 "id": "u06-ab67-5",
@@ -4291,10 +4294,12 @@
                   "paper"
                 ],
                 "correctIndex": 4,
-                "feedbackZh": "真棒，笔记本是 paper（纸）做的。"
+                "feedbackZh": "真棒，笔记本是 paper（纸）做的。",
+                "image": "cards/material-5.jpg"
               }
             ],
-            "printablePdf": "docs/ab-67.pdf"
+            "printablePdf": "docs/ab-67.pdf",
+            "paperImage": "pages/ab-67.jpg"
           },
           {
             "id": "u06-l08-read",
@@ -5857,7 +5862,7 @@
             "type": "officialActivity",
             "titleEn": "Listen and follow · Route 2 (PB p.70)",
             "titleZh": "听音走迷宫 · 橙色路线",
-            "lilyGuideZh": "现在从左下橙色箭头处的 bike 出发，跟着录音走向右上角的橙色出口！",
+            "lilyGuideZh": "从左下角的橙色箭头出发，跟着录音走到右上角。",
             "activityMode": "listenAndFind",
             "referenceImage": "pages/pb-70.jpg",
             "items": [

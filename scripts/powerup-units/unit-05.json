@@ -1517,7 +1517,7 @@
             "type": "wordSpell",
             "titleEn": "Spell the Appearance Words",
             "titleZh": "字母拼单词 · 外貌形容词",
-            "lilyGuideZh": "把这 5 个形容词拼写出来，beautiful 稍微长一点，慢慢拼一定能行！",
+            "lilyGuideZh": "拼出这五个形容词。碰到长一点的单词，慢慢来。",
             "spellItems": [
               {
                 "id": "u5-sp-big",
