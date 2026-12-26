@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import AVKit
 
-// Native macOS interactive views for Power Up 0 (Second Edition · Start Smart) — spec 014.
+// Native macOS interactive views for Power Up 0–4 (Second Edition) — spec 014.
 // Warm-paper storybook styling harmonized with Lily's pastel palette (P-19).
 // - Collapsed single-row top bar with Lesson & Step dropdown menus (zero bottom-bar duplication, +150pt vertical canvas).
 // - Large responsive media framing for videos, textbook spreads, flashcards, and activities.
@@ -36,18 +36,29 @@ private struct NativeVideoPlayerView: NSViewRepresentable {
 }
 
 private enum CourseImageCache {
-    private static let cache: NSCache<NSURL, NSImage> = {
-        let storage = NSCache<NSURL, NSImage>()
+    private static let cache: NSCache<NSString, NSImage> = {
+        let storage = NSCache<NSString, NSImage>()
         storage.countLimit = 96
         return storage
     }()
 
-    static func image(for url: URL) -> NSImage? {
-        let key = url as NSURL
-        if let cached = cache.object(forKey: key) {
-            return cached
+    static func image(for url: URL, region: PowerUpPageRegion? = nil) -> NSImage? {
+        // The same source often appears in two adjacent steps. Share its decode
+        // but cache each displayed section separately from the printable page.
+        let box = region?.bounds
+        let key = (url.absoluteString + (box.map { "#"+NSStringFromRect($0) } ?? "")) as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        let decoded: NSImage
+        if let box {
+            guard let source = image(for: url),
+                  let cg = source.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+            let pixels = box.applying(CGAffineTransform(scaleX: CGFloat(cg.width), y: CGFloat(cg.height))).integral
+            guard let part = cg.cropping(to: pixels) else { return nil }
+            decoded = NSImage(cgImage: part, size: .zero)
+        } else {
+            guard let original = NSImage(contentsOf: url) else { return nil }
+            decoded = original
         }
-        guard let decoded = NSImage(contentsOf: url) else { return nil }
         cache.setObject(decoded, forKey: key)
         return decoded
     }
@@ -56,20 +67,18 @@ private enum CourseImageCache {
 private struct WarmCourseImage: View {
     let url: URL
     var cornerRadius: CGFloat = 14
+    var region: PowerUpPageRegion? = nil
 
     var body: some View {
-        if let image = CourseImageCache.image(for: url) {
-            Image(nsImage: image)
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
-                .overlay {
-                    Rectangle()
-                        .fill(Color.bookPaperTint)
-                        .blendMode(.multiply)
-                        .allowsHitTesting(false)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        if let image = CourseImageCache.image(for: url, region: region) {
+            Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+            .overlay {
+                Rectangle()
+                    .fill(Color.bookPaperTint)
+                    .blendMode(.multiply)
+                    .allowsHitTesting(false)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         }
     }
 }
@@ -91,6 +100,73 @@ private struct CourseRecordingLevelBar: View {
         .frame(height: 20)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: level)
         .accessibilityHidden(true)
+    }
+}
+
+// The two panes are independent of lesson navigation. Reviewing a source
+// never selects another card, starts a recording, or updates the bookmark.
+private struct CoursePageComparison: View {
+    let sources: [PowerUpPageReference]
+    let unit: PowerUpUnit
+    let taskURL: URL
+    let taskArea: PowerUpPageRegion
+    let taskTitle: String
+    let stage: CGSize
+    @Binding var presented: Bool
+    @State private var selected = 0
+    @State private var zoomed = false
+    @State private var fullSource = false
+
+    var body: some View {
+        let width = min(1080, stage.width + 110)
+        let height = min(650, stage.height - 50)
+        VStack(spacing: 14) {
+            HStack(spacing: 12) {
+                Label("对照阅读", systemImage: "book.pages")
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                if sources.count > 1 {
+                    Picker("材料", selection: $selected) {
+                        ForEach(sources.indices, id: \.self) { i in
+                            Text(sources[i].title).tag(i)
+                        }
+                    }.pickerStyle(.segmented).labelsHidden().fixedSize()
+                        .onChange(of: selected) { _, _ in fullSource = false }
+                }
+                Spacer()
+                if sources.indices.contains(selected), sources[selected].focus != nil {
+                    Button(fullSource ? "看原文" : "看整页") { fullSource.toggle() }
+                }
+                Button(zoomed ? "还原" : "放大") { zoomed.toggle() }
+                Button("回到本题") { presented = false }
+                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(.borderedProminent).tint(courseAccentGreen)
+            }
+            HStack(alignment: .top, spacing: 16) {
+                if sources.indices.contains(selected), let url = unit.assetURL(for: sources[selected].image) {
+                    pane(title: sources[selected].title, url: url, region: fullSource ? nil : sources[selected].focus,
+                         width: (width - 16) * 0.54)
+                        .id(sources[selected].id + String(fullSource))
+                }
+                pane(title: taskTitle, url: taskURL, region: taskArea, width: (width - 16) * 0.46)
+            }
+            .frame(height: height)
+        }
+        .frame(width: width)
+        .padding(18)
+        .foregroundStyle(Color.ink)
+        .background(Color.paper)
+    }
+
+    private func pane(title: String, url: URL, region: PowerUpPageRegion?, width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.system(size: 15, weight: .bold, design: .rounded))
+            ScrollView([.horizontal, .vertical]) {
+                WarmCourseImage(url: url, cornerRadius: 10, region: region)
+                    .frame(width: (width - 4) * (zoomed ? 1.55 : 1))
+                    .frame(minHeight: min(650, stage.height - 50) - 28, alignment: .top)
+            }
+            .frame(width: width)
+        }
     }
 }
 
@@ -124,6 +200,7 @@ private struct CourseWordBoard: View {
     let words: [String]
     let bingo: Bool
     let page: URL?
+    let region: PowerUpPageRegion?
     let layout: PowerUpStageLayout
     @State private var round = PowerUpWordRound()
     @State private var showPage = false
@@ -144,7 +221,7 @@ private struct CourseWordBoard: View {
                 }.disabled(round.chosen.isEmpty)
             }
             if showPage, let page {
-                WarmCourseImage(url: page)
+                WarmCourseImage(url: page, region: region)
                     .frame(maxWidth: .infinity, maxHeight: layout.size.height - 78)
             } else {
                 let choices = round.started ? words.filter(round.chosen.contains) : words
@@ -233,13 +310,14 @@ struct PowerUpCourseShelfView: View {
             if let units = engine.manifest?.availableUnits, !units.isEmpty {
                 GeometryReader { bounds in
                     let fullCourse = units.count > 3
+                    let recent = PowerUpCourseOutline.recentUnit(in: units) { engine.progress(for: $0) }
                     let grid = PowerUpShelfGrid(height: bounds.size.height, units: units.count)
                     let columns = fullCourse ? 2 : units.count
                     ScrollView {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: columns), spacing: grid.gap) {
                             ForEach(units) { unit in
                                 if fullCourse {
-                                    unitRow(unit, height: grid.rowHeight)
+                                    unitRow(unit, height: grid.rowHeight, recent: recent == unit.id)
                                 } else {
                                     unitCard(unit, coverHeight: min(320, max(170, bounds.size.height * 0.39)))
                                 }
@@ -269,9 +347,27 @@ struct PowerUpCourseShelfView: View {
                         .overlay(Capsule().strokeBorder(Color.lilacEdge.opacity(0.45)))
                 }.buttonStyle(StoryButtonStyle())
             }
-            Text(engine.manifest?.titleZh ?? "剑桥启蒙英语 · Power Up 0")
+            Text(engine.availableLevels.count > 1 ? "Power Up" : engine.manifest?.titleZh ?? "英语课")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
             Spacer(minLength: 8)
+            if engine.availableLevels.count > 1 {
+                HStack(spacing: 4) {
+                    ForEach(engine.availableLevels, id: \.self) { level in
+                        let selected = level == engine.selectedLevel
+                        Button { engine.selectLevel(level) } label: {
+                            Text(level == 0 ? "启蒙" : "第\(level)册")
+                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .padding(.horizontal, 13).padding(.vertical, 8)
+                                .foregroundStyle(selected ? Color.white : Color.ink)
+                                .background(selected ? Color.sage : Color.clear, in: Capsule())
+                        }
+                        .buttonStyle(StoryButtonStyle())
+                        .accessibilityLabel("Power Up \(level)")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }.padding(3).background(Color.card, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.lilacEdge.opacity(0.55)))
+            }
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
         .background(Color.paper.opacity(0.92))
@@ -282,14 +378,14 @@ struct PowerUpCourseShelfView: View {
         return tints[max(0, unit.unitNumber) % tints.count]
     }
 
-    private func unitRow(_ unit: PowerUpUnitSummary, height: CGFloat) -> some View {
+    private func unitRow(_ unit: PowerUpUnitSummary, height: CGFloat, recent: Bool) -> some View {
         let done = engine.completedLessonCount(for: unit)
         let started = engine.progress(for: unit).lastLessonID != nil || done > 0
         let roomy = height >= 124
         let tint = unitTint(unit)
         return Button { engine.openUnit(unit) } label: {
             HStack(spacing: roomy ? 16 : 11) {
-                if let url = PowerUpLibrary.coverImageURL(for: unit, from: engine.coursesRoot) {
+                if let url = PowerUpLibrary.coverImageURL(for: unit, courseID: engine.selectedCourseID, from: engine.coursesRoot) {
                     WarmCourseImage(url: url, cornerRadius: 6)
                         .frame(width: (height - 26) * 0.79, height: height - 26)
                         .padding(5)
@@ -302,6 +398,7 @@ struct PowerUpCourseShelfView: View {
                             .padding(.horizontal, 8).padding(.vertical, 2)
                             .background(tint, in: Capsule())
                         Text(unit.titleZh).font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .lineLimit(1).minimumScaleFactor(0.82)
                         Spacer(minLength: 0)
                         Text("\(done)/\(unit.lessonCount) 课")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
@@ -320,21 +417,28 @@ struct PowerUpCourseShelfView: View {
                         .foregroundStyle(Color.quiet)
                         .lineLimit(1).minimumScaleFactor(0.85)
                 }
-                Image(systemName: started ? "arrow.right" : "play.fill")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(courseHeroGradient, in: Circle())
-                    .accessibilityHidden(true)
+                VStack(spacing: 4) {
+                    Image(systemName: started ? "arrow.right" : "play.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(courseHeroGradient, in: Circle())
+                    if recent {
+                        Text(done == unit.lessonCount ? "复习" : "继续")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(courseAccentGreen)
+                    }
+                }.accessibilityHidden(true)
             }
             .padding(.leading, 9).padding(.trailing, 13)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-            .toyCard(Color.card, Color.lilacEdge.opacity(0.55), radius: 16)
+            .toyCard(recent ? Color.mint.opacity(0.32) : Color.card, Color.lilacEdge.opacity(0.55), radius: 16)
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(recent ? courseAccentGreen : Color.clear, lineWidth: 2))
             .contentShape(Rectangle())
         }
         .buttonStyle(StoryButtonStyle())
         .help(started ? "继续上课" : "开始上课")
-        .accessibilityLabel("Unit \(unit.unitNumber) · \(unit.title) · \(unit.titleZh)，已完成 \(done) / \(unit.lessonCount) 课")
+        .accessibilityLabel((recent ? "上次学习，" : "") + "Unit \(unit.unitNumber) · \(unit.title) · \(unit.titleZh)，已完成 \(done) / \(unit.lessonCount) 课")
     }
 
     private func unitCard(_ unit: PowerUpUnitSummary, coverHeight: CGFloat) -> some View {
@@ -352,7 +456,7 @@ struct PowerUpCourseShelfView: View {
                     Text("\(done) / \(unit.lessonCount) 课")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                 }
-                if let url = PowerUpLibrary.coverImageURL(for: unit, from: engine.coursesRoot) {
+                if let url = PowerUpLibrary.coverImageURL(for: unit, courseID: engine.selectedCourseID, from: engine.coursesRoot) {
                     WarmCourseImage(url: url, cornerRadius: 10)
                         .shadow(color: Color.ink.opacity(0.14), radius: 5, y: 3)
                         .frame(maxWidth: .infinity, minHeight: coverHeight, maxHeight: coverHeight)
@@ -422,6 +526,12 @@ struct PowerUpUnitStageView: View {
     @FocusState private var spellFocused: Bool
     @State private var explorePageSelection = 0
     @State private var showingPaper = false
+    @State private var wholeStudyPage: String?
+    @State private var studyZoom = false
+    @State private var comparingPages = false
+    @State private var readingPage: Int?
+    @State private var studyAnswers = false
+    @State private var showPeople = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -431,13 +541,27 @@ struct PowerUpUnitStageView: View {
                     let stageSize = CGSize(width: max(1, stageGeo.size.width - 32),
                                            height: max(1, stageGeo.size.height - 16))
                     cardBody(unit: unit, lesson: lesson, card: card, stageSize: stageSize)
-                        .frame(width: stageSize.width, height: stageSize.height, alignment: .top)
+                        .frame(width: stageSize.width, height: stageSize.height, alignment: .center)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .id(card.id)
                         .onChange(of: card.id) { _, _ in
                             explorePageSelection = 0
                             showingPaper = false
+                            wholeStudyPage = nil
+                            readingPage = nil
+                            studyAnswers = false
+                            studyZoom = false
+                            comparingPages = false
+                            showPeople = false
+                        }
+                        .onChange(of: engine.activeSubItemIndex) { _, _ in
+                            wholeStudyPage = nil
+                            readingPage = nil
+                            studyAnswers = false
+                            studyZoom = false
+                            comparingPages = false
+                            showPeople = false
                         }
                 }
             }
@@ -466,19 +590,25 @@ struct PowerUpUnitStageView: View {
                     .overlay(Capsule().strokeBorder(Color.lilacEdge.opacity(0.45)))
             }.buttonStyle(StoryButtonStyle()).fixedSize()
 
-            if let unit = engine.activeUnit, let lesson = engine.activeLesson, let card = engine.activeCard {
+            if let unit = engine.activeUnit, let lesson = engine.activeLesson, engine.activeCard != nil {
                 // Lesson selector dropdown (collapses the 10-pill lesson ribbon!)
+                let lessonGroups = PowerUpCourseOutline.lessons(in: unit)
                 Menu {
-                    ForEach(Array(unit.lessons.enumerated()), id: \.element.id) { idx, l in
-                        Button {
-                            engine.selectLesson(idx)
-                        } label: {
-                            let mark = engine.isLessonCompleted(l.id) ? "✓ " : (idx == engine.activeLessonIndex ? "● " : "")
-                            Text("\(mark)\(l.menuTitle(in: unit.unitNumber))")
+                    ForEach(lessonGroups) { group in
+                        Section(lessonGroups.count > 1 ? group.title : "") {
+                            ForEach(group.indices, id: \.self) { idx in
+                                let entry = unit.lessons[idx]
+                                let mark = engine.isLessonCompleted(entry.id) ? "✓ " : (idx == engine.activeLessonIndex ? "● " : "")
+                                Button(mark + entry.menuTitle(in: unit.unitNumber, level: engine.selectedLevel)) {
+                                    engine.selectLesson(idx)
+                                }
+                            }
                         }
                     }
                 } label: {
-                    courseMenuLabel(lesson.menuTitle(in: unit.unitNumber))
+                    let title = lesson.menuTitle(in: unit.unitNumber, level: engine.selectedLevel)
+                    courseMenuLabel(title.replacingOccurrences(of: "阶段复习 · 综合运用", with: "综合复习")
+                        .replacingOccurrences(of: "阶段复习 · ", with: "复习 · "))
                 }
                 .courseMenuStyle()
 
@@ -497,17 +627,21 @@ struct PowerUpUnitStageView: View {
                     .opacity(isFirst ? 0.4 : 1)
                     .help("上一步")
 
+                    let stepGroups = PowerUpCourseOutline.steps(in: lesson)
                     Menu {
-                        ForEach(Array(lesson.cards.enumerated()), id: \.element.id) { idx, c in
-                            Button {
-                                engine.selectCard(idx)
-                            } label: {
-                                let mark = engine.isCardCompleted(c.id) ? "✓ " : (idx == engine.activeCardIndex ? "● " : "")
-                                Text("\(mark)步骤 \(idx + 1) · \(cardStepLabel(c)) — \(c.titleZh)")
+                        ForEach(stepGroups) { group in
+                            Section(stepGroups.count > 1 ? group.title : "") {
+                                ForEach(group.indices, id: \.self) { idx in
+                                    let step = lesson.cards[idx]
+                                    let mark = engine.isCardCompleted(step.id) ? "✓ " : (idx == engine.activeCardIndex ? "● " : "")
+                                    let title = PowerUpCourseOutline.stepTitle(idx, in: lesson, detailed: true)
+                                    Button("\(mark)步骤 \(idx + 1) · \(title)") { engine.selectCard(idx) }
+                                }
                             }
                         }
                     } label: {
-                        courseMenuLabel("步骤 \(engine.activeCardIndex + 1)/\(lesson.cards.count) · \(cardStepLabel(card))")
+                        let title = PowerUpCourseOutline.stepTitle(engine.activeCardIndex, in: lesson)
+                        courseMenuLabel("步骤 \(engine.activeCardIndex + 1)/\(lesson.cards.count) · \(title)")
                     }
                     .courseMenuStyle()
                     .fixedSize()
@@ -520,7 +654,7 @@ struct PowerUpUnitStageView: View {
                             .background(courseHeroGradient, in: Circle())
                     }
                     .buttonStyle(StoryButtonStyle())
-                    .help("下一步")
+                    .help(engine.nextMissionStepTitle.map { "下一步 · " + $0 } ?? "下一步")
                 }
             }
 
@@ -590,7 +724,7 @@ struct PowerUpUnitStageView: View {
 
     private func courseMenuLabel(_ title: String) -> some View {
         HStack(spacing: 7) {
-            Text(title).lineLimit(1)
+            Text(title).lineLimit(1).minimumScaleFactor(0.88)
             Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
         }
         .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -601,50 +735,28 @@ struct PowerUpUnitStageView: View {
         .contentShape(Capsule())
     }
 
-    private func cardStepLabel(_ card: PowerUpCard) -> String {
-        switch card.type {
-        case "videoPlayer": return "看动画"
-        case "pageExplore": return "点图听读"
-        case "flashcardSpeak", "readAloud": return "词句朗读"
-        case "wordSpell": return "单词拼写"
-        case "sentenceBuild": return "句型组句"
-        case "officialActivity":
-            switch card.activityMode {
-            case "listenAndSay": return "听句选图"
-            case "stickerPlace": return "听音配图"
-            case "pictureMatch": return "看图配对"
-            case "listenAndFind": return "听音配对"
-            case "chooseNumber": return card.activityAudio == nil ? "选一选" : "听一听，选一选"
-            case "tickOrCross": return "判对错"
-            case "colourPick": return "选颜色"
-            case "matchPairs": return card.titleZh.contains("首音") ? "首音连线" : "连线配对"
-            case "whoIsSpeaking": return "猜谁说的"
-            case "multiPick": return card.id == "u01-l03-c5" ? "找家人" : "多选练习"
-            case "selfEval": return "心情自评"
-            default: return "练习"
-            }
-        case "rolePlayMission": return "开口任务"
-        default: return "活动"
-        }
-    }
-
     @ViewBuilder
     func cardBody(unit: PowerUpUnit, lesson: PowerUpLesson, card: PowerUpCard, stageSize: CGSize) -> some View {
         switch card.type {
         case "videoPlayer":
             videoPlayerCard(unit: unit, card: card, stageSize: stageSize)
+        case "studyPage":
+            studyPage(unit: unit, card: card, size: stageSize)
         case "pageExplore":
             pageExploreCard(unit: unit, card: card, stageSize: stageSize)
         case "flashcardSpeak":
             legacyFlashcardSpeakCard(unit: unit, stageSize: stageSize)
         case "readAloud":
             readAloudCard(unit: unit, card: card, stageSize: stageSize)
+                .frame(maxWidth: 1020)
         case "wordSpell":
             wordSpellCard(unit: unit, card: card, stageSize: stageSize)
         case "sentenceBuild":
             sentenceBuildCard(unit: unit, card: card, stageSize: stageSize)
         case "officialActivity":
-            if card.usesSpokenChoices {
+            if card.isFillInExercise {
+                fillInCard(card: card, layout: PowerUpStageLayout(size: stageSize))
+            } else if card.usesSpokenChoices {
                 spokenChoiceCard(unit: unit, card: card, layout: PowerUpStageLayout(size: stageSize))
             } else {
                 officialActivityCard(unit: unit, card: card, stageSize: stageSize)
@@ -761,11 +873,164 @@ struct PowerUpUnitStageView: View {
 
     // MARK: Card 2 · Tap-to-Read-English Textbook Page Explore (PUC-014)
 
+    // Printed activities share a page and sometimes a scene. A child can look
+    // back at the whole page without leaving the current question or recording.
+    @ViewBuilder
+    private func studyPage(unit: PowerUpUnit, card: PowerUpCard, size: CGSize) -> some View {
+        if let parts = card.studyParts, let part = engine.activeStudyPart,
+           let path = card.pageImages?.first, let url = unit.assetURL(for: path) {
+            let layout = PowerUpStageLayout(size: size)
+            let area = PowerUpPageRegion(image: path, top: part.top, bottom: part.bottom)
+            let whole = wholeStudyPage == part.id
+            let sources = PowerUpPageReference.sources(in: unit, lessonIndex: engine.activeLessonIndex, card: card)
+                .filter { unit.assetURL(for: $0.image) != nil }
+            let tracks = (card.audioTracks ?? []).filter { track in
+                whole || part.trackIDs.contains(track.id) || engine.playingAudioID == "track:\(track.id)"
+            }
+            let allSpots = card.hotspots ?? []
+            let spots = whole ? allSpots : allSpots.filter { area.bounds.contains(CGPoint(x: $0.x, y: $0.y)) }
+            HStack(spacing: layout.gap) {
+                if let image = CourseImageCache.image(for: url, region: whole ? nil : area) {
+                    interactivePageCanvas(image: image, hotspots: whole ? allSpots : spots.map(area.project),
+                                          maxHeight: size.height - 8, overText: true)
+                        .frame(maxWidth: .infinity)
+                }
+                VStack(alignment: .leading, spacing: layout.compact ? 10 : 16) {
+                    HStack(spacing: 6) {
+                        Text(sources.isEmpty ? card.titleEn : card.titleZh)
+                            .font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.85)
+                        Spacer(minLength: 0)
+                        if !sources.isEmpty {
+                            Button("对照") { comparingPages = true }
+                                .disabled(engine.recording)
+                                .help("并排查看" + sources.map(\.title).joined(separator: "或"))
+                        }
+                        if area.top > 0 || area.bottom < 100 {
+                            Button(whole ? "看本题" : "看整页") { wholeStudyPage = whole ? nil : part.id }
+                        }
+                        Button("放大") { studyZoom = true }
+                    }
+                    .buttonStyle(.bordered)
+                    .sheet(isPresented: $studyZoom) {
+                        enlargedPage(url, region: whole ? nil : area, title: card.titleZh, size: size)
+                    }
+                    .sheet(isPresented: $comparingPages) {
+                        CoursePageComparison(sources: sources, unit: unit, taskURL: url, taskArea: area,
+                                             taskTitle: "\(card.titleZh) · 本题", stage: size, presented: $comparingPages)
+                    }
+                    subItemStepperBar(count: parts.count, activeIndex: engine.activeSubItemIndex, label: "活动") { i in
+                        engine.isSpokenCompleted("response:" + parts[i].id)
+                    }
+                    Text(part.actionZh)
+                        .font(.system(size: layout.compact ? 17 : 20, weight: .bold, design: .rounded))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !tracks.isEmpty {
+                        CourseWrapLayout(spacing: 6) {
+                            ForEach(tracks) { track in
+                                let active = engine.playingAudioID == "track:\(track.id)"
+                                let current = part.trackIDs.contains(track.id)
+                                Button { engine.toggleAudioTrack(track) } label: {
+                                    Label(active ? "停止 " + track.titleZh : track.titleZh,
+                                          systemImage: active ? "stop.fill" : "speaker.wave.2.fill")
+                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .padding(.vertical, 7).padding(.horizontal, 10)
+                                        .background(current || active ? Color.sage : Color.sky.opacity(0.65), in: Capsule())
+                                        .foregroundStyle(current || active ? .white : Color.ink)
+                                }.buttonStyle(StoryButtonStyle()).disabled(engine.recording)
+                            }
+                        }
+                    }
+                    if !spots.isEmpty {
+                        CourseWrapLayout(spacing: 6) {
+                            ForEach(spots) { spot in
+                                Button { engine.tapHotspot(spot) } label: {
+                                    Label(spot.labelEn, systemImage: "speaker.wave.1")
+                                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                        .padding(.horizontal, 9).padding(.vertical, 6)
+                                        .background(Color.lemon.opacity(0.66), in: Capsule())
+                                }.buttonStyle(StoryButtonStyle()).disabled(engine.recording)
+                            }
+                        }
+                    }
+                    if let ids = card.cardIDs, !ids.isEmpty {
+                        Button("查看人物卡") { showPeople = true }
+                            .disabled(engine.recording)
+                            .popover(isPresented: $showPeople) {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text("点一下人物，听听名字").bold()
+                                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(92)), count: 4)) {
+                                        ForEach(unit.vocabulary.filter { ids.contains($0.id) }) { person in
+                                            if let url = unit.assetURL(for: person.image) {
+                                                let speaking = engine.isPlayingOrSpeaking("fc:\(person.id)")
+                                                Button { engine.toggleFlashcardAudio(person) } label: {
+                                                    VStack(spacing: 3) {
+                                                        WarmCourseImage(url: url).frame(width: 76, height: 64)
+                                                        HStack(spacing: 3) {
+                                                            if speaking {
+                                                                Image(systemName: "speaker.wave.2.fill").font(.caption2).foregroundStyle(Color.sage)
+                                                            }
+                                                            Text(person.word).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                                        }
+                                                        Text(person.zh).font(.caption2).foregroundStyle(Color.quiet).lineLimit(1).minimumScaleFactor(0.75)
+                                                    }
+                                                    .padding(4)
+                                                    .frame(width: 92)
+                                                    .background(speaking ? Color.mint.opacity(0.45) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+                                                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(speaking ? Color.sage : Color.clear, lineWidth: 1.5))
+                                                }.buttonStyle(.plain)
+                                            }
+                                        }
+                                    }
+                                }.frame(width: 410).padding()
+                            }
+                    }
+                    if let id = engine.studyRecordID {
+                        recordingControls("", id: id, replying: true)
+                    }
+                    if let key = card.reviewText {
+                        Button("核对本页答案") { studyAnswers = true }
+                            .buttonStyle(.bordered)
+                            .popover(isPresented: $studyAnswers) {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text("本页参考答案").bold()
+                                    ScrollView { Text(key).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
+                                        .frame(width: 360, height: 230)
+                                }.padding()
+                            }
+                    }
+                    if parts.count > 1 {
+                        subItemFooterButtons(count: parts.count, activeIndex: engine.activeSubItemIndex,
+                                             emphasizeNext: engine.isSpokenCompleted("response:" + part.id), noun: "项")
+                    } else if let lesson = engine.activeLesson,
+                              let pages = PowerUpCourseOutline.examPages(engine.activeCardIndex, in: lesson) {
+                        HStack(spacing: 12) {
+                            if engine.activeCardIndex > pages.lowerBound {
+                                Button { engine.previousCardOrLesson() } label: {
+                                    Label("上一页", systemImage: "chevron.left")
+                                        .padding(.horizontal, 12).padding(.vertical, 8)
+                                        .background(Color.paper, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(Color.lilacEdge.opacity(0.45)))
+                                }.buttonStyle(StoryButtonStyle())
+                            }
+                            let more = engine.activeCardIndex + 1 < pages.upperBound
+                            let next = engine.activeCardIndex + 1 < lesson.cards.count ? "下一步 →" : "下一课 →"
+                            inlineNextStepButton(label: more ? "下一页 →" : (engine.atUnitEnd ? "查看进度" : next))
+                        }
+                    } else { inlineNextStepButton() }
+                }
+                .frame(width: min(435, size.width * 0.40), alignment: .leading)
+                .padding(layout.inset)
+                .toyCard(Color.card, Color.lilacEdge.opacity(0.5), radius: 18)
+            }
+        }
+    }
+
     private func pageExploreCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
         let images = card.pageImages ?? []
         let layout = PowerUpStageLayout(size: stageSize)
         let safePageIdx = min(max(0, explorePageSelection), max(0, images.count - 1))
-        let spots = card.hotspots ?? []
+        let region = card.pageRegion(for: images.indices.contains(safePageIdx) ? images[safePageIdx] : nil)
+        let spots = (card.hotspots ?? []).map { region?.project($0) ?? $0 }
         let tracks = card.audioTracks ?? []
         return HStack(alignment: .center, spacing: 16) {
             VStack(spacing: 8) {
@@ -775,7 +1040,7 @@ struct PowerUpUnitStageView: View {
                     }.pickerStyle(.segmented).labelsHidden()
                 }
                 if images.indices.contains(safePageIdx),
-                   let url = unit.assetURL(for: images[safePageIdx]), let page = CourseImageCache.image(for: url) {
+                   let url = unit.assetURL(for: images[safePageIdx]), let page = CourseImageCache.image(for: url, region: region) {
                     interactivePageCanvas(image: page, hotspots: safePageIdx == 0 ? spots : [],
                                           maxHeight: stageSize.height - (images.count > 1 ? 40 : 4))
                 }
@@ -873,7 +1138,8 @@ struct PowerUpUnitStageView: View {
         .background(Color.mint.opacity(0.28), in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func interactivePageCanvas(image: NSImage, hotspots: [PowerUpHotspot], maxHeight: CGFloat) -> some View {
+    private func interactivePageCanvas(image: NSImage, hotspots: [PowerUpHotspot], maxHeight: CGFloat,
+                                       overText: Bool = false) -> some View {
         let aspect = max(0.5, image.size.width / max(1, image.size.height))
         return ZStack {
             Image(nsImage: image)
@@ -899,11 +1165,14 @@ struct PowerUpUnitStageView: View {
                                                 style: StrokeStyle(lineWidth: selected ? 3.2 : (found ? 2.6 : 2.2), dash: (selected || found) ? [] : [5, 4])
                                             )
                                         )
-                                    Image(systemName: selected ? "speaker.wave.2.fill" : (found ? "checkmark.circle.fill" : "speaker.wave.1.fill"))
-                                        .font(.system(size: selected ? 18 : 15, weight: .bold))
-                                        .foregroundStyle(selected ? .white : (found ? courseAccentGreen : Color.ink.opacity(0.82)))
-                                        .padding(4)
-                                        .background(selected ? Color.sage : Color.white.opacity(0.9), in: Circle())
+                                    // On a printed word, keep the letters visible inside the tap target.
+                                    if !overText {
+                                        Image(systemName: selected ? "speaker.wave.2.fill" : (found ? "checkmark.circle.fill" : "speaker.wave.1.fill"))
+                                            .font(.system(size: selected ? 18 : 15, weight: .bold))
+                                            .foregroundStyle(selected ? .white : (found ? courseAccentGreen : Color.ink.opacity(0.82)))
+                                            .padding(4)
+                                            .background(selected ? Color.sage : Color.white.opacity(0.9), in: Circle())
+                                    }
                                 }
                                 .frame(width: d, height: d)
                             }
@@ -964,7 +1233,7 @@ struct PowerUpUnitStageView: View {
 
                 HStack(alignment: .center, spacing: 28) {
                     if let img = item.image, let url = unit.assetURL(for: img) {
-                        WarmCourseImage(url: url, cornerRadius: 20)
+                        WarmCourseImage(url: url, cornerRadius: 20, region: card.pageRegion(for: img, itemID: item.id))
                             .frame(width: imgSize, height: imgSize)
                             .padding(10)
                             .background(Color.paper, in: RoundedRectangle(cornerRadius: 24))
@@ -1091,6 +1360,98 @@ struct PowerUpUnitStageView: View {
 
     // MARK: Card 4 · Official Stepped Multi-Part Activities (HUGE Reference Image + Per-Question Sliced Audio)
 
+    private func enlargedPage(_ url: URL, region: PowerUpPageRegion?, title: String, size: CGSize) -> some View {
+        VStack {
+            HStack {
+                Text(title).bold()
+                Spacer()
+                Button("收起") { studyZoom = false }.keyboardShortcut(.cancelAction)
+            }
+            ScrollView([.horizontal, .vertical]) {
+                WarmCourseImage(url: url, region: region).frame(width: max(900, size.width))
+            }.frame(width: min(940, size.width - 40), height: min(690, size.height - 80))
+        }.padding(16)
+    }
+
+    private func readingReference(unit: PowerUpUnit, card: PowerUpCard, stage: CGSize) -> some View {
+        let pages = card.readingPages
+        let index = min(readingPage ?? engine.activeSubItemIndex, pages.count - 1)
+        let page = pages[index]
+        let region = card.pageRegion(for: page)
+        return VStack(spacing: 8) {
+            if let url = unit.assetURL(for: page) {
+                WarmCourseImage(url: url, cornerRadius: 16, region: region)
+                    .frame(maxWidth: .infinity, maxHeight: stage.height - 56)
+                HStack(spacing: 6) {
+                    if pages.count > 1 {
+                        Button(index == 0 ? "看续文" : "看前文") { readingPage = index == 0 ? 1 : 0 }
+                    }
+                    Button("放大") { studyZoom = true }
+                        .sheet(isPresented: $studyZoom) {
+                            enlargedPage(url, region: region, title: index == 0 ? "原文" : "续文", size: stage)
+                        }
+                    if let track = card.audioTracks?.first {
+                        let playing = engine.playingAudioID == "track:\(track.id)"
+                        Button { engine.toggleAudioTrack(track) } label: {
+                            Label(playing ? "停止" : "听原声", systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
+                        }
+                    }
+                }.buttonStyle(.bordered)
+            }
+        }
+    }
+
+    private func fillInCard(card: PowerUpCard, layout: PowerUpStageLayout) -> some View {
+        let items = card.items ?? []
+        let index = engine.activeSubItemIndex
+        return VStack(spacing: layout.compact ? 18 : 25) {
+            if items.indices.contains(index) {
+                let item = items[index]
+                let solved = engine.isActivityItemSolved(item)
+                HStack {
+                    subItemStepperBar(count: items.count, activeIndex: index, label: "选词") {
+                        engine.isActivityItemSolved(items[$0])
+                    }
+                    Spacer()
+                    Text("已对 \(items.filter { engine.isActivityItemSolved($0) }.count)/\(items.count)")
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.quiet)
+                }
+                VStack(spacing: 12) {
+                    Text(item.promptZh)
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color.quiet)
+                    Text(solved ? item.promptEn.replacingOccurrences(of: "____", with: item.options[item.correctIndex]) : item.promptEn)
+                        .font(.system(size: layout.compact ? 28 : 34, weight: .bold, design: .rounded))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(solved ? courseAccentGreen : Color.ink)
+                }
+                HStack(spacing: 16) {
+                    ForEach(item.optionOrder, id: \.self) { choice in
+                        let correct = solved && item.correctIndex == choice
+                        Button { engine.answerActivityItem(item, choiceIndex: choice) } label: {
+                            HStack(spacing: 8) {
+                                if correct { Image(systemName: "checkmark.circle.fill") }
+                                Text(item.options[choice])
+                            }
+                            .font(.system(size: 23, weight: .bold, design: .rounded))
+                            .foregroundStyle(correct ? Color.white : Color.ink)
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .background(correct ? courseAccentGreen : Color.paper, in: RoundedRectangle(cornerRadius: 16))
+                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
+                                correct ? Color.clear : Color.lilacEdge.opacity(0.7), lineWidth: 1.5))
+                        }.buttonStyle(StoryButtonStyle())
+                    }
+                }.frame(maxWidth: 480)
+                subItemFooterButtons(count: items.count, activeIndex: index, emphasizeNext: solved)
+            }
+        }
+        .padding(layout.compact ? 24 : 32)
+        .frame(width: layout.textExerciseWidth)
+        .toyCard(engine.activityWrongItemID == nil ? Color.card : Color.peach.opacity(0.30), Color.lilacEdge.opacity(0.5), radius: 22)
+    }
+
     private func officialActivityCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
         let mode = card.activityMode ?? "chooseNumber"
         let hasRef = card.referenceImage != nil && unit.assetURL(for: card.referenceImage) != nil
@@ -1098,10 +1459,13 @@ struct PowerUpUnitStageView: View {
         let hasControls = !card.usesSteppedActivityItems && (card.activityAudio != nil || card.activityAudio2 != nil)
         let refMaxH = stageSize.height - (hasControls ? 52 : 4)
 
-        return HStack(alignment: .top, spacing: PowerUpStageLayout.referenceGap) {
-            if hasRef, let ref = card.referenceImage, let url = unit.assetURL(for: ref) {
+        return HStack(alignment: .center, spacing: PowerUpStageLayout.referenceGap) {
+            if !card.readingPages.isEmpty {
+                readingReference(unit: unit, card: card, stage: stageSize)
+                    .frame(width: layout.referenceWidth)
+            } else if hasRef, let ref = card.referenceImage, let url = unit.assetURL(for: ref) {
                 VStack(spacing: 8) {
-                    WarmCourseImage(url: url, cornerRadius: 16)
+                    WarmCourseImage(url: url, cornerRadius: 16, region: card.pageRegion(for: ref, itemID: engine.activeActivityItem?.id))
                         .frame(maxWidth: .infinity, maxHeight: refMaxH)
                         .shadow(color: Color.lilacEdge.opacity(0.22), radius: 10, y: 4)
                     if hasControls {
@@ -1122,8 +1486,6 @@ struct PowerUpUnitStageView: View {
                 }
 
                 switch mode {
-                case "selfEval":
-                    selfEvalView(unit: unit, card: card)
                 case "matchPairs":
                     matchPairsView(unit: unit, card: card)
                 case "multiPick":
@@ -1249,8 +1611,9 @@ struct PowerUpUnitStageView: View {
                             Text(item.promptZh)
                                 .font(.system(size: layout.compact ? 17 : 19, weight: .bold, design: .rounded))
                                 .fixedSize(horizontal: false, vertical: true)
-                            if !item.promptEn.isEmpty {
-                                Text(item.promptEn)
+                            let english = item.englishPrompt(solved: solved)
+                            if !english.isEmpty {
+                                Text(english)
                                     .font(.system(size: countingAnswer == nil ? 14 : 17, weight: .semibold, design: .rounded))
                                     .foregroundStyle(Color.quiet)
                                     .lineLimit(countingAnswer == nil ? nil : 1)
@@ -1332,6 +1695,20 @@ struct PowerUpUnitStageView: View {
         }
     }
 
+    @ViewBuilder
+    private func matchLabel(word: String, image: URL?, pictureOnly: Bool) -> some View {
+        if let image, pictureOnly {
+            WarmCourseImage(url: image, cornerRadius: 7)
+                .frame(maxWidth: .infinity).frame(height: 48)
+        } else {
+            if let image {
+                WarmCourseImage(url: image, cornerRadius: 10).frame(width: 48, height: 48)
+            }
+            Text(word).font(.system(size: 16, weight: .bold, design: .rounded))
+            Spacer()
+        }
+    }
+
     private func matchPairsView(unit: PowerUpUnit, card: PowerUpCard) -> some View {
         let pairs = card.pairs ?? []
         let rightOrder = card.derangedPairs
@@ -1346,11 +1723,8 @@ struct PowerUpUnitStageView: View {
                         let selected = engine.selectedLeftPairID == pair.id
                         Button { engine.tapMatchLeft(pair.id) } label: {
                             HStack(spacing: 5) {
-                                if let img = pair.leftImage, let url = unit.assetURL(for: img) {
-                                    WarmCourseImage(url: url, cornerRadius: 10).frame(width: 48, height: 48)
-                                }
-                                Text(pair.leftEn).font(.system(size: 16, weight: .bold, design: .rounded))
-                                Spacer()
+                                matchLabel(word: pair.leftEn, image: unit.assetURL(for: pair.leftImage),
+                                           pictureOnly: !matched && card.pictureOnlySide == "left")
                                 if matched { Image(systemName: "checkmark.circle.fill").foregroundStyle(courseAccentGreen) }
                             }
                             .padding(8)
@@ -1364,11 +1738,8 @@ struct PowerUpUnitStageView: View {
                         let matched = engine.matchedPairIDs.contains(pair.id)
                         Button { engine.tapMatchRight(pair.id) } label: {
                             HStack(spacing: 5) {
-                                if let img = pair.rightImage, let url = unit.assetURL(for: img) {
-                                    WarmCourseImage(url: url, cornerRadius: 10).frame(width: 48, height: 48)
-                                }
-                                Text(pair.rightEn).font(.system(size: 16, weight: .bold, design: .rounded))
-                                Spacer()
+                                matchLabel(word: pair.rightEn, image: unit.assetURL(for: pair.rightImage),
+                                           pictureOnly: !matched && card.pictureOnlySide == "right")
                                 if matched { Image(systemName: "checkmark.circle.fill").foregroundStyle(courseAccentGreen) }
                             }
                             .padding(8)
@@ -1404,7 +1775,7 @@ struct PowerUpUnitStageView: View {
             }
             HStack(spacing: 12) {
                 Button { engine.submitMultiPick() } label: {
-                    Text(card.id == "u01-l03-c5" ? "检查我选的家人" : "检查我的选择")
+                    Text(card.id == "u01-l03-c5" ? "检查听到的称呼" : "检查我的选择")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 9)
@@ -1418,35 +1789,6 @@ struct PowerUpUnitStageView: View {
                 Spacer()
                 inlineNextStepButton()
             }
-        }
-    }
-
-    private func selfEvalView(unit: PowerUpUnit, card: PowerUpCard) -> some View {
-        let labels = ["还不太熟", "有点懂了", "挺开心的", "超级自信！"]
-        let chosen = engine.selfEvaluationChoice(for: card.id)
-        return VStack(alignment: .leading, spacing: 14) {
-            Text("选一只和你心情一样的小猫吧。")
-                .font(.system(size: 16, weight: .bold, design: .rounded))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 8)], spacing: 10) {
-                ForEach(Array((card.evalImages ?? []).enumerated()), id: \.offset) { idx, rel in
-                    let rating = idx + 1
-                    let selected = chosen == rating
-                    Button { engine.chooseSelfEvaluation(rating) } label: {
-                        VStack(spacing: 8) {
-                            if let url = unit.assetURL(for: rel) {
-                                WarmCourseImage(url: url, cornerRadius: 56)
-                                    .frame(width: 112, height: 112)
-                            }
-                            Text(labels[min(idx, labels.count - 1)])
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
-                        }
-                        .padding(12)
-                        .background(selected ? Color.mint.opacity(0.65) : Color.paper, in: RoundedRectangle(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(selected ? courseAccentGreen : Color.lilacEdge.opacity(0.4), lineWidth: selected ? 2.6 : 1))
-                    }.buttonStyle(StoryButtonStyle())
-                }
-            }
-            HStack { Spacer(); inlineNextStepButton() }
         }
     }
 
@@ -1487,7 +1829,8 @@ struct PowerUpUnitStageView: View {
 
                     VStack(alignment: .leading, spacing: compact ? 9 : 14) {
                         HStack(spacing: 8) {
-                            Text(solved ? "拼写成功！" : (card.isSpellingTest ? "看图拼出这个单词" : "看图听音，亲手拼出这个单词"))
+                            let instruction = image == nil ? "听音，亲手拼出这个单词" : "看图听音，亲手拼出这个单词"
+                            Text(solved ? "拼写成功！" : (card.isSpellingTest ? "看图拼出这个单词" : instruction))
                                 .font(.system(size: 14, weight: .bold, design: .rounded))
                                 .foregroundStyle(solved ? courseAccentGreen : Color.sage)
                             if engine.isWordSpelled(item.id) {
@@ -1657,6 +2000,7 @@ struct PowerUpUnitStageView: View {
 
     private func sentenceBuildCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
         let items = card.sentenceItems ?? []
+        let phrase = card.isPhraseBuild
         let safeIdx = min(max(0, engine.activeSubItemIndex), max(0, items.count - 1))
         let imgSize = min(360, stageSize.width * 0.37, stageSize.height * 0.60)
 
@@ -1664,7 +2008,7 @@ struct PowerUpUnitStageView: View {
             subItemStepperBar(
                 count: items.count,
                 activeIndex: safeIdx,
-                label: "组句",
+                label: phrase ? "组词" : "组句",
                 isDone: { idx in engine.isSentenceBuilt(items[idx].id) }
             )
 
@@ -1676,7 +2020,7 @@ struct PowerUpUnitStageView: View {
 
                 HStack(alignment: .top, spacing: 24) {
                     if let img = item.image, let url = unit.assetURL(for: img) {
-                        WarmCourseImage(url: url, cornerRadius: 18)
+                        WarmCourseImage(url: url, cornerRadius: 18, region: card.pageRegion(for: img, itemID: item.id))
                             .frame(width: imgSize, height: imgSize)
                             .padding(10)
                             .background(Color.paper, in: RoundedRectangle(cornerRadius: 22))
@@ -1690,7 +2034,7 @@ struct PowerUpUnitStageView: View {
 
                         CourseWrapLayout(spacing: 8) {
                             Button { engine.toggleActiveSentenceAudio() } label: {
-                                Label(playing ? "停止发音" : "听整句", systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
+                                Label(playing ? "停止发音" : (phrase ? "听短语" : "听整句"), systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
                                     .font(.system(size: 14, weight: .bold, design: .rounded))
                                     .padding(.horizontal, 14).padding(.vertical, 8)
                                     .background(Color.sky.opacity(0.8), in: Capsule())
@@ -1700,7 +2044,7 @@ struct PowerUpUnitStageView: View {
                                 engine.sentenceKeyboardMode.toggle()
                             } label: {
                                 Label(
-                                    engine.sentenceKeyboardMode ? "切换词块组句" : "切换键盘拼整句",
+                                    engine.sentenceKeyboardMode ? "切换词块" : (phrase ? "键盘拼短语" : "切换键盘拼整句"),
                                     systemImage: engine.sentenceKeyboardMode ? "rectangle.3.group.fill" : "keyboard"
                                 )
                                 .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -1719,7 +2063,7 @@ struct PowerUpUnitStageView: View {
                                 }.buttonStyle(StoryButtonStyle()).disabled(engine.sentenceUsedClue)
                             } else {
                                 Button { engine.resetSentenceBuild() } label: {
-                                    Label("重新组句", systemImage: "arrow.counterclockwise")
+                                    Label(phrase ? "重新组词" : "重新组句", systemImage: "arrow.counterclockwise")
                                         .font(.system(size: 13, weight: .bold, design: .rounded))
                                         .padding(.horizontal, 12).padding(.vertical, 8)
                                         .background(Color.paper, in: Capsule())
@@ -1735,7 +2079,7 @@ struct PowerUpUnitStageView: View {
 
                         if engine.sentenceKeyboardMode {
                             VStack(alignment: .leading, spacing: 10) {
-                                TextField("试着用键盘把完整的英文句子写出来…", text: $engine.sentenceTypedInput)
+                                TextField(phrase ? "用空格分开每个词…" : "试着用键盘把完整的英文句子写出来…", text: $engine.sentenceTypedInput)
                                     .textFieldStyle(.plain)
                                     .font(.system(size: 22, weight: .bold, design: .rounded))
                                     .padding(.horizontal, 14).padding(.vertical, 12)
@@ -1746,7 +2090,7 @@ struct PowerUpUnitStageView: View {
 
                                 if !solved {
                                     Button { engine.checkTypedSentence() } label: {
-                                        Label("检查我写的句子", systemImage: "checkmark.circle.fill")
+                                        Label(phrase ? "检查短语" : "检查我写的句子", systemImage: "checkmark.circle.fill")
                                             .font(.system(size: 14, weight: .bold, design: .rounded))
                                             .foregroundStyle(.white)
                                             .padding(.horizontal, 16).padding(.vertical, 9)
@@ -1799,7 +2143,7 @@ struct PowerUpUnitStageView: View {
                             .padding(.vertical, 4)
 
                             if !solved {
-                                Text("按正确顺序点击下面的词块组出整句话（点已放上的词块可撤回）")
+                                Text(phrase ? "按顺序点词块，组成短语。" : "按正确顺序点击下面的词块组出整句话（点已放上的词块可撤回）")
                                     .font(.system(size: 13, weight: .medium, design: .rounded))
                                     .foregroundStyle(Color.quiet)
                                 CourseWrapLayout(spacing: 8) {
@@ -1821,7 +2165,7 @@ struct PowerUpUnitStageView: View {
                         }
 
                         if solved {
-                            Label("整句组好啦：\(item.sentenceEn)", systemImage: "star.fill")
+                            Label(phrase ? "短语组好啦！\(item.sentenceEn)" : "整句组好啦：\(item.sentenceEn)", systemImage: "star.fill")
                                 .font(.system(size: 18, weight: .bold, design: .rounded))
                                 .foregroundStyle(courseAccentGreen)
 
@@ -1879,7 +2223,7 @@ struct PowerUpUnitStageView: View {
                     if let guide = card.paperGuideZh {
                         Text(guide).fixedSize(horizontal: false, vertical: true)
                     }
-                    if let url = engine.activeUnit?.assetURL(for: card.referenceImage) {
+                    if let url = engine.activeUnit?.assetURL(for: card.paperImage ?? card.referenceImage) {
                         WarmCourseImage(url: url).frame(maxWidth: .infinity, maxHeight: 245)
                     }
                     if engine.printableURL != nil {
@@ -1897,11 +2241,11 @@ struct PowerUpUnitStageView: View {
         }
     }
 
-    private func recordingControls(_ sentence: String, id: String) -> some View {
-        CourseWrapLayout(spacing: 8) {
+    private func recordingControls(_ sentence: String, id: String, replying: Bool = false, centered: Bool = false) -> some View {
+        CourseWrapLayout(spacing: 8, centered: centered) {
             Button { engine.toggleSpeakingRecording(expectedText: sentence, trackingID: id) } label: {
                 HStack(spacing: 6) {
-                    Label(engine.recording ? "停止录音" : "跟着读", systemImage: engine.recording ? "stop.circle.fill" : "mic.fill")
+                    Label(engine.recording ? "停止录音" : (replying ? "我来回答" : "跟着读"), systemImage: engine.recording ? "stop.circle.fill" : "mic.fill")
                     if engine.recording { CourseRecordingLevelBar(level: engine.recordingLevel) }
                 }
                 .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -1988,7 +2332,7 @@ struct PowerUpUnitStageView: View {
                     Text(solved ? "跟着读一读" : item.promptZh)
                         .font(.system(size: 19, weight: .bold, design: .rounded))
                     Button { engine.toggleActiveActivityItemAudio() } label: {
-                        Label(playing ? "停止" : "听句子", systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
+                        Label(playing ? "停止" : (engine.selectedLevel == 0 ? "听句子" : "听词语"), systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .padding(.horizontal, 18).padding(.vertical, 10)
                             .background(Color.sky.opacity(0.85), in: Capsule())
@@ -2008,74 +2352,93 @@ struct PowerUpUnitStageView: View {
 
     private func rolePlayMissionCard(unit: PowerUpUnit, card: PowerUpCard, stageSize: CGSize) -> some View {
         let layout = PowerUpStageLayout(size: stageSize)
-        let prompts = card.speakingPromptsEn ?? []
-        let index = min(max(0, engine.activeSubItemIndex), max(0, prompts.count - 1))
+        let count = card.oralCount
+        let index = min(max(0, engine.activeSubItemIndex), max(0, count - 1))
         let images = card.previewImages ?? []
-        let pages = images.count > 1 && images.contains(where: { $0.hasPrefix("pages/") })
-        let selected = min(explorePageSelection, max(0, images.count - 1))
+        let standalone = images.isEmpty && card.wordChoices == nil && count == 1
         return HStack(alignment: .center, spacing: 18) {
             if let words = card.wordChoices {
                 CourseWordBoard(engine: engine, words: words, bingo: card.activityMode == "bingo",
-                                page: unit.assetURL(for: images.first), layout: layout)
+                                page: unit.assetURL(for: images.first), region: card.pageRegion(for: images.first), layout: layout)
                     .id(card.id)
-            } else if !images.isEmpty {
-                VStack(spacing: 8) {
-                    if pages {
-                        HStack(spacing: 8) {
-                            ForEach(images.indices, id: \.self) { i in
-                                Button { explorePageSelection = i } label: {
-                                    Text("图 \(i + 1)").font(.system(size: 13, weight: .bold, design: .rounded))
-                                        .padding(.horizontal, 13).padding(.vertical, 5)
-                                        .foregroundStyle(selected == i ? .white : Color.ink)
-                                        .background(selected == i ? Color.sage : Color.card, in: Capsule())
-                                }.buttonStyle(StoryButtonStyle())
-                            }
-                        }
+            } else if let section = card.missionPage, let image = images.first, let url = unit.assetURL(for: image) {
+                let region = card.pageRegion(for: image)
+                let picture = CourseImageCache.image(for: url, region: region)?.size ?? .zero
+                let height = min(stageSize.height - 52, layout.referenceWidth * picture.height / max(1, picture.width))
+                let fullSheet = unit.courseID != "powerup-0" && region != nil
+                VStack(spacing: 10) {
+                    WarmCourseImage(url: url, cornerRadius: 16, region: region)
+                        .frame(width: layout.referenceWidth, height: max(1, height))
+                        .shadow(color: Color.lilacEdge.opacity(0.2), radius: 8, y: 4)
+                    Button { studyZoom = true } label: {
+                        Label(fullSheet ? "放大整页" : "放大", systemImage: "plus.magnifyingglass")
+                    }.buttonStyle(.bordered)
+                    .sheet(isPresented: $studyZoom) {
+                        enlargedPage(url, region: fullSheet ? nil : region, title: card.titleZh, size: stageSize)
                     }
-                    let visibleImages = pages ? [images[selected]] : images
-                    let columns = visibleImages.count > 3 ? 2 : visibleImages.count
-                    let rows = (visibleImages.count + columns - 1) / columns
-                    let height = (stageSize.height - (pages ? 44 : 6) - CGFloat(rows - 1) * 8) / CGFloat(rows)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
-                        // The same flashcard can appear twice in counting and matching exercises.
-                        ForEach(visibleImages.indices, id: \.self) { i in
-                            if let url = unit.assetURL(for: visibleImages[i]) {
-                                WarmCourseImage(url: url, cornerRadius: 16)
-                                    .frame(maxWidth: .infinity, maxHeight: height)
-                                    .shadow(color: Color.lilacEdge.opacity(0.2), radius: 8, y: 4)
-                            }
+                }
+                .id(section.index)
+                .frame(width: layout.referenceWidth)
+            } else if !images.isEmpty {
+                let columns = images.count > 3 ? 2 : images.count
+                let rows = (images.count + columns - 1) / columns
+                let height = (stageSize.height - 6 - CGFloat(rows - 1) * 8) / CGFloat(rows)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
+                    // Repeated cards in counting and matching must stay side by side.
+                    ForEach(images.indices, id: \.self) { i in
+                        if let url = unit.assetURL(for: images[i]) {
+                            WarmCourseImage(url: url, cornerRadius: 16, region: card.pageRegion(for: images[i]))
+                                .frame(maxWidth: .infinity, maxHeight: height)
+                                .shadow(color: Color.lilacEdge.opacity(0.2), radius: 8, y: 4)
                         }
                     }
                 }.frame(width: layout.referenceWidth)
             }
 
-            VStack(alignment: .leading, spacing: layout.compact ? 13 : 20) {
+            VStack(alignment: standalone ? .center : .leading, spacing: standalone ? 21 : (layout.compact ? 10 : 18)) {
                 Text(card.titleEn).font(.system(size: 16, weight: .semibold, design: .rounded))
                     .foregroundStyle(Color.quiet)
                 if let file = card.missionAudio {
                     let playing = engine.playingAudioID == file
                     Button { engine.toggleAudio(relativePath: file) } label: {
-                        Label(playing ? "停止播放" : "听原声", systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
+                        Label(playing ? "停止播放" : (card.replyTurns != nil ? "听整段" : "听原声"), systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(Color.peach.opacity(0.8), in: Capsule())
-                    }.buttonStyle(StoryButtonStyle())
+                    }.buttonStyle(StoryButtonStyle()).disabled(engine.recording)
                 }
                 if let prompt = engine.activeMissionPrompt {
                     let sentence = prompt.text
                     let id = prompt.id
                     let playing = engine.isPlayingOrSpeaking("prompt:\(id)")
-                    subItemStepperBar(count: prompts.count, activeIndex: index, label: "口语") { i in
-                        engine.isSpokenCompleted("\(card.id)-p\(i)")
+                    subItemStepperBar(count: count, activeIndex: index, label: "口语") { i in
+                        guard let step = card.oralPrompt(at: i) else { return false }
+                        return engine.isSpokenCompleted(step.id)
                     }
-                    spokenText(sentence, fontSize: layout.promptSize)
-                    Button { engine.togglePromptEnglish(sentence, id: id) } label: {
-                        Label(playing ? "停止" : "听示范", systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
-                            .padding(.horizontal, 16).padding(.vertical, 10)
-                            .background(Color.sky.opacity(0.82), in: Capsule())
-                    }.buttonStyle(StoryButtonStyle())
-                    recordingControls(sentence, id: id)
+                    spokenText(sentence, fontSize: standalone ? (layout.compact ? 30 : 36) : layout.promptSize)
+                        .multilineTextAlignment(standalone ? .center : .leading)
+                    if prompt.reply != nil {
+                        let asking = engine.isPlayingOrSpeaking("question:\(id)")
+                        CourseWrapLayout(spacing: 8, centered: standalone) {
+                            Button { engine.toggleReplyAudio() } label: {
+                                Label(asking ? "停止提问" : "听问题", systemImage: asking ? "stop.fill" : "speaker.wave.2.fill")
+                            }
+                            Button { engine.toggleReplyAudio(sample: true) } label: {
+                                Label(playing ? "停止示范" : "听回答示范", systemImage: playing ? "stop.fill" : "text.bubble")
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .disabled(engine.recording)
+                    } else {
+                        Button { engine.togglePromptEnglish(sentence, id: id) } label: {
+                            Label(playing ? "停止" : "听示范", systemImage: playing ? "stop.fill" : "speaker.wave.2.fill")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                                .padding(.horizontal, 16).padding(.vertical, 10)
+                                .background(Color.sky.opacity(0.82), in: Capsule())
+                        }.buttonStyle(StoryButtonStyle())
+                    }
+                    recordingControls(sentence, id: id, replying: prompt.reply != nil, centered: standalone)
                 }
                 if model.cloudAvailable, card.cloudStarterZh != nil {
                     Button { engine.sendRolePlayToCloudLily() } label: {
@@ -2086,17 +2449,49 @@ struct PowerUpUnitStageView: View {
                             .background(Color.sage, in: Capsule())
                     }.buttonStyle(StoryButtonStyle())
                 }
-                if prompts.count > 1 {
-                    subItemFooterButtons(count: prompts.count, activeIndex: index,
-                                         emphasizeNext: engine.isSpokenCompleted("\(card.id)-p\(index)"))
+                if card.missionPage != nil {
+                    missionFooter(count: count, index: index)
+                } else if count > 1 {
+                    subItemFooterButtons(count: count, activeIndex: index,
+                                         emphasizeNext: engine.activeMissionPrompt.map { engine.isSpokenCompleted($0.id) } ?? false)
                 } else {
                     inlineNextStepButton()
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(layout.inset + 6)
+            .frame(maxWidth: .infinity, alignment: standalone ? .center : .leading)
+            .padding(standalone ? 32 : layout.inset + 6)
             .toyCard(Color.card, Color.lilacEdge.opacity(0.45), radius: 20)
         }
+        .frame(maxWidth: standalone ? layout.textExerciseWidth : .infinity)
+    }
+
+    private func missionFooter(count: Int, index: Int) -> some View {
+        let lastLine = index + 1 == count
+        let nextLabel = lastLine
+            ? (engine.nextMissionStepTitle.map { "下一步 · " + $0 } ?? (engine.atUnitEnd ? "完成练习" : "下一步"))
+            : "下一句"
+        return HStack(spacing: 8) {
+            Button {
+                if index > 0 { engine.previousSubItem() } else { engine.previousCardOrLesson() }
+            } label: {
+                Label(index > 0 ? "上一句" : "上一步", systemImage: "chevron.left")
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(Color.paper, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.lilacEdge.opacity(0.45)))
+            }
+            .disabled(index == 0 && engine.activeCardIndex == 0 && engine.activeLessonIndex == 0)
+            Button { engine.nextSubItem() } label: {
+                HStack(spacing: 5) {
+                    Text(nextLabel).lineLimit(1).minimumScaleFactor(0.8)
+                    Image(systemName: lastLine && engine.atUnitEnd ? "checkmark" : "chevron.right")
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 13).padding(.vertical, 9)
+                .background(courseHeroGradient, in: Capsule())
+            }
+        }
+        .font(.system(size: 14, weight: .bold, design: .rounded))
+        .buttonStyle(StoryButtonStyle())
     }
 
     // MARK: Shared Sub-Item Stepper & Footer Helpers
@@ -2140,11 +2535,11 @@ struct PowerUpUnitStageView: View {
     }
 
     @ViewBuilder
-    private func subItemFooterButtons(count: Int, activeIndex: Int, emphasizeNext: Bool) -> some View {
+    private func subItemFooterButtons(count: Int, activeIndex: Int, emphasizeNext: Bool, noun: String = "题") -> some View {
         HStack(spacing: 10) {
             if count > 1 {
                 Button { engine.previousSubItem() } label: {
-                    Label(engine.activeCard?.type == "rolePlayMission" ? "上一句" : "上一题", systemImage: "chevron.left")
+                    Label(engine.activeCard?.type == "rolePlayMission" ? "上一句" : "上一" + noun, systemImage: "chevron.left")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(Color.paper, in: Capsule())
@@ -2153,7 +2548,7 @@ struct PowerUpUnitStageView: View {
             }
 
             Button { engine.nextSubItem() } label: {
-                Label(activeIndex + 1 < count ? (engine.activeCard?.type == "rolePlayMission" ? "下一句" : "下一题") : "进入下一步", systemImage: "chevron.right")
+                Label(activeIndex + 1 < count ? (engine.activeCard?.type == "rolePlayMission" ? "下一句" : "下一" + noun) : "进入下一步", systemImage: "chevron.right")
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(emphasizeNext ? .white : Color.ink)
                     .padding(.horizontal, 16).padding(.vertical, 8)

@@ -1,0 +1,732 @@
+1	1	Jim	吉姆
+1	2	Jenny	珍妮
+1	3	Henrietta	亨丽埃塔
+1	4	Rocky	洛奇
+1	5	Cameron	卡梅隆
+1	6	Harry	哈里
+1	7	Gracie	格雷茜
+1	8	Shelly	雪莉
+1	9	bag	书包
+1	10	book	书
+1	11	chair	椅子
+1	12	classroom	教室
+1	13	crayon	蜡笔
+1	14	desk	书桌
+1	15	pen	钢笔
+1	16	pencil	铅笔
+1	17	pencil case	铅笔盒
+1	18	rubber	橡皮
+1	19	teacher	老师
+1	20	board	黑板
+1	21	bookcase	书架
+1	22	cupboard	橱柜
+1	23	door	门
+1	24	paper	纸
+1	25	playground	操场
+1	26	ruler	直尺
+1	27	wall	墙
+1	28	window	窗户
+1	29	brother	兄弟
+1	30	dad	爸爸
+1	31	family	家庭
+1	32	father	父亲
+1	33	grandfather / grandpa	爷爷或外公
+1	34	grandmother / grandma	奶奶或外婆
+1	35	mother	母亲
+1	36	mum	妈妈
+1	37	sister	姐妹
+1	38	arm	手臂
+1	39	body	身体
+1	40	ear	耳朵
+1	41	eye	眼睛
+1	42	face	脸
+1	43	foot / feet	脚
+1	44	hair	头发
+1	45	hand	手
+1	46	head	头
+1	47	leg	腿
+1	48	mouth	嘴巴
+1	49	nose	鼻子
+1	50	tail	尾巴
+1	51	cat	猫
+1	52	chicken	鸡
+1	53	cow	奶牛
+1	54	dog	狗
+1	55	donkey	驴
+1	56	duck	鸭子
+1	57	goat	山羊
+1	58	horse	马
+1	59	sheep	绵羊
+1	60	spider	蜘蛛
+1	61	angry	生气的
+1	62	beautiful	美丽的
+1	63	funny	滑稽的
+1	64	happy	开心的
+1	65	sad	难过的
+1	66	ugly	丑的
+1	67	banana	香蕉
+1	68	bread	面包
+1	69	burger	汉堡
+1	70	cake	蛋糕
+1	71	cheese	奶酪
+1	72	chicken	鸡肉
+1	73	chocolate	巧克力
+1	74	lemonade	柠檬水
+1	75	mango	芒果
+1	76	salad	沙拉
+1	77	water	水
+1	78	apple	苹果
+1	79	beans	豆子
+1	80	fruit	水果
+1	81	grapes	葡萄
+1	82	juice	果汁
+1	83	meat	肉
+1	84	meatballs	肉丸
+1	85	orange	橙子
+1	86	sausage	香肠
+1	87	ball	球
+1	88	bike	自行车
+1	89	car	汽车
+1	90	doll	洋娃娃
+1	91	house	房子
+1	92	kite	风筝
+1	93	robot	机器人
+1	94	plane	飞机
+1	95	balloon	气球
+1	96	board game	桌游
+1	97	box	盒子
+1	98	computer	电脑
+1	99	drum	鼓
+1	100	keyboard	键盘
+1	101	mouse	鼠标
+1	102	ship	轮船
+1	103	teddy	泰迪熊
+1	104	video game	电子游戏
+1	105	bus	公交车
+1	106	bus stop	公交车站
+1	107	car	汽车
+1	108	flower	花
+1	109	garden	花园
+1	110	lorry	卡车
+1	111	motorbike	摩托车
+1	112	park	公园
+1	113	shop	商店
+1	114	train	火车
+1	115	van	面包车
+1	116	tree	树
+1	117	bear	熊
+1	118	crocodile	鳄鱼
+1	119	elephant	大象
+1	120	giraffe	长颈鹿
+1	121	hippo	河马
+1	122	lizard	蜥蜴
+1	123	monkey	猴子
+1	124	panda	熊猫
+1	125	snake	蛇
+1	126	tiger	老虎
+1	127	zebra	斑马
+1	128	music	音乐
+1	129	play basketball	打篮球
+1	130	play football	踢足球
+1	131	play tennis	打网球
+1	132	play the guitar	弹吉他
+1	133	play the piano	弹钢琴
+1	134	ride a bike	骑自行车
+1	135	sport	体育运动
+1	136	swim	游泳
+1	137	party	聚会
+1	138	watch television	看电视
+1	139	baseball	棒球
+1	140	catching	正在接
+1	141	hitting	正在击打
+1	142	hockey	曲棍球
+1	143	kicking	正在踢
+1	144	running	正在跑
+1	145	skateboarding	正在滑滑板
+1	146	throwing	正在投掷
+1	147	bath	浴缸
+1	148	bathroom	浴室
+1	149	bed	床
+1	150	bedroom	卧室
+1	151	dining room	餐厅
+1	152	kitchen	厨房
+1	153	living room	客厅
+1	154	mirror	镜子
+1	155	armchair	扶手椅
+1	156	clock	时钟
+1	157	floor	地板
+1	158	hall	门厅
+1	159	lamp	台灯
+1	160	painting	画
+1	161	phone	电话
+1	162	rug	小地毯
+1	163	sofa	沙发
+1	164	boots	靴子
+1	165	cap	鸭舌帽
+1	166	coat	外套
+1	167	dress	连衣裙
+1	168	glasses	眼镜
+1	169	hat	帽子
+1	170	jeans	牛仔裤
+1	171	shoes	鞋子
+1	172	shirt	衬衫
+1	173	skirt	半身裙
+1	174	shorts	短裤
+1	175	trousers	长裤
+1	176	T-shirt	短袖衫
+1	177	sunglasses	太阳镜
+1	178	beach	海滩
+1	179	boat	小船
+1	180	camera	相机
+1	181	fish	鱼
+1	182	fishing	钓鱼
+1	183	jellyfish	水母
+1	184	sand	沙子
+1	185	sea	大海
+1	186	shell	贝壳
+1	187	sun	太阳
+2	1	Jim	吉姆
+2	2	Jenny	珍妮
+2	3	Mr Friendly	弗兰德利先生
+2	4	Mrs Friendly	弗兰德利太太
+2	5	Grandma Friendly	弗兰德利奶奶
+2	6	Grandpa Friendly	弗兰德利爷爷
+2	7	Henrietta	亨丽埃塔
+2	8	Rocky	洛奇
+2	9	Cameron	卡梅隆
+2	10	Harry	哈里
+2	11	Gracie	格雷茜
+2	12	Shelly	雪莉
+2	13	field	田野
+2	14	forest	森林
+2	15	grass	草
+2	16	ground	地面
+2	17	lake	湖
+2	18	leaf / leaves	树叶
+2	19	mountain	山
+2	20	river	河流
+2	21	rock	岩石
+2	22	tractor	拖拉机
+2	23	get dressed	穿好衣服
+2	24	get up	起床
+2	25	have a shower	淋浴
+2	26	have breakfast	吃早餐
+2	27	toothbrush	牙刷
+2	28	toothpaste	牙膏
+2	29	towel	毛巾
+2	30	wake up	醒来
+2	31	Monday	星期一
+2	32	Tuesday	星期二
+2	33	Wednesday	星期三
+2	34	Thursday	星期四
+2	35	Friday	星期五
+2	36	Saturday	星期六
+2	37	Sunday	星期日
+2	38	go shopping	去购物
+2	39	go skating	去滑冰
+2	40	listen to music	听音乐
+2	41	play video games	玩电子游戏
+2	42	practise basketball	练习打篮球
+2	43	read a comic / comic book	读漫画
+2	44	watch a film	看电影
+2	45	write an email	写邮件
+2	46	clown	小丑
+2	47	cook	厨师
+2	48	dentist	牙医
+2	49	doctor	医生
+2	50	farmer	农民
+2	51	film star	电影明星
+2	52	nurse	护士
+2	53	pirate	海盗
+2	54	pop star	流行歌星
+2	55	present	礼物
+2	56	treasure	宝藏
+2	57	beard	络腮胡
+2	58	blonde	金发的
+2	59	curly	卷曲的
+2	60	fair / light	浅色的
+2	61	fat	胖的
+2	62	moustache	小胡子
+2	63	short	矮的
+2	64	straight	直的
+2	65	tall	高的
+2	66	thin	瘦的
+2	67	aunt	姑姨
+2	68	cousin	表亲或堂亲
+2	69	daughter	女儿
+2	70	granddaughter	孙女或外孙女
+2	71	grandparents	祖父母或外祖父母
+2	72	grandson	孙子或外孙
+2	73	parents	父母
+2	74	son	儿子
+2	75	uncle	叔伯或舅舅
+2	76	balcony	阳台
+2	77	basement	地下室
+2	78	downstairs	楼下
+2	79	ground floor	地面层
+2	80	first floor	地面上第一层
+2	81	second floor	地面上第二层
+2	82	inside	在里面
+2	83	lift	电梯
+2	84	outside	在外面
+2	85	roof	屋顶
+2	86	stairs	楼梯
+2	87	upstairs	楼上
+2	88	bat	蝙蝠
+2	89	bear	熊
+2	90	dolphin	海豚
+2	91	kangaroo	袋鼠
+2	92	lion	狮子
+2	93	panda	熊猫
+2	94	parrot	鹦鹉
+2	95	penguin	企鹅
+2	96	rabbit	兔子
+2	97	whale	鲸
+2	98	climb	爬
+2	99	fall	跌落
+2	100	fly	飞
+2	101	hide	躲藏
+2	102	jump	跳
+2	103	lose	丢失
+2	104	move	移动
+2	105	run	跑
+2	106	walk	走
+2	107	cloud	云
+2	108	cold	寒冷的
+2	109	hot	炎热的
+2	110	rain	雨
+2	111	rainbow	彩虹
+2	112	snow	雪
+2	113	sunny	晴朗的
+2	114	wind	风
+2	115	boots	靴子
+2	116	coat	外套
+2	117	put on	穿上
+2	118	scarf	围巾
+2	119	shorts	短裤
+2	120	sweater	毛衣
+2	121	T-shirt	短袖衫
+2	122	take off	脱下
+2	123	bottle	瓶子
+2	124	bowl	碗
+2	125	cheese	奶酪
+2	126	cup	杯子
+2	127	glass	玻璃杯
+2	128	pasta	意大利面
+2	129	plate	盘子
+2	130	salad	沙拉
+2	131	sandwich	三明治
+2	132	soup	汤
+2	133	vegetables	蔬菜
+2	134	boil	煮沸
+2	135	carry	搬运
+2	136	cook	烹饪
+2	137	cry	哭
+2	138	cut	切
+2	139	drop	掉落
+2	140	fry	煎
+2	141	wash	洗
+2	142	car park	停车场
+2	143	city centre	市中心
+2	144	funfair	游乐场
+2	145	map	地图
+2	146	ride	游乐设施
+2	147	road	道路
+2	148	station	车站
+2	149	ticket	车票
+2	150	trip	旅行
+2	151	bus station	公交总站
+2	152	café	咖啡馆
+2	153	cinema	电影院
+2	154	hospital	医院
+2	155	library	图书馆
+2	156	market	市场
+2	157	shopping centre	购物中心
+2	158	sports centre	体育中心
+2	159	square	广场
+2	160	supermarket	超市
+2	161	swimming pool	游泳池
+2	162	afraid	害怕的
+2	163	boring	无聊的
+2	164	dangerous	危险的
+2	165	difficult	困难的
+2	166	easy	容易的
+2	167	exciting	令人兴奋的
+2	168	frightened / scared	受惊的
+2	169	hungry	饥饿的
+2	170	thirsty	口渴的
+2	171	tired	疲惫的
+2	172	surprised	惊讶的
+2	173	adventure	冒险
+2	174	busy	忙碌的
+2	175	email	电子邮件
+2	176	round / around	环绕
+2	177	text / send a text	发短信
+2	178	travel	旅行
+2	179	world	世界
+3	1	Jim	吉姆
+3	2	Jenny	珍妮
+3	3	Pablo	巴勃罗
+3	4	Su-Lin	苏琳
+3	5	Rose Quartz	罗丝·夸茨
+3	6	Ivan	伊万
+3	7	Miguel	米格尔
+3	8	Lily	莉莉
+3	9	six o’clock	六点整
+3	10	half past three	三点半
+3	11	midday	中午
+3	12	midnight	午夜
+3	13	catch	接住
+3	14	climb	爬
+3	15	dance	跳舞
+3	16	dress up	装扮
+3	17	hop	单脚跳
+3	18	jump	跳
+3	19	laugh	笑
+3	20	shout	喊
+3	21	skip	跳绳
+3	22	cereal	谷物早餐
+3	23	coffee	咖啡
+3	24	cup	杯子
+3	25	glass	玻璃杯
+3	26	milkshake	奶昔
+3	27	noodles	面条
+3	28	pancake	薄饼
+3	29	sauce	酱汁
+3	30	strawberry	草莓
+3	31	tea	茶
+3	32	yoghurt	酸奶
+3	33	built	建造了
+3	34	drove	驾驶了
+3	35	gave	给了
+3	36	got dressed up	穿上盛装
+3	37	grew up	长大了
+3	38	had	曾有
+3	39	saw	看见了
+3	40	taught	教过
+3	41	told	告诉了
+3	42	took	拿了
+3	43	wrote	写了
+3	44	back	背部
+3	45	bandage	绷带
+3	46	elbow	肘部
+3	47	finger	手指
+3	48	knee	膝盖
+3	49	neck	脖子
+3	50	shoulder	肩膀
+3	51	stomach	胃
+3	52	toe	脚趾
+3	53	backache	背痛
+3	54	cold	感冒
+3	55	cough	咳嗽
+3	56	headache	头痛
+3	57	hurt	疼
+3	58	ill	生病的
+3	59	sore throat	喉咙痛
+3	60	stomach-ache	胃痛
+3	61	temperature	体温
+3	62	toothache	牙痛
+3	63	island	岛屿
+3	64	jungle	丛林
+3	65	moon	月亮
+3	66	plant	植物
+3	67	sky	天空
+3	68	star	星星
+3	69	waterfall	瀑布
+3	70	wave	海浪
+3	71	world	世界
+3	72	bounced	弹起了
+3	73	caught	接住了
+3	74	fished	钓过鱼
+3	75	flew	飞过
+3	76	hopped	单脚跳了
+3	77	kicked	踢了
+3	78	learnt	学会了
+3	79	sailed	航行过
+3	80	skipped	跳过绳
+3	81	threw	扔了
+3	82	bright	明亮的
+3	83	dark	黑暗的
+3	84	gold	金色
+3	85	light	浅色
+3	86	silver	银色
+3	87	spots	斑点
+3	88	spotted	有斑点的
+3	89	stripes	条纹
+3	90	striped	有条纹的
+3	91	wing	翅膀
+3	92	card	卡纸
+3	93	glass	玻璃
+3	94	metal	金属
+3	95	paper	纸
+3	96	plastic	塑料
+3	97	rubber	橡胶
+3	98	wood	木材
+3	99	wool	羊毛
+3	100	art	美术
+3	101	break	课间休息
+3	102	geography	地理
+3	103	history	历史
+3	104	IT	信息技术
+3	105	language	语言
+3	106	maths	数学
+3	107	music	音乐
+3	108	science	科学
+3	109	sport	体育
+3	110	timetable	课程表
+3	111	app	应用程序
+3	112	bin	垃圾桶
+3	113	dictionary	词典
+3	114	e-book	电子书
+3	115	glue	胶水
+3	116	Internet	互联网
+3	117	laptop	笔记本电脑
+3	118	rucksack	背包
+3	119	scissors	剪刀
+3	120	website	网站
+3	121	artist	艺术家
+3	122	cook	厨师
+3	123	designer	设计师
+3	124	driver	司机
+3	125	film star	电影明星
+3	126	journalist	记者
+3	127	photographer	摄影师
+3	128	singer	歌手
+3	129	waiter	餐厅服务员
+3	130	brave	勇敢的
+3	131	clever	聪明的
+3	132	friendly	友好的
+3	133	interesting	有趣的
+3	134	kind	善良的
+3	135	lazy	懒惰的
+3	136	lovely / beautiful / nice	可爱的
+3	137	popular	受欢迎的
+3	138	unfriendly	不友好的
+3	139	unkind	不友善的
+3	140	left	左边
+3	141	right	右边
+3	142	straight on	直走
+3	143	North	北方
+3	144	South	南方
+3	145	East	东方
+3	146	West	西方
+3	147	hotel	酒店
+3	148	ice rink	溜冰场
+3	149	museum	博物馆
+3	150	parking lot	停车场
+3	151	pharmacy	药店
+3	152	restaurant	餐馆
+3	153	shopping centre	购物中心
+3	154	sign	标志
+3	155	skate park	滑板公园
+3	156	sports centre	体育中心
+3	157	cab	出租车
+3	158	vacation	假期
+3	159	alone	独自
+3	160	excellent	极好的
+3	161	horrible	糟糕的
+3	162	huge	巨大的
+3	163	little	小的
+3	164	lucky	幸运的
+3	165	noisy	嘈杂的
+3	166	special	特别的
+3	167	strange	奇怪的
+3	168	pack	打包
+3	169	pyjamas	睡衣
+3	170	sandcastle	沙堡
+3	171	suitcase	行李箱
+3	172	tent	帐篷
+3	173	tour	游览
+3	174	trainers	运动鞋
+3	175	view	风景
+4	1	Jim	吉姆
+4	2	Jenny	珍妮
+4	3	Pablo	巴勃罗
+4	4	Su-Lin	苏琳
+4	5	Rose Quartz	罗丝·夸茨
+4	6	Ivan	伊万
+4	7	Miguel	米格尔
+4	8	Lily	莉莉
+4	9	January	一月
+4	10	February	二月
+4	11	March	三月
+4	12	April	四月
+4	13	May	五月
+4	14	June	六月
+4	15	July	七月
+4	16	August	八月
+4	17	September	九月
+4	18	October	十月
+4	19	November	十一月
+4	20	December	十二月
+4	21	ambulance	救护车
+4	22	bicycle	自行车
+4	23	motorway / highway	高速公路
+4	24	passenger	乘客
+4	25	platform	站台
+4	26	railway station / train station	火车站
+4	27	taxi	出租车
+4	28	traffic	交通
+4	29	cave	洞穴
+4	30	desert	沙漠
+4	31	environment	环境
+4	32	fire	火
+4	33	hill(s)	山丘
+4	34	land (n)	陆地
+4	35	ocean	海洋
+4	36	stone	石头
+4	37	stream	小溪
+4	38	wood(s)	树林
+4	39	beetle	甲虫
+4	40	butterfly	蝴蝶
+4	41	camel	骆驼
+4	42	creature	生物
+4	43	dinosaur	恐龙
+4	44	eagle	鹰
+4	45	extinct	已灭绝的
+4	46	octopus	章鱼
+4	47	swan	天鹅
+4	48	tortoise / turtle	陆龟
+4	49	chess	国际象棋
+4	50	match / game	比赛
+4	51	prize	奖品
+4	52	puzzle	益智游戏
+4	53	quiz	问答比赛
+4	54	race	赛跑
+4	55	score	得分
+4	56	stadium	体育场
+4	57	surf (v)	冲浪
+4	58	surfboard	冲浪板
+4	59	team	队伍
+4	60	volleyball	排球
+4	61	winner	获胜者
+4	62	concert	音乐会
+4	63	drum	鼓
+4	64	festival	节日
+4	65	flag	旗帜
+4	66	instrument(s)	乐器
+4	67	musician	音乐家
+4	68	pop	流行音乐
+4	69	rock	摇滚乐
+4	70	stage	舞台
+4	71	tune / song	曲调
+4	72	violin	小提琴
+4	73	whistle	口哨
+4	74	fetch / get	去取
+4	75	look after / take care of	照料
+4	76	make sure	确保
+4	77	meet	见面
+4	78	repair	修理
+4	79	send	发送
+4	80	tidy / clean	整理
+4	81	five past three / five after three	三点零五
+4	82	ten past three / ten after three	三点十分
+4	83	quarter past three / a quarter after three	三点一刻
+4	84	twenty past three / twenty after three	三点二十
+4	85	twenty-five past three / twenty-five after three	三点二十五
+4	86	twenty-five to four	差二十五分四点
+4	87	twenty to four	差二十分四点
+4	88	(a) quarter to four	差一刻四点
+4	89	ten to four	差十分四点
+4	90	five to four	差五分四点
+4	91	a.m.	上午
+4	92	p.m.	下午
+4	93	spring	春季
+4	94	summer	夏季
+4	95	autumn / fall	秋季
+4	96	winter	冬季
+4	97	fog / foggy	雾
+4	98	ice	冰
+4	99	storm	暴风雨
+4	100	warm	暖和的
+4	101	glove	手套
+4	102	pocket	衣袋
+4	103	pond	池塘
+4	104	skiing	滑雪
+4	105	sledge / sled	雪橇
+4	106	snowball	雪球
+4	107	snowboard	滑雪板
+4	108	snowboarding	单板滑雪
+4	109	snowman	雪人
+4	110	athlete	运动员
+4	111	businessman / businesswoman	商人
+4	112	engineer	工程师
+4	113	firefighter	消防员
+4	114	hairdresser	理发师
+4	115	manager	经理
+4	116	mechanic	修理工
+4	117	pilot	飞行员
+4	118	police officer	警察
+4	119	uniform	制服
+4	120	factory	工厂
+4	121	fire engine	消防车
+4	122	fire station	消防站
+4	123	meeting	会议
+4	124	news	新闻
+4	125	newspaper	报纸
+4	126	office	办公室
+4	127	police station	警察局
+4	128	brush	刷子
+4	129	comb	梳子
+4	130	fridge	冰箱
+4	131	gate	大门
+4	132	key	钥匙
+4	133	oven	烤箱
+4	134	shampoo	洗发水
+4	135	shelf	架子
+4	136	soap	肥皂
+4	137	telephone / phone	电话
+4	138	toilet	马桶
+4	139	broken	坏掉的
+4	140	cheap	便宜的
+4	141	empty	空的
+4	142	expensive	昂贵的
+4	143	full	满的
+4	144	heavy	重的
+4	145	light	轻的
+4	146	tidy / neat	整洁的
+4	147	untidy / messy	凌乱的
+4	148	unusual	不寻常的
+4	149	astronaut	宇航员
+4	150	deep	深的
+4	151	engine	引擎
+4	152	enormous	巨大的
+4	153	frightening	吓人的
+4	154	planet	行星
+4	155	rocket	火箭
+4	156	space	太空
+4	157	spaceship	宇宙飞船
+4	158	telescope	望远镜
+4	159	charge	充电
+4	160	deliver	递送
+4	161	enter	进入
+4	162	entrance	入口
+4	163	exit	出口
+4	164	follow	跟随
+4	165	land (v)	着陆
+4	166	save	拯救
+4	167	stay	停留
+4	168	touch	触摸
+4	169	turn off	关闭
+4	170	turn on	打开
+4	171	cake	蛋糕
+4	172	delicious	美味的
+4	173	fork	叉子
+4	174	healthy snacks	健康零食
+4	175	knife	餐刀
+4	176	mushroom	蘑菇
+4	177	olives	橄榄
+4	178	pepper	胡椒
+4	179	piece (of pizza)	一块比萨
+4	180	salt	盐
+4	181	spoon	勺子
+4	182	bake	烘焙
+4	183	biscuit / cookie	饼干
+4	184	butter	黄油
+4	185	oven	烤箱
+4	186	egg	鸡蛋
+4	187	flour	面粉
+4	188	honey	蜂蜜
+4	189	jam / jelly	果酱
+4	190	sugar	糖
+4	191	wash up / wash the dishes	洗餐具

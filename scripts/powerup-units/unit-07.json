@@ -188,22 +188,8 @@
         "pbPage": 72,
         "abPage": 72,
         "outcomeZh": "听懂、说出并拼写五个动作动词：climb、jump、run、swim、walk。",
-        "lilyOpeningZh": "新单元开始啦！想想跑、跳、游泳这些动作，选一个代表现在心情的小橘猫。",
+        "lilyOpeningZh": "跟着节奏一边念，一边站起来做跑、跳、爬、游、走的动作吧。",
         "cards": [
-          {
-            "id": "u07-l01-start",
-            "type": "officialActivity",
-            "titleEn": "How do you feel?",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "新单元开始啦！想想跑、跳、游泳这些动作，选一个代表现在心情的小橘猫。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
-          },
           {
             "id": "u07-l01-video",
             "type": "videoPlayer",
@@ -980,17 +966,42 @@
             "type": "rolePlayMission",
             "titleEn": "Talk to Cameron",
             "titleZh": "和卡梅隆聊天",
-            "lilyGuideZh": "听小猫卡梅隆向你提问，用英语回答姓名、年龄、最喜欢的玩具，以及你会不会游泳和跳。",
-            "speakingPromptsEn": [
-              "My name's ...",
-              "I'm ...",
-              "Yes, I can.",
-              "No, I can't.",
-              "I can jump!"
-            ],
+            "lilyGuideZh": "回答卡梅隆的问题，说说你的名字、年龄、最喜欢的玩具和你会做的动作。",
             "missionAudio": "audio/pb-7.06.mp3",
             "previewImages": [
-              "pages/pb-73.jpg"
+              "cards/fc-19.jpg"
+            ],
+            "replyTurns": [
+              {
+                "questionEn": "What's your name?",
+                "sampleEn": "My name's Sam.",
+                "audioStart": 8.15,
+                "audioEnd": 10.4
+              },
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 13.16,
+                "audioEnd": 15.39
+              },
+              {
+                "questionEn": "What's your favourite toy?",
+                "sampleEn": "My favourite toy is a ball.",
+                "audioStart": 18.12,
+                "audioEnd": 21.38
+              },
+              {
+                "questionEn": "Can you swim?",
+                "sampleEn": "Yes, I can.",
+                "audioStart": 24.15,
+                "audioEnd": 26.32
+              },
+              {
+                "questionEn": "Can you jump?",
+                "sampleEn": "Yes, I can jump!",
+                "audioStart": 29.18,
+                "audioEnd": 31.29
+              }
             ]
           },
           {
@@ -1139,7 +1150,6 @@
                 ],
                 "punctuation": ".",
                 "hintZh": "说「我不会爬。」",
-                "image": "cards/fc-86.jpg",
                 "audio": null,
                 "audioStart": null,
                 "audioEnd": null
@@ -1341,7 +1351,7 @@
             "type": "officialActivity",
             "titleEn": "Our pets · Language practice 1",
             "titleZh": "猜猜这是哪只宠物",
-            "lilyGuideZh": "听每只宠物会做和不会做的动作，找出下面对应的宠物。1 号小猫已经填好啦。",
+            "lilyGuideZh": "听每只宠物会做和不会做的动作，找出对应的宠物。小猫是例题。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/language-1.jpg",
             "activityAudio": "audio/ws-16.mp3",
@@ -2151,7 +2161,7 @@
             "type": "officialActivity",
             "titleEn": "Listen and tick or cross",
             "titleZh": "谁会做，谁不会？",
-            "lilyGuideZh": "看练习册下半页每位小朋友的两张小图，听录音判断从左到右分别打勾还是打叉。",
+            "lilyGuideZh": "看每个小朋友的两张小图，听录音，分别选勾或叉。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/ab-74.jpg",
             "activityAudio": "audio/ab-7.05.mp3",
@@ -2387,7 +2397,7 @@
             "type": "pageExplore",
             "titleEn": "Listen and sing",
             "titleZh": "看照片说正在做什么",
-            "lilyGuideZh": "听儿歌，再点一点上面四张照片，说说每个小朋友正在做什么。",
+            "lilyGuideZh": "点一点四张照片，说说每个小朋友正在做什么。",
             "pageImages": [
               "pages/pb-75.jpg"
             ],
@@ -2458,7 +2468,7 @@
             "type": "officialActivity",
             "titleEn": "Listen, point and say the number",
             "titleZh": "听对话找照片编号",
-            "lilyGuideZh": "听清每段对话里的动作和颜色，在上面四张照片里找出对应的编号。",
+            "lilyGuideZh": "听清动作和颜色，在四张照片里找出对应的编号。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/pb-75.jpg",
             "activityAudio": "audio/pb-7.10.mp3",
@@ -2861,7 +2871,7 @@
             "type": "officialActivity",
             "titleEn": "Listen and number",
             "titleZh": "给六幅动作图编号",
-            "lilyGuideZh": "听录音，在练习册上方找出每段对话对应的图片位置。1 号打篮球已经填好啦。",
+            "lilyGuideZh": "听录音，找出每段对话对应的图片。打篮球是例题。",
             "activityMode": "listenAndFind",
             "referenceImage": "pages/ab-75.jpg",
             "activityAudio": "audio/ab-7.06.mp3",
@@ -4042,20 +4052,6 @@
                 "audioEnd": null
               }
             ]
-          },
-          {
-            "id": "u07-l06-mid",
-            "type": "officialActivity",
-            "titleEn": "Mid-unit self-evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "你会用英语说动作、问 Can you ...? 和 What are you doing? 了吗？选一个表情吧。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -4192,8 +4188,8 @@
               },
               {
                 "id": "u07-l07-pb1-2",
-                "promptEn": "five",
-                "promptZh": "five 应该进哪个球门？",
+                "promptEn": "",
+                "promptZh": "听第2个词，应该进哪个球门？",
                 "image": null,
                 "options": [
                   "f",
@@ -4202,12 +4198,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "five 的首音是 f。",
                 "audioStart": 5.25,
-                "audioEnd": 9.25
+                "audioEnd": 9.25,
+                "reviewEn": "five"
               },
               {
                 "id": "u07-l07-pb1-3",
-                "promptEn": "plane",
-                "promptZh": "plane 应该进哪个球门？",
+                "promptEn": "",
+                "promptZh": "听第3个词，应该进哪个球门？",
                 "image": null,
                 "options": [
                   "f",
@@ -4216,12 +4213,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "plane 的首音是 p。",
                 "audioStart": 10.85,
-                "audioEnd": 14.4
+                "audioEnd": 14.4,
+                "reviewEn": "plane"
               },
               {
                 "id": "u07-l07-pb1-4",
-                "promptEn": "piano",
-                "promptZh": "piano 应该进哪个球门？",
+                "promptEn": "",
+                "promptZh": "听第4个词，应该进哪个球门？",
                 "image": null,
                 "options": [
                   "f",
@@ -4230,12 +4228,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "piano 的首音是 p。",
                 "audioStart": 15.95,
-                "audioEnd": 19.8
+                "audioEnd": 19.8,
+                "reviewEn": "piano"
               },
               {
                 "id": "u07-l07-pb1-5",
-                "promptEn": "football",
-                "promptZh": "football 应该进哪个球门？",
+                "promptEn": "",
+                "promptZh": "听第5个词，应该进哪个球门？",
                 "image": null,
                 "options": [
                   "f",
@@ -4244,12 +4243,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "football 的首音是 f。",
                 "audioStart": 21.35,
-                "audioEnd": 25.5
+                "audioEnd": 25.5,
+                "reviewEn": "football"
               },
               {
                 "id": "u07-l07-pb1-6",
-                "promptEn": "family",
-                "promptZh": "family 应该进哪个球门？",
+                "promptEn": "",
+                "promptZh": "听第6个词，应该进哪个球门？",
                 "image": null,
                 "options": [
                   "f",
@@ -4258,12 +4258,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "family 的首音是 f。",
                 "audioStart": 27.35,
-                "audioEnd": 31.35
+                "audioEnd": 31.35,
+                "reviewEn": "family"
               },
               {
                 "id": "u07-l07-pb1-7",
-                "promptEn": "pencil",
-                "promptZh": "pencil 应该进哪个球门？",
+                "promptEn": "",
+                "promptZh": "听第7个词，应该进哪个球门？",
                 "image": null,
                 "options": [
                   "f",
@@ -4272,12 +4273,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "pencil 的首音是 p。",
                 "audioStart": 32.9,
-                "audioEnd": 37.0
+                "audioEnd": 37.0,
+                "reviewEn": "pencil"
               },
               {
                 "id": "u07-l07-pb1-8",
-                "promptEn": "fish",
-                "promptZh": "fish 应该进哪个球门？",
+                "promptEn": "",
+                "promptZh": "听第8个词，应该进哪个球门？",
                 "image": null,
                 "options": [
                   "f",
@@ -4286,7 +4288,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "fish 的首音是 f。",
                 "audioStart": 38.65,
-                "audioEnd": 42.5
+                "audioEnd": 42.5,
+                "reviewEn": "fish"
               }
             ]
           },
@@ -4432,8 +4435,8 @@
               },
               {
                 "id": "u07-l07-ab1-3",
-                "promptEn": "piano",
-                "promptZh": "3. piano 应该画什么？",
+                "promptEn": "",
+                "promptZh": "听第3个词，按开头的音选择图形。",
                 "image": null,
                 "options": [
                   "f（画圆圈）",
@@ -4442,12 +4445,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "piano 以 p 开头，画方框。",
                 "audioStart": 11.5,
-                "audioEnd": 15.15
+                "audioEnd": 15.15,
+                "reviewEn": "piano"
               },
               {
                 "id": "u07-l07-ab1-4",
-                "promptEn": "football",
-                "promptZh": "4. football 应该画什么？",
+                "promptEn": "",
+                "promptZh": "听第4个词，按开头的音选择图形。",
                 "image": null,
                 "options": [
                   "f（画圆圈）",
@@ -4456,12 +4460,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "football 以 f 开头，画圆圈。",
                 "audioStart": 17.25,
-                "audioEnd": 21.1
+                "audioEnd": 21.1,
+                "reviewEn": "football"
               },
               {
                 "id": "u07-l07-ab1-5",
-                "promptEn": "family",
-                "promptZh": "5. family 应该画什么？",
+                "promptEn": "",
+                "promptZh": "听第5个词，按开头的音选择图形。",
                 "image": null,
                 "options": [
                   "f（画圆圈）",
@@ -4470,12 +4475,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "family 以 f 开头，画圆圈。",
                 "audioStart": 23.2,
-                "audioEnd": 26.95
+                "audioEnd": 26.95,
+                "reviewEn": "family"
               },
               {
                 "id": "u07-l07-ab1-6",
-                "promptEn": "pencil",
-                "promptZh": "6. pencil 应该画什么？",
+                "promptEn": "",
+                "promptZh": "听第6个词，按开头的音选择图形。",
                 "image": null,
                 "options": [
                   "f（画圆圈）",
@@ -4484,12 +4490,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "pencil 以 p 开头，画方框。",
                 "audioStart": 29.05,
-                "audioEnd": 32.4
+                "audioEnd": 32.4,
+                "reviewEn": "pencil"
               },
               {
                 "id": "u07-l07-ab1-7",
-                "promptEn": "fish",
-                "promptZh": "7. fish 应该画什么？",
+                "promptEn": "",
+                "promptZh": "听第7个词，按开头的音选择图形。",
                 "image": null,
                 "options": [
                   "f（画圆圈）",
@@ -4498,12 +4505,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "fish 以 f 开头，画圆圈。",
                 "audioStart": 34.5,
-                "audioEnd": 38.0
+                "audioEnd": 38.0,
+                "reviewEn": "fish"
               },
               {
                 "id": "u07-l07-ab1-8",
-                "promptEn": "four",
-                "promptZh": "8. four 应该画什么？",
+                "promptEn": "",
+                "promptZh": "听第8个词，按开头的音选择图形。",
                 "image": null,
                 "options": [
                   "f（画圆圈）",
@@ -4512,7 +4520,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "four 以 f 开头，画圆圈。",
                 "audioStart": 40.1,
-                "audioEnd": 43.55
+                "audioEnd": 43.55,
+                "reviewEn": "four"
               }
             ]
           },
@@ -4538,7 +4547,7 @@
             "type": "officialActivity",
             "titleEn": "Write the letter f or p",
             "titleZh": "选首字母 f 或 p",
-            "lilyGuideZh": "看练习册下方的五幅图，选出每个词开头的字母。1 号数字 5 已经填好 f 啦。",
+            "lilyGuideZh": "看图，选出单词开头的字母。第一题是例题。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/ab-78.jpg",
             "activityAudio": null,
@@ -4560,8 +4569,8 @@
               },
               {
                 "id": "u07-l07-ab2-2",
-                "promptEn": "2. plane",
-                "promptZh": "2. 飞机的首字母是？",
+                "promptEn": "",
+                "promptZh": "看第2幅图，选出英文名字的首字母。",
                 "image": null,
                 "options": [
                   "f",
@@ -4570,12 +4579,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "plane -> p。",
                 "audioStart": null,
-                "audioEnd": null
+                "audioEnd": null,
+                "reviewEn": "2. plane"
               },
               {
                 "id": "u07-l07-ab2-3",
-                "promptEn": "3. piano",
-                "promptZh": "3. 钢琴的首字母是？",
+                "promptEn": "",
+                "promptZh": "看第3幅图，选出英文名字的首字母。",
                 "image": null,
                 "options": [
                   "f",
@@ -4584,12 +4594,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "piano -> p。",
                 "audioStart": null,
-                "audioEnd": null
+                "audioEnd": null,
+                "reviewEn": "3. piano"
               },
               {
                 "id": "u07-l07-ab2-4",
-                "promptEn": "4. football",
-                "promptZh": "4. 足球的首字母是？",
+                "promptEn": "",
+                "promptZh": "看第4幅图，选出英文名字的首字母。",
                 "image": null,
                 "options": [
                   "f",
@@ -4598,12 +4609,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "football -> f。",
                 "audioStart": null,
-                "audioEnd": null
+                "audioEnd": null,
+                "reviewEn": "4. football"
               },
               {
                 "id": "u07-l07-ab2-5",
-                "promptEn": "5. family",
-                "promptZh": "5. 一家人的首字母是？",
+                "promptEn": "",
+                "promptZh": "看第5幅图，选出英文名字的首字母。",
                 "image": null,
                 "options": [
                   "f",
@@ -4612,7 +4624,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "family -> f。",
                 "audioStart": null,
-                "audioEnd": null
+                "audioEnd": null,
+                "reviewEn": "5. family"
               }
             ]
           },
@@ -4725,7 +4738,7 @@
             "type": "pageExplore",
             "titleEn": "Listen and point",
             "titleZh": "五种情绪照片",
-            "lilyGuideZh": "听录音，点一点上面五张照片，模仿每个小朋友的表情并说出英语。",
+            "lilyGuideZh": "听录音，点一点五张照片，模仿每个小朋友的表情并说出英语。",
             "pageImages": [
               "pages/pb-79.jpg"
             ],
@@ -4905,7 +4918,7 @@
             "type": "officialActivity",
             "titleEn": "Look and match",
             "titleZh": "表情与句子配对",
-            "lilyGuideZh": "看课本下方八个表情图标，为每个表情选出对应的英语句子。流眼泪的 I'm sad. 已经连好啦。",
+            "lilyGuideZh": "看八个表情图标，给每个表情选出对应的英语句子。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/pb-79.jpg",
             "activityAudio": null,
@@ -5643,7 +5656,7 @@
         "titleZh": "复习、测验与家庭任务",
         "pbPage": 81,
         "abPage": 81,
-        "outcomeZh": "综合复习第七单元词汇与句型，完成海报、拓展测验、家庭小册子练习与单元自评。",
+        "outcomeZh": "综合复习第七单元词汇与句型，完成海报、拓展测验和家庭小册子练习。",
         "lilyOpeningZh": "听清每位小朋友在哪个房间或花园做什么，把贴纸放到房子对应的空位里。",
         "cards": [
           {
@@ -5756,8 +5769,8 @@
             "items": [
               {
                 "id": "u07-l10-ab1a-1",
-                "promptEn": "Alice's toy",
-                "promptZh": "例题 · 爱丽丝接住的是什么？",
+                "promptEn": "",
+                "promptZh": "例题 · 左边穿紫色上衣的小朋友接住了什么？",
                 "image": null,
                 "options": [
                   "ball",
@@ -5772,7 +5785,7 @@
               },
               {
                 "id": "u07-l10-ab1a-2",
-                "promptEn": "Above the tree",
+                "promptEn": "",
                 "promptZh": "左上角树枝上方飘着什么？",
                 "image": null,
                 "options": [
@@ -5788,7 +5801,7 @@
               },
               {
                 "id": "u07-l10-ab1a-3",
-                "promptEn": "Tom's toy",
+                "promptEn": "",
                 "promptZh": "左下角男孩在操控什么？",
                 "image": null,
                 "options": [
@@ -5804,7 +5817,7 @@
               },
               {
                 "id": "u07-l10-ab1a-4",
-                "promptEn": "Sam's toy",
+                "promptEn": "",
                 "promptZh": "黄色垫子中间放着什么？",
                 "image": null,
                 "options": [
@@ -6208,7 +6221,7 @@
             "type": "officialActivity",
             "titleEn": "Unit 7 Test · Part 2 Listen",
             "titleZh": "测验 2 · 听录音连字母",
-            "lilyGuideZh": "听六段对话，给左边 1 到 6 号孩子找出右边对应的剪影字母 a–f。1 号连 d 是例题。",
+            "lilyGuideZh": "听每段对话，找到对应的动作剪影，选它旁边的字母。",
             "activityMode": "listenAndFind",
             "referenceImage": "pages/ext-02.jpg",
             "activityAudio": "audio/ext-tr09.mp3",
@@ -6216,8 +6229,8 @@
             "items": [
               {
                 "id": "u07-l10-ext2a-1",
-                "promptEn": "1. Pat",
-                "promptZh": "例题 · 1. Pat 对应哪个字母？",
+                "promptEn": "",
+                "promptZh": "例题 · 听到的动作对应哪个字母？",
                 "image": null,
                 "options": [
                   "a",
@@ -6234,8 +6247,8 @@
               },
               {
                 "id": "u07-l10-ext2a-2",
-                "promptEn": "2. Ben",
-                "promptZh": "2. Ben 对应哪个字母？",
+                "promptEn": "",
+                "promptZh": "听到的动作对应哪个字母？",
                 "image": null,
                 "options": [
                   "a",
@@ -6252,8 +6265,8 @@
               },
               {
                 "id": "u07-l10-ext2a-3",
-                "promptEn": "3. Kim",
-                "promptZh": "3. Kim 对应哪个字母？",
+                "promptEn": "",
+                "promptZh": "听到的动作对应哪个字母？",
                 "image": null,
                 "options": [
                   "a",
@@ -6270,8 +6283,8 @@
               },
               {
                 "id": "u07-l10-ext2a-4",
-                "promptEn": "4. Tom",
-                "promptZh": "4. Tom 对应哪个字母？",
+                "promptEn": "",
+                "promptZh": "听到的动作对应哪个字母？",
                 "image": null,
                 "options": [
                   "a",
@@ -6288,8 +6301,8 @@
               },
               {
                 "id": "u07-l10-ext2a-5",
-                "promptEn": "5. Sue",
-                "promptZh": "5. Sue 对应哪个字母？",
+                "promptEn": "",
+                "promptZh": "听到的动作对应哪个字母？",
                 "image": null,
                 "options": [
                   "a",
@@ -6306,8 +6319,8 @@
               },
               {
                 "id": "u07-l10-ext2a-6",
-                "promptEn": "6. Dan",
-                "promptZh": "6. Dan 对应哪个字母？",
+                "promptEn": "",
+                "promptZh": "听到的动作对应哪个字母？",
                 "image": null,
                 "options": [
                   "a",
@@ -6547,7 +6560,7 @@
             "type": "officialActivity",
             "titleEn": "Penguin · Look, read and tick",
             "titleZh": "小企鹅会做什么？",
-            "lilyGuideZh": "看下方的小企鹅，读一读四句话：企鹅会的选勾，不会的选叉。",
+            "lilyGuideZh": "看看这只小企鹅。它会做的选勾，不会的选叉。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/hb-14.jpg",
             "activityAudio": null,
@@ -6755,21 +6768,6 @@
             ],
             "cloudStarterZh": "我刚刚完成了 Power Up 0 第七单元 Free time 和单元测试！你能用英语问我 Can you ...? 和 What are you doing? 一起复习吗？",
             "paperGuideZh": "在家庭小册子第 15 页下方的方框里，画出正在玩最喜欢玩具的自己，再用英语介绍给家人听。"
-          },
-          {
-            "id": "u07-l10-end",
-            "type": "officialActivity",
-            "titleEn": "How do you feel? (AB p.81)",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
-            "activityMode": "selfEval",
-            "referenceImage": "pages/ab-81.jpg",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       }

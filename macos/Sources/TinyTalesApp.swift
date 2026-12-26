@@ -262,6 +262,9 @@ import AppKit
             if testMode, args.contains(where: { $0.hasPrefix("--sample-course-") }) {
                 let engine = model.courseEngine
                 engine.quietMode = true
+                if let i = args.firstIndex(of: "--course-level"), args.indices.contains(i+1), let level = Int(args[i+1]) {
+                    _ = engine.selectLevel(level)
+                }
                 if args.contains("--sample-course-shelf") {
                     engine.openShelf()
                 } else if let idx = args.firstIndex(of: "--sample-course-unit"), args.indices.contains(idx + 1),

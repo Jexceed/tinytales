@@ -9,6 +9,10 @@
     "flashcardsEnd": 85,
     "extraFlashcards": [
       22,
+      46,
+      47,
+      50,
+      53,
       57,
       60,
       63,
@@ -199,22 +203,8 @@
         "pbPage": 60,
         "abPage": 60,
         "outcomeZh": "认识并拼读五种玩具，找出船屋里的玩具和小鸟。",
-        "lilyOpeningZh": "看看这些玩具，你能用英语说出几种？选一只小猫表达现在的心情。",
+        "lilyOpeningZh": "跟着节奏大声念出五种玩具的名字！",
         "cards": [
-          {
-            "id": "u06-l01-start",
-            "type": "officialActivity",
-            "titleEn": "How do you feel?",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "看看这些玩具，你能用英语说出几种？选一只小猫表达现在的心情。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
-          },
           {
             "id": "u06-l01-video",
             "type": "videoPlayer",
@@ -989,14 +979,14 @@
             "type": "officialActivity",
             "titleEn": "Listen and match (PB p.61 Act 2)",
             "titleZh": "听录音帮大家选玩具",
-            "lilyGuideZh": "Matt 已连好作例题。一颗心是 like，两颗心是 love，听听每人对应哪个玩具。",
+            "lilyGuideZh": "听对话，选出说话的人喜欢或最喜欢的玩具。",
             "activityMode": "listenAndFind",
             "referenceImage": "pages/pb-61.jpg",
             "items": [
               {
                 "id": "u06-pb61-1",
-                "promptEn": "Matt ♥",
-                "promptZh": "例题 · Matt（♥）喜欢哪个玩具？",
+                "promptEn": "",
+                "promptZh": "例题 · 喜欢哪种玩具？",
                 "options": [
                   "camera",
                   "board game",
@@ -1014,8 +1004,8 @@
               },
               {
                 "id": "u06-pb61-2",
-                "promptEn": "Jenny ♥♥",
-                "promptZh": "Jenny（♥♥）最爱哪个玩具？",
+                "promptEn": "",
+                "promptZh": "最爱的玩具是什么？",
                 "options": [
                   "camera",
                   "board game",
@@ -1033,8 +1023,8 @@
               },
               {
                 "id": "u06-pb61-3",
-                "promptEn": "Anna ♥♥",
-                "promptZh": "Anna（♥♥）最爱哪个玩具？",
+                "promptEn": "",
+                "promptZh": "最爱的玩具是什么？",
                 "options": [
                   "camera",
                   "board game",
@@ -1052,8 +1042,8 @@
               },
               {
                 "id": "u06-pb61-4",
-                "promptEn": "Jim ♥",
-                "promptZh": "Jim（♥）也喜欢玩哪个？",
+                "promptEn": "",
+                "promptZh": "喜欢哪种玩具？",
                 "options": [
                   "camera",
                   "board game",
@@ -1077,17 +1067,37 @@
             "type": "rolePlayMission",
             "titleEn": "Talk to Cameron (PB p.61 Act 3)",
             "titleZh": "和卡梅隆聊玩具",
-            "lilyGuideZh": "听卡梅隆向你提问，用英语告诉它你好不好、几岁了，以及喜欢什么玩具！",
-            "speakingPromptsEn": [
-              "I'm fine, thank you.",
-              "I'm six.",
-              "Yes, I do.",
-              "I like trains."
-            ],
+            "lilyGuideZh": "向卡梅隆问好，告诉它你的年龄，再说说你喜欢的玩具。",
             "previewImages": [
-              "pages/pb-61.jpg"
+              "cards/fc-19.jpg"
             ],
-            "missionAudio": "audio/pb-6.06.mp3"
+            "missionAudio": "audio/pb-6.06.mp3",
+            "replyTurns": [
+              {
+                "questionEn": "How are you?",
+                "sampleEn": "I'm fine, thank you.",
+                "audioStart": 8.87,
+                "audioEnd": 10.65
+              },
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 12.39,
+                "audioEnd": 14.62
+              },
+              {
+                "questionEn": "Do you like board games?",
+                "sampleEn": "Yes, I do.",
+                "audioStart": 16.14,
+                "audioEnd": 19.12
+              },
+              {
+                "questionEn": "What toys do you like?",
+                "sampleEn": "I like trains.",
+                "audioStart": 20.6,
+                "audioEnd": 23.61
+              }
+            ]
           },
           {
             "id": "u06-l02-read",
@@ -1432,7 +1442,7 @@
             "lilyGuideZh": "看看左边的六种食物，用英语说说你最爱、喜欢还是不喜欢它们，再问问家人。",
             "speakingPromptsEn": [
               "Do you like beans?",
-              "Yes, I like burgers.",
+              "Yes, I like beans.",
               "I love bananas.",
               "No, I don't like carrots."
             ],
@@ -1812,7 +1822,7 @@
             "type": "officialActivity",
             "titleEn": "Choose and say (AB p.62 Act 1)",
             "titleZh": "看图选出正确单词",
-            "lilyGuideZh": "第 1 题已圈好作例题。看上方五幅玩具图，选出对应的英文单词。",
+            "lilyGuideZh": "看玩具图，选出正确的词。第一幅是例题。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/ab-62.jpg",
             "items": [
@@ -2380,96 +2390,109 @@
           {
             "id": "u06-l04-pb-who",
             "type": "officialActivity",
-            "titleEn": "Who says it? (PB p.63 Act 4)",
-            "titleZh": "听台词猜是谁说的",
-            "lilyGuideZh": "听听每句话，是泰迪熊（Teddy）说的，还是洋娃娃（Doll）说的？",
-            "activityMode": "whoIsSpeaking",
+            "titleEn": "Listen for likes and dislikes",
+            "titleZh": "喜欢、最爱，还是不喜欢？",
+            "lilyGuideZh": "听听每段在说哪种食物，分清喜欢、最喜欢和不喜欢。",
+            "activityMode": "listenAndFind",
             "referenceImage": "pages/pb-63.jpg",
             "items": [
               {
-                "id": "u06-pb63-w1",
+                "id": "u6-pb63-meaning-1",
                 "promptEn": "",
-                "promptZh": "第 1 句是谁说的？",
+                "promptZh": "说话的人最喜欢哪种水果？",
                 "options": [
-                  "Teddy",
-                  "Doll"
-                ],
-                "correctIndex": 1,
-                "feedbackZh": "对了，洋娃娃最爱苹果！",
-                "optionImages": [
-                  "cards/fc-79.jpg",
-                  "cards/fc-78.jpg"
-                ],
-                "audioStart": 0.05,
-                "audioEnd": 5.2
-              },
-              {
-                "id": "u06-pb63-w2",
-                "promptEn": "",
-                "promptZh": "第 2 句是谁说的？",
-                "options": [
-                  "Teddy",
-                  "Doll"
+                  "apples",
+                  "carrots",
+                  "bananas",
+                  "watermelon"
                 ],
                 "correctIndex": 0,
-                "feedbackZh": "没错，泰迪熊喜欢苹果但不是最爱。",
+                "feedbackZh": "Apples. They’re my favourite. 最爱的是苹果。",
+                "audioStart": 0.05,
+                "audioEnd": 5.2,
                 "optionImages": [
-                  "cards/fc-79.jpg",
-                  "cards/fc-78.jpg"
+                  "cards/fc-46.jpg",
+                  "cards/fc-53.jpg",
+                  "cards/fc-47.jpg",
+                  "cards/fc-50.jpg"
+                ]
+              },
+              {
+                "id": "u6-pb63-meaning-2",
+                "promptEn": "",
+                "promptZh": "说话的人有多喜欢苹果？",
+                "options": [
+                  "不喜欢",
+                  "喜欢但不是最爱",
+                  "最喜欢"
                 ],
+                "correctIndex": 1,
+                "feedbackZh": "I like apples, but they aren’t my favourite. 喜欢苹果，但不是最爱。",
                 "audioStart": 8.0,
                 "audioEnd": 13.6
               },
               {
-                "id": "u06-pb63-w3",
+                "id": "u6-pb63-meaning-3",
                 "promptEn": "",
-                "promptZh": "第 3 句是谁说的？",
+                "promptZh": "说话的人不喜欢吃什么？",
                 "options": [
-                  "Teddy",
-                  "Doll"
-                ],
-                "correctIndex": 0,
-                "feedbackZh": "答对了，泰迪熊不喜欢胡萝卜。",
-                "optionImages": [
-                  "cards/fc-79.jpg",
-                  "cards/fc-78.jpg"
-                ],
-                "audioStart": 15.8,
-                "audioEnd": 21.75
-              },
-              {
-                "id": "u06-pb63-w4",
-                "promptEn": "",
-                "promptZh": "第 4 句是谁说的？",
-                "options": [
-                  "Teddy",
-                  "Doll"
-                ],
-                "correctIndex": 0,
-                "feedbackZh": "真准，泰迪熊说喜欢香蕉。",
-                "optionImages": [
-                  "cards/fc-79.jpg",
-                  "cards/fc-78.jpg"
-                ],
-                "audioStart": 24.0,
-                "audioEnd": 27.85
-              },
-              {
-                "id": "u06-pb63-w5",
-                "promptEn": "",
-                "promptZh": "第 5 句是谁说的？",
-                "options": [
-                  "Teddy",
-                  "Doll"
+                  "apples",
+                  "carrots",
+                  "bananas",
+                  "watermelon"
                 ],
                 "correctIndex": 1,
-                "feedbackZh": "选对了，洋娃娃不喜欢香蕉。",
+                "feedbackZh": "I don’t like carrots. 不喜欢吃胡萝卜。",
+                "audioStart": 15.8,
+                "audioEnd": 21.75,
                 "optionImages": [
-                  "cards/fc-79.jpg",
-                  "cards/fc-78.jpg"
+                  "cards/fc-46.jpg",
+                  "cards/fc-53.jpg",
+                  "cards/fc-47.jpg",
+                  "cards/fc-50.jpg"
+                ]
+              },
+              {
+                "id": "u6-pb63-meaning-4",
+                "promptEn": "",
+                "promptZh": "说话的人喜欢哪种水果？",
+                "options": [
+                  "apples",
+                  "carrots",
+                  "bananas",
+                  "watermelon"
                 ],
+                "correctIndex": 2,
+                "feedbackZh": "I like bananas. 喜欢香蕉。",
+                "audioStart": 24.0,
+                "audioEnd": 27.85,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-53.jpg",
+                  "cards/fc-47.jpg",
+                  "cards/fc-50.jpg"
+                ]
+              },
+              {
+                "id": "u6-pb63-meaning-5",
+                "promptEn": "",
+                "promptZh": "说话的人不喜欢哪种水果？",
+                "options": [
+                  "apples",
+                  "carrots",
+                  "bananas",
+                  "watermelon"
+                ],
+                "correctIndex": 2,
+                "feedbackZh": "I don’t like bananas. 不喜欢香蕉。",
                 "audioStart": 30.1,
-                "audioEnd": 38.6
+                "audioEnd": 38.6,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-53.jpg",
+                  "cards/fc-47.jpg",
+                  "cards/fc-50.jpg"
+                ]
               }
             ],
             "activityAudio": "audio/pb-6.13.mp3"
@@ -3459,20 +3482,6 @@
             ],
             "activityAudio": "audio/ab-6.06.mp3",
             "printablePdf": "docs/ab-65.pdf"
-          },
-          {
-            "id": "u06-l06-mid",
-            "type": "officialActivity",
-            "titleEn": "How do you feel?",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "学到一半啦！你会用英文说喜欢的玩具并听懂小故事了吗？选一只小猫告诉我。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -3581,7 +3590,7 @@
               {
                 "id": "u06-ph-2",
                 "promptEn": "",
-                "promptZh": "table",
+                "promptZh": "听第2个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3589,12 +3598,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错，table 是 /t/ 开头！",
                 "audioStart": 4.6,
-                "audioEnd": 8.15
+                "audioEnd": 8.15,
+                "reviewEn": "table"
               },
               {
                 "id": "u06-ph-3",
                 "promptEn": "",
-                "promptZh": "toy box",
+                "promptZh": "听第3个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3602,12 +3612,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对了，toy box 是 /t/ 开头！",
                 "audioStart": 9.55,
-                "audioEnd": 13.8
+                "audioEnd": 13.8,
+                "reviewEn": "toy box"
               },
               {
                 "id": "u06-ph-4",
                 "promptEn": "",
-                "promptZh": "book",
+                "promptZh": "听第4个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3615,12 +3626,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "对了，book 是 /b/ 开头。",
                 "audioStart": 15.15,
-                "audioEnd": 18.55
+                "audioEnd": 18.55,
+                "reviewEn": "book"
               },
               {
                 "id": "u06-ph-5",
                 "promptEn": "",
-                "promptZh": "clock",
+                "promptZh": "听第5个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3628,12 +3640,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "没错，clock 是 /k/ 开头。",
                 "audioStart": 19.95,
-                "audioEnd": 23.55
+                "audioEnd": 23.55,
+                "reviewEn": "clock"
               },
               {
                 "id": "u06-ph-6",
                 "promptEn": "",
-                "promptZh": "lamp",
+                "promptZh": "听第6个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3641,12 +3654,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "真准，lamp 是 /l/ 开头。",
                 "audioStart": 25.0,
-                "audioEnd": 28.5
+                "audioEnd": 28.5,
+                "reviewEn": "lamp"
               },
               {
                 "id": "u06-ph-7",
                 "promptEn": "",
-                "promptZh": "teddy",
+                "promptZh": "听第7个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3654,12 +3668,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "选对了，teddy 是 /t/ 开头！",
                 "audioStart": 30.05,
-                "audioEnd": 33.55
+                "audioEnd": 33.55,
+                "reviewEn": "teddy"
               },
               {
                 "id": "u06-ph-8",
                 "promptEn": "",
-                "promptZh": "train",
+                "promptZh": "听第8个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3667,12 +3682,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "真棒，train 是 /t/ 开头！",
                 "audioStart": 35.0,
-                "audioEnd": 38.6
+                "audioEnd": 38.6,
+                "reviewEn": "train"
               },
               {
                 "id": "u06-ph-9",
                 "promptEn": "",
-                "promptZh": "car",
+                "promptZh": "听第9个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3680,12 +3696,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "对了，car 是 /k/ 开头。",
                 "audioStart": 40.0,
-                "audioEnd": 43.55
+                "audioEnd": 43.55,
+                "reviewEn": "car"
               },
               {
                 "id": "u06-ph-10",
                 "promptEn": "",
-                "promptZh": "pencil",
+                "promptZh": "听第10个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3693,12 +3710,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "没错，pencil 是 /p/ 开头。",
                 "audioStart": 44.95,
-                "audioEnd": 48.75
+                "audioEnd": 48.75,
+                "reviewEn": "pencil"
               },
               {
                 "id": "u06-ph-11",
                 "promptEn": "",
-                "promptZh": "ball",
+                "promptZh": "听第11个词，开头的音是 /t/ 吗？",
                 "options": [
                   "✓",
                   "✗"
@@ -3706,7 +3724,8 @@
                 "correctIndex": 1,
                 "feedbackZh": "答对了，ball 是 /b/ 开头。",
                 "audioStart": 50.15,
-                "audioEnd": 53.6
+                "audioEnd": 53.6,
+                "reviewEn": "ball"
               }
             ],
             "activityAudio": "audio/pb-6.15.mp3"
@@ -3755,7 +3774,7 @@
               {
                 "id": "u06-btc-2",
                 "promptEn": "",
-                "promptZh": "ball 属于哪个首音？",
+                "promptZh": "听第2个词，选出它的首字母。",
                 "options": [
                   "b",
                   "t",
@@ -3764,12 +3783,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错，ball 放进 b（bag）！",
                 "audioStart": 6.2,
-                "audioEnd": 9.8
+                "audioEnd": 9.8,
+                "reviewEn": "ball"
               },
               {
                 "id": "u06-btc-3",
                 "promptEn": "",
-                "promptZh": "car 属于哪个首音？",
+                "promptZh": "听第3个词，选出它的首字母。",
                 "options": [
                   "b",
                   "t",
@@ -3778,12 +3798,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "答对了，car 放进 c（cupboard）！",
                 "audioStart": 12.1,
-                "audioEnd": 15.7
+                "audioEnd": 15.7,
+                "reviewEn": "car"
               },
               {
                 "id": "u06-btc-4",
                 "promptEn": "",
-                "promptZh": "crayons 属于哪个首音？",
+                "promptZh": "听第4个词，选出它的首字母。",
                 "options": [
                   "b",
                   "t",
@@ -3792,12 +3813,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "真准，crayons 放进 c！",
                 "audioStart": 18.0,
-                "audioEnd": 22.5
+                "audioEnd": 22.5,
+                "reviewEn": "crayons"
               },
               {
                 "id": "u06-btc-5",
                 "promptEn": "",
-                "promptZh": "balloon 属于哪个首音？",
+                "promptZh": "听第5个词，选出它的首字母。",
                 "options": [
                   "b",
                   "t",
@@ -3806,12 +3828,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "选对了，balloon 放进 b！",
                 "audioStart": 24.8,
-                "audioEnd": 28.75
+                "audioEnd": 28.75,
+                "reviewEn": "balloon"
               },
               {
                 "id": "u06-btc-6",
                 "promptEn": "",
-                "promptZh": "train 属于哪个首音？",
+                "promptZh": "听第6个词，选出它的首字母。",
                 "options": [
                   "b",
                   "t",
@@ -3820,12 +3843,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "真棒，train 放进 t！",
                 "audioStart": 31.05,
-                "audioEnd": 34.75
+                "audioEnd": 34.75,
+                "reviewEn": "train"
               },
               {
                 "id": "u06-btc-7",
                 "promptEn": "",
-                "promptZh": "camera 属于哪个首音？",
+                "promptZh": "听第7个词，选出它的首字母。",
                 "options": [
                   "b",
                   "t",
@@ -3834,7 +3858,8 @@
                 "correctIndex": 2,
                 "feedbackZh": "答对了，camera 放进 c！",
                 "audioStart": 37.1,
-                "audioEnd": 40.7
+                "audioEnd": 40.7,
+                "reviewEn": "camera"
               }
             ],
             "activityAudio": "audio/ab-6.07.mp3",
@@ -5680,21 +5705,6 @@
               }
             ],
             "printablePdf": "docs/hb-13.pdf"
-          },
-          {
-            "id": "u06-l10-end",
-            "type": "officialActivity",
-            "titleEn": "How do you feel?",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ],
-            "referenceImage": "pages/ab-69.jpg"
           }
         ]
       },
@@ -6164,7 +6174,7 @@
             "type": "officialActivity",
             "titleEn": "Look, listen and write yes or no (AB p.70 Act 2)",
             "titleZh": "看卧室图听句子判对错",
-            "lilyGuideZh": "第 1 题已填 yes 作例题。边看上面的卧室插图边听录音，说得对选 yes，不对选 no！",
+            "lilyGuideZh": "看卧室图听录音。说得对选 yes，不对选 no。第一题是例题。",
             "activityMode": "listenAndFind",
             "referenceImage": "pages/ab-70.jpg",
             "items": [
@@ -6262,14 +6272,14 @@
         "pbPage": 71,
         "abPage": 71,
         "outcomeZh": "用英语做自我介绍、玩复习棋盘游戏，并完成 4–6 单元官方阶段扩展测验。",
-        "lilyOpeningZh": "点一点上方表格里的六种事物练习问答，也可以播放下方的自我介绍录音。",
+        "lilyOpeningZh": "点表格里的六种事物练习问答，还可以听自我介绍的录音。",
         "cards": [
           {
             "id": "u06-l12-pb-page",
             "type": "pageExplore",
             "titleEn": "What do you like? (PB p.71)",
             "titleZh": "喜好小调查与自我介绍",
-            "lilyGuideZh": "点一点上方表格里的六种事物练习问答，也可以播放下方的自我介绍录音。",
+            "lilyGuideZh": "点表格里的六种事物练习问答，还可以听自我介绍的录音。",
             "pageImages": [
               "pages/pb-71.jpg"
             ],
@@ -6343,19 +6353,44 @@
             "type": "rolePlayMission",
             "titleEn": "About me (PB p.71 Act 2)",
             "titleZh": "听问题介绍自己",
-            "lilyGuideZh": "播放录音听五个问题，大声用英文说出你的名字、年龄、外貌和最喜欢的玩具！",
-            "speakingPromptsEn": [
-              "My name's ...",
-              "I'm six.",
-              "I've got black hair.",
-              "I've got brown eyes.",
-              "My favourite toy is a bike."
-            ],
+            "lilyGuideZh": "听问题，介绍自己的名字、年龄、头发、眼睛和喜欢的玩具。",
             "previewImages": [
               "pages/pb-71.jpg"
             ],
             "missionAudio": "audio/pb-6.24.mp3",
-            "paperGuideZh": "在书本下方的方框里画出自己的头发和眼睛颜色，并在右框画出最喜欢的玩具，写下名字和年龄。"
+            "paperGuideZh": "在书本下方的方框里画出自己的头发和眼睛颜色，并在右框画出最喜欢的玩具，写下名字和年龄。",
+            "replyTurns": [
+              {
+                "questionEn": "What's your name?",
+                "sampleEn": "My name's Sam.",
+                "audioStart": 2.38,
+                "audioEnd": 4.56
+              },
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 8.12,
+                "audioEnd": 10.4
+              },
+              {
+                "questionEn": "What colour hair have you got?",
+                "sampleEn": "I've got black hair.",
+                "audioStart": 14.17,
+                "audioEnd": 17.64
+              },
+              {
+                "questionEn": "What colour eyes have you got?",
+                "sampleEn": "I've got brown eyes.",
+                "audioStart": 26.88,
+                "audioEnd": 30.48
+              },
+              {
+                "questionEn": "What toy do you like?",
+                "sampleEn": "I like my bike.",
+                "audioStart": 40.3,
+                "audioEnd": 43.18
+              }
+            ]
           },
           {
             "id": "u06-l12-ab-spell",

@@ -7,7 +7,13 @@
     "abCount": 14,
     "flashcardsStart": 56,
     "flashcardsEnd": 65,
-    "extraFlashcards": [],
+    "extraFlashcards": [
+      23,
+      24,
+      36,
+      38,
+      46
+    ],
     "vocabWSTracks": [
       10
     ],
@@ -189,20 +195,6 @@
         "outcomeZh": "看韵律动画，点读珍妮房间的 5 样家具与藏起来的小鸟，认读拼写 bed, clock, computer, lamp, mirror，完成 AB p.40 与词汇工作表 1。",
         "lilyOpeningZh": "欢迎来到第 4 单元 At home！今天我们去参观珍妮的小船房间，认识 5 样新家具吧！",
         "cards": [
-          {
-            "id": "u04-l01-c1",
-            "type": "officialActivity",
-            "titleEn": "Unit 4 Opening Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "新单元开始啦！点一只小橘猫卡梅隆，说说你现在的心情吧。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
-          },
           {
             "id": "u04-l01-c2",
             "type": "videoPlayer",
@@ -871,57 +863,72 @@
           {
             "id": "u04-l02-c3",
             "type": "officialActivity",
-            "titleEn": "Listen and Match (PB p.41 Act 2)",
-            "titleZh": "课本听力 · 谁有很多书、蜡笔和铅笔？（3 题）",
-            "lilyGuideZh": "听 4.05 对话前半段，选出每样物品一开始是谁有很多！",
-            "activityMode": "pictureMatch",
+            "titleEn": "What have they got?",
+            "titleZh": "听听什么东西有很多",
+            "lilyGuideZh": "听到哪样东西有很多？从三个词里选一选。",
+            "activityMode": "listenAndFind",
             "referenceImage": "pages/pb-41.jpg",
             "activityAudio": "audio/pb-4.05.mp3",
             "items": [
               {
-                "id": "u4-pb41-1",
-                "promptEn": "1. Who has got a lot of books?",
-                "promptZh": "例题 · 谁有很多书（books）？",
+                "id": "u4-pb41-things-1",
+                "promptEn": "",
+                "promptZh": "例题 · 说的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Jim（吉姆）",
-                  "Jenny（珍妮）"
+                  "books",
+                  "crayons",
+                  "pencils"
                 ],
-                "optionImages": null,
                 "correctIndex": 0,
-                "feedbackZh": "对啦！吉姆说 I've got a lot of books.",
+                "feedbackZh": "A lot of books. 很多书。",
                 "audioStart": 5.2,
-                "audioEnd": 14.0
+                "audioEnd": 14.0,
+                "optionImages": [
+                  "cards/supplies-1.jpg",
+                  "cards/supplies-2.jpg",
+                  "cards/supplies-3.jpg"
+                ]
               },
               {
-                "id": "u4-pb41-2",
-                "promptEn": "2. Who has got a lot of crayons?",
-                "promptZh": "谁有很多蜡笔（crayons）？",
+                "id": "u4-pb41-things-2",
+                "promptEn": "",
+                "promptZh": "说的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Jim（吉姆）",
-                  "Jenny（珍妮）"
+                  "books",
+                  "crayons",
+                  "pencils"
                 ],
-                "optionImages": null,
                 "correctIndex": 1,
-                "feedbackZh": "没错！珍妮有很多蜡笔。",
+                "feedbackZh": "A lot of crayons. 很多蜡笔。",
                 "audioStart": 16.5,
-                "audioEnd": 24.7
+                "audioEnd": 24.7,
+                "optionImages": [
+                  "cards/supplies-1.jpg",
+                  "cards/supplies-2.jpg",
+                  "cards/supplies-3.jpg"
+                ]
               },
               {
-                "id": "u4-pb41-3",
-                "promptEn": "3. Who has got a lot of pencils?",
-                "promptZh": "谁有很多铅笔（pencils）？",
+                "id": "u4-pb41-things-3",
+                "promptEn": "",
+                "promptZh": "说的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Jim（吉姆）",
-                  "Jenny（珍妮）"
+                  "books",
+                  "crayons",
+                  "pencils"
                 ],
-                "optionImages": null,
-                "correctIndex": 1,
-                "feedbackZh": "答对啦！珍妮还有很多铅笔，后来分享给吉姆了。",
+                "correctIndex": 2,
+                "feedbackZh": "A lot of pencils. 很多铅笔。",
                 "audioStart": 24.75,
-                "audioEnd": 28.6
+                "audioEnd": 28.6,
+                "optionImages": [
+                  "cards/supplies-1.jpg",
+                  "cards/supplies-2.jpg",
+                  "cards/supplies-3.jpg"
+                ]
               }
             ]
           },
@@ -930,16 +937,42 @@
             "type": "rolePlayMission",
             "titleEn": "Talk to Cameron (PB p.41 Act 3)",
             "titleZh": "口语互动 · 回答卡梅隆的问题",
-            "lilyGuideZh": "播放 4.06 听卡梅隆向你提问，停顿时大声说出你的英文回答！",
+            "lilyGuideZh": "听卡梅隆问你几岁、教室里和书包里有什么，再说说书和蜡笔的数量。",
             "missionAudio": "audio/pb-4.06.mp3",
             "previewImages": [
-              "pages/pb-41.jpg"
+              "cards/fc-19.jpg"
             ],
-            "speakingPromptsEn": [
-              "I'm six.",
-              "Yes, there is.",
-              "I've got six books.",
-              "I've got a lot of crayons."
+            "replyTurns": [
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 8.85,
+                "audioEnd": 11.14
+              },
+              {
+                "questionEn": "Is there a clock in your classroom?",
+                "sampleEn": "Yes, there is.",
+                "audioStart": 12.6,
+                "audioEnd": 15.92
+              },
+              {
+                "questionEn": "Are there any pencils in your bag?",
+                "sampleEn": "Yes, there are.",
+                "audioStart": 17.43,
+                "audioEnd": 20.9
+              },
+              {
+                "questionEn": "How many books have you got?",
+                "sampleEn": "I've got four books.",
+                "audioStart": 22.39,
+                "audioEnd": 25.36
+              },
+              {
+                "questionEn": "How many crayons have you got?",
+                "sampleEn": "I've got six crayons.",
+                "audioStart": 26.83,
+                "audioEnd": 30.02
+              }
             ]
           },
           {
@@ -1077,100 +1110,166 @@
           {
             "id": "u04-l02-c7",
             "type": "officialActivity",
-            "titleEn": "Listen and Match · Boys or Girls? (AB p.41 Act 1)",
-            "titleZh": "练习册 1 · 听音辨归属（6 题）",
-            "lilyGuideZh": "听 4.02 判断是男生们（Boys）还是女生们（Girls）说“我们有”！",
+            "titleEn": "What have we got?",
+            "titleZh": "听一听，我们有什么？",
+            "lilyGuideZh": "听听小朋友说自己有什么，选出对应的物品。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/ab-41.jpg",
             "activityAudio": "audio/ab-4.02.mp3",
             "items": [
               {
-                "id": "u4-ab41a-1",
-                "promptEn": "1. Who has got a clock?",
-                "promptZh": "例题 · 1. 时钟（clock）是谁的？",
+                "id": "ab41-objects-1",
+                "promptEn": "",
+                "promptZh": "例题 · 听到的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Boys（男生们）",
-                  "Girls（女生们）"
+                  "computer",
+                  "oranges",
+                  "crayons",
+                  "grapes",
+                  "clock",
+                  "books"
                 ],
-                "optionImages": null,
-                "correctIndex": 0,
-                "feedbackZh": "对啦！男生们说 We've got a clock.",
+                "optionImages": [
+                  "cards/things-1.jpg",
+                  "cards/things-2.jpg",
+                  "cards/things-3.jpg",
+                  "cards/things-4.jpg",
+                  "cards/things-5.jpg",
+                  "cards/things-6.jpg"
+                ],
+                "correctIndex": 4,
+                "feedbackZh": "听对了！We’ve got a clock.",
                 "audioStart": 0.45,
                 "audioEnd": 3.6
               },
               {
-                "id": "u4-ab41a-2",
-                "promptEn": "2. Who has got a computer?",
-                "promptZh": "2. 电脑（computer）是谁的？",
+                "id": "ab41-objects-2",
+                "promptEn": "",
+                "promptZh": "听到的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Boys（男生们）",
-                  "Girls（女生们）"
+                  "computer",
+                  "oranges",
+                  "crayons",
+                  "grapes",
+                  "clock",
+                  "books"
                 ],
-                "optionImages": null,
-                "correctIndex": 1,
-                "feedbackZh": "答对啦！女生们说 We've got a computer.",
+                "optionImages": [
+                  "cards/things-1.jpg",
+                  "cards/things-2.jpg",
+                  "cards/things-3.jpg",
+                  "cards/things-4.jpg",
+                  "cards/things-5.jpg",
+                  "cards/things-6.jpg"
+                ],
+                "correctIndex": 0,
+                "feedbackZh": "听对了！We’ve got a computer.",
                 "audioStart": 4.55,
                 "audioEnd": 7.95
               },
               {
-                "id": "u4-ab41a-3",
-                "promptEn": "3. Who has got some grapes?",
-                "promptZh": "3. 葡萄（grapes）是谁的？",
+                "id": "ab41-objects-3",
+                "promptEn": "",
+                "promptZh": "听到的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Boys（男生们）",
-                  "Girls（女生们）"
+                  "computer",
+                  "oranges",
+                  "crayons",
+                  "grapes",
+                  "clock",
+                  "books"
                 ],
-                "optionImages": null,
-                "correctIndex": 1,
-                "feedbackZh": "听得真准！女生们有葡萄。",
+                "optionImages": [
+                  "cards/things-1.jpg",
+                  "cards/things-2.jpg",
+                  "cards/things-3.jpg",
+                  "cards/things-4.jpg",
+                  "cards/things-5.jpg",
+                  "cards/things-6.jpg"
+                ],
+                "correctIndex": 3,
+                "feedbackZh": "听对了！We’ve got some grapes.",
                 "audioStart": 8.8,
                 "audioEnd": 12.0
               },
               {
-                "id": "u4-ab41a-4",
-                "promptEn": "4. Who has got some oranges?",
-                "promptZh": "4. 橙子（oranges）是谁的？",
+                "id": "ab41-objects-4",
+                "promptEn": "",
+                "promptZh": "听到的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Boys（男生们）",
-                  "Girls（女生们）"
+                  "computer",
+                  "oranges",
+                  "crayons",
+                  "grapes",
+                  "clock",
+                  "books"
                 ],
-                "optionImages": null,
-                "correctIndex": 0,
-                "feedbackZh": "没错！男生们有橙子。",
+                "optionImages": [
+                  "cards/things-1.jpg",
+                  "cards/things-2.jpg",
+                  "cards/things-3.jpg",
+                  "cards/things-4.jpg",
+                  "cards/things-5.jpg",
+                  "cards/things-6.jpg"
+                ],
+                "correctIndex": 1,
+                "feedbackZh": "听对了！We’ve got some oranges.",
                 "audioStart": 12.85,
                 "audioEnd": 16.55
               },
               {
-                "id": "u4-ab41a-5",
-                "promptEn": "5. Who has got some books?",
-                "promptZh": "5. 书本（books）是谁的？",
+                "id": "ab41-objects-5",
+                "promptEn": "",
+                "promptZh": "听到的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Boys（男生们）",
-                  "Girls（女生们）"
+                  "computer",
+                  "oranges",
+                  "crayons",
+                  "grapes",
+                  "clock",
+                  "books"
                 ],
-                "optionImages": null,
-                "correctIndex": 0,
-                "feedbackZh": "答对啦！男生们有书本。",
+                "optionImages": [
+                  "cards/things-1.jpg",
+                  "cards/things-2.jpg",
+                  "cards/things-3.jpg",
+                  "cards/things-4.jpg",
+                  "cards/things-5.jpg",
+                  "cards/things-6.jpg"
+                ],
+                "correctIndex": 5,
+                "feedbackZh": "听对了！We’ve got some books.",
                 "audioStart": 17.3,
                 "audioEnd": 20.55
               },
               {
-                "id": "u4-ab41a-6",
-                "promptEn": "6. Who has got some crayons?",
-                "promptZh": "6. 蜡笔（crayons）是谁的？",
+                "id": "ab41-objects-6",
+                "promptEn": "",
+                "promptZh": "听到的是哪样东西？",
                 "image": null,
                 "options": [
-                  "Boys（男生们）",
-                  "Girls（女生们）"
+                  "computer",
+                  "oranges",
+                  "crayons",
+                  "grapes",
+                  "clock",
+                  "books"
                 ],
-                "optionImages": null,
-                "correctIndex": 1,
-                "feedbackZh": "太棒了！女生们有蜡笔。",
+                "optionImages": [
+                  "cards/things-1.jpg",
+                  "cards/things-2.jpg",
+                  "cards/things-3.jpg",
+                  "cards/things-4.jpg",
+                  "cards/things-5.jpg",
+                  "cards/things-6.jpg"
+                ],
+                "correctIndex": 2,
+                "feedbackZh": "听对了！We’ve got some crayons.",
                 "audioStart": 21.5,
                 "audioEnd": 24.85
               }
@@ -2438,7 +2537,6 @@
                 ],
                 "punctuation": ".",
                 "hintZh": "他们没有卧室。",
-                "image": "cards/fc-62.jpg",
                 "audio": null,
                 "audioStart": null,
                 "audioEnd": null
@@ -2564,7 +2662,7 @@
             "type": "officialActivity",
             "titleEn": "Listen and Number (AB p.43 Act 2)",
             "titleZh": "练习册 2 · 谁少了哪样文具？（4 题）",
-            "lilyGuideZh": "看 AB p.43 下方的 4 幅小图，听 4.08 找出每句话对应的位置！",
+            "lilyGuideZh": "听一听缺了哪样东西，再选出对应的图。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/ab-43.jpg",
             "activityAudio": "audio/ab-4.08.mp3",
@@ -2588,8 +2686,8 @@
               },
               {
                 "id": "u4-ab43b-2",
-                "promptEn": "2. You haven't got a bag.",
-                "promptZh": "2 号（缺书包）是哪张图？",
+                "promptEn": "",
+                "promptZh": "听第2句，对照四幅图，找出缺了东西的那一组。",
                 "image": null,
                 "options": [
                   "右上图",
@@ -2601,12 +2699,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "找准啦！左上图的小朋友没带书包。",
                 "audioStart": 6.7,
-                "audioEnd": 9.7
+                "audioEnd": 9.7,
+                "reviewEn": "2. You haven't got a bag."
               },
               {
                 "id": "u4-ab43b-3",
-                "promptEn": "3. I haven't got a box of crayons.",
-                "promptZh": "3 号（缺一盒蜡笔）是哪张图？",
+                "promptEn": "",
+                "promptZh": "听第3句，对照四幅图，找出缺了东西的那一组。",
                 "image": null,
                 "options": [
                   "右上图",
@@ -2618,12 +2717,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "没错！右下图小男孩少了一盒蜡笔。",
                 "audioStart": 12.5,
-                "audioEnd": 16.8
+                "audioEnd": 16.8,
+                "reviewEn": "3. I haven't got a box of crayons."
               },
               {
                 "id": "u4-ab43b-4",
-                "promptEn": "4. They haven't got a book.",
-                "promptZh": "4 号（缺书本）是哪张图？",
+                "promptEn": "",
+                "promptZh": "听第4句，对照四幅图，找出缺了东西的那一组。",
                 "image": null,
                 "options": [
                   "右上图",
@@ -2635,134 +2735,177 @@
                 "correctIndex": 3,
                 "feedbackZh": "答对啦！左下图两位小朋友手里没有书。",
                 "audioStart": 19.5,
-                "audioEnd": 22.35
+                "audioEnd": 22.35,
+                "reviewEn": "4. They haven't got a book."
               }
             ]
           },
           {
             "id": "u04-l04-c10",
             "type": "officialActivity",
-            "titleEn": "Language Practice Worksheet 2 · Who Is Speaking?",
-            "titleZh": "句型工作表 2 · 听书包猜名字（6 题）",
-            "lilyGuideZh": "听工作表录音 Track 11，注意每人“没有”哪样东西，猜出说话的是哪位小朋友！",
-            "activityMode": "whoIsSpeaking",
+            "titleEn": "What is missing?",
+            "titleZh": "听听缺了什么",
+            "lilyGuideZh": "先听有哪些东西，再听最后一句，选出缺的那样。",
+            "activityMode": "listenAndFind",
             "referenceImage": "pages/language-2.jpg",
             "activityAudio": "audio/ws-11.mp3",
             "printablePdf": "docs/language-2.pdf",
             "items": [
               {
-                "id": "u4-ws11-1",
-                "promptEn": "1. Who hasn't got crayons?",
-                "promptZh": "第 1 位说话的小朋友是谁？",
+                "id": "u4-ws11-missing-1",
+                "promptEn": "",
+                "promptZh": "这位小朋友没有什么？",
                 "image": null,
                 "options": [
-                  "Jill",
-                  "Sam",
-                  "Lucy",
-                  "Alex",
-                  "Kim",
-                  "Nick"
+                  "apple",
+                  "bag",
+                  "book",
+                  "bus",
+                  "crayons",
+                  "pencil"
                 ],
-                "optionImages": null,
-                "correctIndex": 0,
-                "feedbackZh": "对啦！Jill 书包里没有蜡笔（crayons）。",
-                "audioStart": 7.1,
-                "audioEnd": 25.25
-              },
-              {
-                "id": "u4-ws11-2",
-                "promptEn": "2. Who hasn't got a bus?",
-                "promptZh": "第 2 位说话的小朋友是谁？",
-                "image": null,
-                "options": [
-                  "Jill",
-                  "Sam",
-                  "Lucy",
-                  "Alex",
-                  "Kim",
-                  "Nick"
-                ],
-                "optionImages": null,
-                "correctIndex": 1,
-                "feedbackZh": "没错！Sam 书包里没有公交车（bus）。",
-                "audioStart": 26.0,
-                "audioEnd": 43.75
-              },
-              {
-                "id": "u4-ws11-3",
-                "promptEn": "3. Who hasn't got a pencil?",
-                "promptZh": "第 3 位说话的小朋友是谁？",
-                "image": null,
-                "options": [
-                  "Jill",
-                  "Sam",
-                  "Lucy",
-                  "Alex",
-                  "Kim",
-                  "Nick"
-                ],
-                "optionImages": null,
-                "correctIndex": 2,
-                "feedbackZh": "答对啦！Lucy 书包里没有铅笔（pencil）。",
-                "audioStart": 45.4,
-                "audioEnd": 63.1
-              },
-              {
-                "id": "u4-ws11-4",
-                "promptEn": "4. Who hasn't got an apple?",
-                "promptZh": "第 4 位说话的小朋友是谁？",
-                "image": null,
-                "options": [
-                  "Jill",
-                  "Sam",
-                  "Lucy",
-                  "Alex",
-                  "Kim",
-                  "Nick"
-                ],
-                "optionImages": null,
-                "correctIndex": 3,
-                "feedbackZh": "好眼力！Alex 书包里没有苹果（apple）。",
-                "audioStart": 63.75,
-                "audioEnd": 80.65
-              },
-              {
-                "id": "u4-ws11-5",
-                "promptEn": "5. Who hasn't got a book?",
-                "promptZh": "第 5 位说话的小朋友是谁？",
-                "image": null,
-                "options": [
-                  "Jill",
-                  "Sam",
-                  "Lucy",
-                  "Alex",
-                  "Kim",
-                  "Nick"
-                ],
-                "optionImages": null,
                 "correctIndex": 4,
-                "feedbackZh": "真棒！Kim 书包里没有书本（book）。",
-                "audioStart": 81.5,
-                "audioEnd": 98.3
+                "feedbackZh": "听到 haven’t got 后面说的是 crayons。",
+                "audioStart": 7.1,
+                "audioEnd": 25.25,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-36.jpg",
+                  "cards/fc-23.jpg",
+                  "cards/fc-24.jpg",
+                  "cards/things-3.jpg",
+                  "cards/fc-38.jpg"
+                ]
               },
               {
-                "id": "u4-ws11-6",
-                "promptEn": "6. Who hasn't got a bag?",
-                "promptZh": "第 6 位说话的小朋友是谁？",
+                "id": "u4-ws11-missing-2",
+                "promptEn": "",
+                "promptZh": "这位小朋友没有什么？",
                 "image": null,
                 "options": [
-                  "Jill",
-                  "Sam",
-                  "Lucy",
-                  "Alex",
-                  "Kim",
-                  "Nick"
+                  "apple",
+                  "bag",
+                  "book",
+                  "bus",
+                  "crayons",
+                  "pencil"
                 ],
-                "optionImages": null,
+                "correctIndex": 3,
+                "feedbackZh": "听到 haven’t got 后面说的是 bus。",
+                "audioStart": 26.0,
+                "audioEnd": 43.75,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-36.jpg",
+                  "cards/fc-23.jpg",
+                  "cards/fc-24.jpg",
+                  "cards/things-3.jpg",
+                  "cards/fc-38.jpg"
+                ]
+              },
+              {
+                "id": "u4-ws11-missing-3",
+                "promptEn": "",
+                "promptZh": "这位小朋友没有什么？",
+                "image": null,
+                "options": [
+                  "apple",
+                  "bag",
+                  "book",
+                  "bus",
+                  "crayons",
+                  "pencil"
+                ],
                 "correctIndex": 5,
-                "feedbackZh": "哈哈，答对啦！Nick 东西都在手里，没有书包（bag）！",
+                "feedbackZh": "听到 haven’t got 后面说的是 pencil。",
+                "audioStart": 45.4,
+                "audioEnd": 63.1,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-36.jpg",
+                  "cards/fc-23.jpg",
+                  "cards/fc-24.jpg",
+                  "cards/things-3.jpg",
+                  "cards/fc-38.jpg"
+                ]
+              },
+              {
+                "id": "u4-ws11-missing-4",
+                "promptEn": "",
+                "promptZh": "这位小朋友没有什么？",
+                "image": null,
+                "options": [
+                  "apple",
+                  "bag",
+                  "book",
+                  "bus",
+                  "crayons",
+                  "pencil"
+                ],
+                "correctIndex": 0,
+                "feedbackZh": "听到 haven’t got 后面说的是 apple。",
+                "audioStart": 63.75,
+                "audioEnd": 80.65,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-36.jpg",
+                  "cards/fc-23.jpg",
+                  "cards/fc-24.jpg",
+                  "cards/things-3.jpg",
+                  "cards/fc-38.jpg"
+                ]
+              },
+              {
+                "id": "u4-ws11-missing-5",
+                "promptEn": "",
+                "promptZh": "这位小朋友没有什么？",
+                "image": null,
+                "options": [
+                  "apple",
+                  "bag",
+                  "book",
+                  "bus",
+                  "crayons",
+                  "pencil"
+                ],
+                "correctIndex": 2,
+                "feedbackZh": "听到 haven’t got 后面说的是 book。",
+                "audioStart": 81.5,
+                "audioEnd": 98.3,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-36.jpg",
+                  "cards/fc-23.jpg",
+                  "cards/fc-24.jpg",
+                  "cards/things-3.jpg",
+                  "cards/fc-38.jpg"
+                ]
+              },
+              {
+                "id": "u4-ws11-missing-6",
+                "promptEn": "",
+                "promptZh": "这位小朋友没有什么？",
+                "image": null,
+                "options": [
+                  "apple",
+                  "bag",
+                  "book",
+                  "bus",
+                  "crayons",
+                  "pencil"
+                ],
+                "correctIndex": 1,
+                "feedbackZh": "听到 haven’t got 后面说的是 bag。",
                 "audioStart": 98.4,
-                "audioEnd": 115.15
+                "audioEnd": 115.15,
+                "optionImages": [
+                  "cards/fc-46.jpg",
+                  "cards/fc-36.jpg",
+                  "cards/fc-23.jpg",
+                  "cards/fc-24.jpg",
+                  "cards/things-3.jpg",
+                  "cards/fc-38.jpg"
+                ]
               }
             ]
           }
@@ -3117,7 +3260,7 @@
             "type": "officialActivity",
             "titleEn": "Choose the Wishes (AB p.44 Act 1)",
             "titleZh": "练习册 1 · 哪些是他们的愿望？（5 题）",
-            "lilyGuideZh": "看 AB p.44 上方的 5 朵泡泡云，判断哪些是尤里和安雅许过的愿望！",
+            "lilyGuideZh": "看五朵泡泡云，找找哪些是尤里和安雅许过的愿望。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/ab-44.jpg",
             "activityAudio": null,
@@ -3204,7 +3347,7 @@
             "type": "officialActivity",
             "titleEn": "Listen and Choose the Correct Word (AB p.44 Act 2)",
             "titleZh": "练习册 2 · 听音选正确单词（5 题）",
-            "lilyGuideZh": "逐题听 4.09 句子，对照 AB p.44 下方图片选出正确的英文单词！",
+            "lilyGuideZh": "逐句听录音，对照图片选出正确的英文单词。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/ab-44.jpg",
             "activityAudio": "audio/ab-4.09.mp3",
@@ -3297,7 +3440,7 @@
         "titleZh": "愿望与心情",
         "pbPage": 45,
         "abPage": 45,
-        "outcomeZh": "体会故事里善良、生气和难过的情绪，跟着完整录音表演最后两格，完成 AB p.45 听音涂 5 盏台灯与单元中期自评。",
+        "outcomeZh": "体会故事里善良、生气和难过的情绪，跟着完整录音表演最后两格，完成 AB p.45 听音涂 5 盏台灯。",
         "lilyOpeningZh": "故事里是谁生气了？为什么生气？今天我们来演一演情绪，再帮安雅的客厅给 5 盏台灯涂上漂亮颜色！",
         "cards": [
           {
@@ -3540,20 +3683,6 @@
               }
             ],
             "paperGuideZh": "可以打开原页，在纸上完成涂色、描画或连线。"
-          },
-          {
-            "id": "u04-l06-c5",
-            "type": "officialActivity",
-            "titleEn": "Unit 4 Mid-Unit Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "第 4 单元已经学完一半啦！选一只卡梅隆，说说现在的感受吧。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -3795,7 +3924,7 @@
             "type": "officialActivity",
             "titleEn": "Does It Start With c? (PB p.46 Act 2)",
             "titleZh": "课本辨音 · 哪几幅图开头是 /k/ 音？（8 题）",
-            "lilyGuideZh": "看 PB p.46 下方 8 幅小图，自己先念出英文，判断开头是不是字母 c 的 /k/ 音！",
+            "lilyGuideZh": "看看这八幅图，先说说英文，再听听开头是不是和小猫一样的音。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/pb-46.jpg",
             "activityAudio": null,
@@ -4972,7 +5101,7 @@
         "titleZh": "复习与测验",
         "pbPage": 49,
         "abPage": 49,
-        "outcomeZh": "通关 PB/AB p.49 总复习、主题海报、官方拓展测验（含 TR05 听力）与家庭小册子 p.8–9，完成单元结业自评。",
+        "outcomeZh": "通关 PB/AB p.49 总复习、主题海报、官方拓展测验（含 TR05 听力）与家庭小册子 p.8–9。",
         "lilyOpeningZh": "逐段听 4.20，给 5 张贴纸选出房间里的正确位置！",
         "cards": [
           {
@@ -5082,7 +5211,7 @@
             "type": "officialActivity",
             "titleEn": "Review · Listen and Tick or Cross (PB p.49 Act 2)",
             "titleZh": "总复习 2 · 听音打勾或打叉（4 题）",
-            "lilyGuideZh": "看 PB p.49 下方 4 张小图，听 4.21 判断男孩有没有图中这件东西！",
+            "lilyGuideZh": "看四张图，听听男孩有没有图中的东西。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/pb-49.jpg",
             "activityAudio": "audio/pb-4.21.mp3",
@@ -5846,7 +5975,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.8 · Our World",
             "titleZh": "家庭小册子 p.8 · 我们的世界编号（4 题）",
-            "lilyGuideZh": "在右下方找出每件现代物品对应的旧物品，选出编号。",
+            "lilyGuideZh": "为每件现代物品找到对应的旧物品，选出编号。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/hb-08.jpg",
             "activityAudio": null,
@@ -5927,7 +6056,7 @@
             "type": "readAloud",
             "titleEn": "Home Booklet p.8 · Say This!",
             "titleZh": "家庭小册子 · 大声说一说",
-            "lilyGuideZh": "找到小册子第 8 页左下角的 Say this! 秘密短语，和爸爸妈妈一起大声读出来！",
+            "lilyGuideZh": "看着橙子做的钟，试着快速说几遍这个短语。",
             "readItems": [
               {
                 "id": "u4-hb-say1",
@@ -5966,7 +6095,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.9 · Write and Match Rooms",
             "titleZh": "家庭小册子 p.9 · 房间字母与配对（5 题）",
-            "lilyGuideZh": "看小册子第 9 页上半部分，把 1 到 5 号图和正确的房间词连起来！",
+            "lilyGuideZh": "看看钥匙孔里的房间，选出对应的英语单词。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/hb-09.jpg",
             "activityAudio": null,
@@ -6069,7 +6198,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.9 · Read and Colour by Number",
             "titleZh": "数字和颜色",
-            "lilyGuideZh": "看小册子下方的颜色表，选出每个数字对应的颜色。",
+            "lilyGuideZh": "看颜色表，选出每个数字对应的颜色。",
             "activityMode": "colourPick",
             "referenceImage": "pages/hb-09.jpg",
             "activityAudio": null,
@@ -6191,21 +6320,6 @@
               }
             ],
             "paperGuideZh": "可以打开原页，在纸上完成涂色、描画或连线。"
-          },
-          {
-            "id": "u04-l10-c14",
-            "type": "officialActivity",
-            "titleEn": "Unit 4 End-of-Unit Self-Evaluation (AB p.49 Act 2)",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
-            "activityMode": "selfEval",
-            "referenceImage": "pages/ab-49.jpg",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       }

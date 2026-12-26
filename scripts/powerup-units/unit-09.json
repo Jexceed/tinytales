@@ -193,20 +193,6 @@
         "lilyOpeningZh": "欢迎来到最后一单元 Moving to the farm！友好一家要搬去大农场啦，快来帮珍妮收拾 5 种衣物吧！",
         "cards": [
           {
-            "id": "u09-l01-c1",
-            "type": "officialActivity",
-            "titleEn": "Unit 9 Opening Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "要去新农场探险啦！点一只小橘猫卡梅隆，告诉我你现在的心情吧。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
-          },
-          {
             "id": "u09-l01-c2",
             "type": "videoPlayer",
             "titleEn": "Vocabulary 1 Chant Video",
@@ -634,7 +620,7 @@
             "type": "officialActivity",
             "titleEn": "Vocabulary Worksheet 1 · Read and Colour",
             "titleZh": "衣物的颜色",
-            "lilyGuideZh": "读图下方的短语，选出每件衣物的颜色。",
+            "lilyGuideZh": "读左边的短语，选出每件衣物的颜色。",
             "activityMode": "colourPick",
             "referenceImage": "pages/vocab-1.jpg",
             "activityAudio": null,
@@ -886,16 +872,42 @@
             "type": "rolePlayMission",
             "titleEn": "Talk to Cameron (PB p.93 Act 3)",
             "titleZh": "口语互动 · 回答卡梅隆的问题",
-            "lilyGuideZh": "播放 Track 9.06 听卡梅隆向你提问，大声说出你最喜欢的 T 恤和鞋子颜色，再回答想不想要新鞋吧！",
+            "lilyGuideZh": "先回答姓名和年龄，再聊聊喜欢的衣服和鞋子。",
             "missionAudio": "audio/pb-9.06.mp3",
             "previewImages": [
-              "pages/pb-93.jpg"
+              "cards/fc-19.jpg"
             ],
-            "speakingPromptsEn": [
-              "My favourite T-shirt is blue.",
-              "My favourite shoes are red.",
-              "Yes, I do.",
-              "No, I don't."
+            "replyTurns": [
+              {
+                "questionEn": "What's your name?",
+                "sampleEn": "My name's Sam.",
+                "audioStart": 8.65,
+                "audioEnd": 10.69
+              },
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 13.35,
+                "audioEnd": 15.58
+              },
+              {
+                "questionEn": "What colour's your favourite T-shirt?",
+                "sampleEn": "My favourite T-shirt is blue.",
+                "audioStart": 18.24,
+                "audioEnd": 22.35
+              },
+              {
+                "questionEn": "What colour are your favourite shoes?",
+                "sampleEn": "My favourite shoes are red.",
+                "audioStart": 24.9,
+                "audioEnd": 29.24
+              },
+              {
+                "questionEn": "Do you want some new shoes?",
+                "sampleEn": "No, I don't.",
+                "audioStart": 31.86,
+                "audioEnd": 34.9
+              }
             ]
           },
           {
@@ -1052,8 +1064,8 @@
               },
               {
                 "id": "u9-ab93-2",
-                "promptEn": "2. Eva (Brown)",
-                "promptZh": "2. Eva 要用什么颜色的线连到哪件衣物？",
+                "promptEn": "",
+                "promptZh": "Eva 要哪件衣物？听一听，用什么颜色连线？",
                 "image": null,
                 "options": [
                   "绿色线 · 夹克 jacket",
@@ -1065,12 +1077,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得很准！2 Brown：Eva 想要红袜子（I want some red socks, please.）。",
                 "audioStart": 16.55,
-                "audioEnd": 30.25
+                "audioEnd": 30.25,
+                "reviewEn": "2. Eva (Brown)"
               },
               {
                 "id": "u9-ab93-3",
-                "promptEn": "3. Lucy (Purple)",
-                "promptZh": "3. Lucy 要用什么颜色的线连到哪件衣物？",
+                "promptEn": "",
+                "promptZh": "Lucy 要哪件衣物？听一听，用什么颜色连线？",
                 "image": null,
                 "options": [
                   "绿色线 · 夹克 jacket",
@@ -1082,12 +1095,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "答对啦！3 Purple：Lucy 想要黑牛仔裤（I want some black jeans, please.）。",
                 "audioStart": 32.75,
-                "audioEnd": 45.95
+                "audioEnd": 45.95,
+                "reviewEn": "3. Lucy (Purple)"
               },
               {
                 "id": "u9-ab93-4",
-                "promptEn": "4. Dan (Red)",
-                "promptZh": "4. Dan 要用什么颜色的线连到哪件衣物？",
+                "promptEn": "",
+                "promptZh": "Dan 要哪件衣物？听一听，用什么颜色连线？",
                 "image": null,
                 "options": [
                   "绿色线 · 夹克 jacket",
@@ -1099,7 +1113,8 @@
                 "correctIndex": 3,
                 "feedbackZh": "真棒！4 Red：Dan 想要蓝鞋子（I want some blue shoes, please.）。",
                 "audioStart": 48.4,
-                "audioEnd": 61.45
+                "audioEnd": 61.45,
+                "reviewEn": "4. Dan (Red)"
               }
             ]
           },
@@ -1108,7 +1123,7 @@
             "type": "rolePlayMission",
             "titleEn": "What Do You Want? (AB p.93 Act 2)",
             "titleZh": "我想要什么",
-            "lilyGuideZh": "从下面八样物品里选出喜欢的四样，试着用英语说出来。",
+            "lilyGuideZh": "看看这八样物品，挑四样喜欢的，用英语说出来。",
             "printablePdf": "docs/ab-93.pdf",
             "previewImages": [
               "pages/ab-93.jpg"
@@ -1134,8 +1149,8 @@
             "items": [
               {
                 "id": "u9-ws19-1",
-                "promptEn": "1. Does Eva want a burger?",
-                "promptZh": "1. Eva 想要汉堡（burger）吗？",
+                "promptEn": "What does Eva say?",
+                "promptZh": "听第1段对话，选出 Eva 的回答。",
                 "image": null,
                 "options": [
                   "Yes, I do",
@@ -1149,8 +1164,8 @@
               },
               {
                 "id": "u9-ws19-2",
-                "promptEn": "2. Does Eva want fish and an egg?",
-                "promptZh": "例题 · 2. Eva 想要鱼和鸡蛋（fish and an egg）吗？",
+                "promptEn": "What does Eva say?",
+                "promptZh": "例题 · 听第2段对话，选出 Eva 的回答。",
                 "image": null,
                 "options": [
                   "Yes, I do",
@@ -1180,8 +1195,8 @@
               },
               {
                 "id": "u9-ws19-4",
-                "promptEn": "4. Does Dan want fish and an egg?",
-                "promptZh": "4. Dan 想要鱼和鸡蛋（fish and an egg）吗？",
+                "promptEn": "What does Dan say?",
+                "promptZh": "听第4段对话，选出 Dan 的回答。",
                 "image": null,
                 "options": [
                   "Yes, I do",
@@ -1195,8 +1210,8 @@
               },
               {
                 "id": "u9-ws19-5",
-                "promptEn": "5. Does Dan want a burger?",
-                "promptZh": "5. Dan 想要汉堡（burger）吗？",
+                "promptEn": "What does Dan say?",
+                "promptZh": "听第5段对话，选出 Dan 的回答。",
                 "image": null,
                 "options": [
                   "Yes, I do",
@@ -1546,7 +1561,7 @@
             "type": "officialActivity",
             "titleEn": "Write the Animal Words (AB p.94 Act 1)",
             "titleZh": "练习册 1 · 看图认动物选词（6 题）",
-            "lilyGuideZh": "看练习册上方 1 到 6 号小动物，从词库中选出每个小动物对应的单词！",
+            "lilyGuideZh": "看六幅小动物图，选出对应的英文单词。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/ab-94.jpg",
             "activityAudio": null,
@@ -1919,7 +1934,7 @@
             "type": "officialActivity",
             "titleEn": "Listen, Point and Number (PB p.95 Act 2)",
             "titleZh": "课本听力 1 · 听提议给四幅图编号（4 题）",
-            "lilyGuideZh": "逐段听录音，判断 1 到 4 号对话分别对应上面从左到右的第几幅图！",
+            "lilyGuideZh": "逐段听录音，选出从左到右的第几幅图。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/pb-95.jpg",
             "activityAudio": "audio/pb-9.11.mp3",
@@ -1943,8 +1958,8 @@
               },
               {
                 "id": "u9-pb95-a2",
-                "promptEn": "2. Let's clean our bedroom.",
-                "promptZh": "听第 2 段：对话说的是哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第2段，选出对应的图。",
                 "image": null,
                 "options": [
                   "图 1 · 吃西瓜",
@@ -1956,12 +1971,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得真准！Let's clean our bedroom. Yes, OK.（第 2 幅标 2。）",
                 "audioStart": 9.6,
-                "audioEnd": 17.1
+                "audioEnd": 17.1,
+                "reviewEn": "2. Let's clean our bedroom."
               },
               {
                 "id": "u9-pb95-a3",
-                "promptEn": "3. Let's eat some watermelon.",
-                "promptZh": "听第 3 段：对话说的是哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第3段，选出对应的图。",
                 "image": null,
                 "options": [
                   "图 1 · 吃西瓜",
@@ -1973,12 +1989,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对啦！Let's eat some watermelon. No, thank you.（第 1 幅标 3。）",
                 "audioStart": 19.55,
-                "audioEnd": 27.1
+                "audioEnd": 27.1,
+                "reviewEn": "3. Let's eat some watermelon."
               },
               {
                 "id": "u9-pb95-a4",
-                "promptEn": "4. Let's drink some orange juice.",
-                "promptZh": "听第 4 段：对话说的是哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第4段，选出对应的图。",
                 "image": null,
                 "options": [
                   "图 1 · 吃西瓜",
@@ -1990,7 +2007,8 @@
                 "correctIndex": 2,
                 "feedbackZh": "好极了！Let's drink some orange juice. Yes, please.（第 3 幅标 4。）",
                 "audioStart": 29.6,
-                "audioEnd": 36.8
+                "audioEnd": 36.8,
+                "reviewEn": "4. Let's drink some orange juice."
               }
             ]
           },
@@ -2062,15 +2080,15 @@
             "type": "officialActivity",
             "titleEn": "Look, Listen and Say Yes or No (PB p.95 Act 4)",
             "titleZh": "课本听力 3 · 听句子判对错 yes / no（6 题）",
-            "lilyGuideZh": "根据刚才搭好的玩具农场，听一听这 6 句摆放建议对不对！",
+            "lilyGuideZh": "山羊在树下，小猫在树上，马在小狗旁边。听听摆法是否相符。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/pb-95.jpg",
             "activityAudio": "audio/pb-9.13.mp3",
             "items": [
               {
                 "id": "u9-pb95-c1",
-                "promptEn": "1. Let's put the sheep under the tree.",
-                "promptZh": "1. 把绵羊放在树下：对吗？",
+                "promptEn": "",
+                "promptZh": "山羊在树下，小猫在树上，马在小狗旁。录音里的摆法对吗？",
                 "image": null,
                 "options": [
                   "yes",
@@ -2080,12 +2098,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得很准！树下放的是山羊，不是绵羊，所以选 no。",
                 "audioStart": 0.2,
-                "audioEnd": 6.2
+                "audioEnd": 6.2,
+                "reviewEn": "1. Let's put the sheep under the tree."
               },
               {
                 "id": "u9-pb95-c2",
-                "promptEn": "2. Let's put the cat in the tree.",
-                "promptZh": "2. 把小猫放在树上：对吗？",
+                "promptEn": "",
+                "promptZh": "山羊在树下，小猫在树上，马在小狗旁。录音里的摆法对吗？",
                 "image": null,
                 "options": [
                   "yes",
@@ -2095,12 +2114,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对啦！小猫正在爬树，选 yes！",
                 "audioStart": 8.8,
-                "audioEnd": 15.4
+                "audioEnd": 15.4,
+                "reviewEn": "2. Let's put the cat in the tree."
               },
               {
                 "id": "u9-pb95-c3",
-                "promptEn": "3. Let's put the duck with the dog.",
-                "promptZh": "3. 把鸭子和小狗放在一起：对吗？",
+                "promptEn": "",
+                "promptZh": "山羊在树下，小猫在树上，马在小狗旁。录音里的摆法对吗？",
                 "image": null,
                 "options": [
                   "yes",
@@ -2110,12 +2130,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "判断很准！和小狗在一起的是大马，不是鸭子，选 no。",
                 "audioStart": 18.0,
-                "audioEnd": 24.15
+                "audioEnd": 24.15,
+                "reviewEn": "3. Let's put the duck with the dog."
               },
               {
                 "id": "u9-pb95-c4",
-                "promptEn": "4. Let's put the goat under the tree.",
-                "promptZh": "4. 把山羊放在树下：对吗？",
+                "promptEn": "",
+                "promptZh": "山羊在树下，小猫在树上，马在小狗旁。录音里的摆法对吗？",
                 "image": null,
                 "options": [
                   "yes",
@@ -2125,12 +2146,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错！山羊就放在树下，选 yes！",
                 "audioStart": 26.8,
-                "audioEnd": 34.25
+                "audioEnd": 34.25,
+                "reviewEn": "4. Let's put the goat under the tree."
               },
               {
                 "id": "u9-pb95-c5",
-                "promptEn": "5. Now let's put the horse with the dog.",
-                "promptZh": "5. 把大马和小狗放在一起：对吗？",
+                "promptEn": "",
+                "promptZh": "山羊在树下，小猫在树上，马在小狗旁。录音里的摆法对吗？",
                 "image": null,
                 "options": [
                   "yes",
@@ -2140,12 +2162,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "好极了！大马在花园里陪小狗，选 yes！",
                 "audioStart": 36.8,
-                "audioEnd": 43.55
+                "audioEnd": 43.55,
+                "reviewEn": "5. Now let's put the horse with the dog."
               },
               {
                 "id": "u9-pb95-c6",
-                "promptEn": "6. Let's put the horse in the tree.",
-                "promptZh": "6. 把大马放在树上：对吗？",
+                "promptEn": "",
+                "promptZh": "山羊在树下，小猫在树上，马在小狗旁。录音里的摆法对吗？",
                 "image": null,
                 "options": [
                   "yes",
@@ -2155,7 +2178,8 @@
                 "correctIndex": 1,
                 "feedbackZh": "哈哈，大马可不会爬树！选 no。",
                 "audioStart": 46.1,
-                "audioEnd": 52.4
+                "audioEnd": 52.4,
+                "reviewEn": "6. Let's put the horse in the tree."
               }
             ]
           },
@@ -2314,8 +2338,8 @@
               },
               {
                 "id": "u9-ab95-2",
-                "promptEn": "2. Let's eat grapes.",
-                "promptZh": "听第 2 段：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第2段，提议和哪幅图相符？",
                 "image": null,
                 "options": [
                   "上排左 · 吃葡萄",
@@ -2329,12 +2353,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "听得很准！Let's eat grapes.（上排左填 2。）",
                 "audioStart": 10.9,
-                "audioEnd": 20.85
+                "audioEnd": 20.85,
+                "reviewEn": "2. Let's eat grapes."
               },
               {
                 "id": "u9-ab95-3",
-                "promptEn": "3. Let's run with the dog.",
-                "promptZh": "听第 3 段：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第3段，提议和哪幅图相符？",
                 "image": null,
                 "options": [
                   "上排左 · 吃葡萄",
@@ -2348,12 +2373,13 @@
                 "correctIndex": 4,
                 "feedbackZh": "答对啦！Let's run with the dog.（下排中填 3。）",
                 "audioStart": 23.3,
-                "audioEnd": 32.55
+                "audioEnd": 32.55,
+                "reviewEn": "3. Let's run with the dog."
               },
               {
                 "id": "u9-ab95-4",
-                "promptEn": "4. Let's put the shoes in the cupboard.",
-                "promptZh": "听第 4 段：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第4段，提议和哪幅图相符？",
                 "image": null,
                 "options": [
                   "上排左 · 吃葡萄",
@@ -2367,12 +2393,13 @@
                 "correctIndex": 5,
                 "feedbackZh": "找得真准！Let's put the shoes in the cupboard.（下排右填 4。）",
                 "audioStart": 35.0,
-                "audioEnd": 43.9
+                "audioEnd": 43.9,
+                "reviewEn": "4. Let's put the shoes in the cupboard."
               },
               {
                 "id": "u9-ab95-5",
-                "promptEn": "5. Let's drink some orange juice.",
-                "promptZh": "听第 5 段：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第5段，提议和哪幅图相符？",
                 "image": null,
                 "options": [
                   "上排左 · 吃葡萄",
@@ -2386,12 +2413,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "好极了！Let's drink some orange juice.（上排中填 5。）",
                 "audioStart": 46.4,
-                "audioEnd": 55.7
+                "audioEnd": 55.7,
+                "reviewEn": "5. Let's drink some orange juice."
               },
               {
                 "id": "u9-ab95-6",
-                "promptEn": "6. Let's play with the cat.",
-                "promptZh": "听第 6 段：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第6段，提议和哪幅图相符？",
                 "image": null,
                 "options": [
                   "上排左 · 吃葡萄",
@@ -2405,7 +2433,8 @@
                 "correctIndex": 3,
                 "feedbackZh": "真棒！Let's play with the cat.（下排左填 6。）",
                 "audioStart": 58.15,
-                "audioEnd": 66.45
+                "audioEnd": 66.45,
+                "reviewEn": "6. Let's play with the cat."
               }
             ]
           },
@@ -3183,15 +3212,15 @@
         "titleZh": "动物的心情",
         "pbPage": 97,
         "abPage": 97,
-        "outcomeZh": "识别故事中动物的饥饿、害怕、生气与开心情绪，带感情朗读并演一演绘本、创编新结局，完成 AB p.97 读图判断与单元中期自评。",
-        "lilyOpeningZh": "故事里的每只动物都有不同的心情！今天一起来读懂它们的情绪、演一演故事，再做个中期小自评吧。",
+        "outcomeZh": "识别故事中动物的饥饿、害怕、生气与开心情绪，带感情朗读并演一演绘本、创编新结局，完成 AB p.97 读图判断。",
+        "lilyOpeningZh": "故事里的每只动物都有不同的心情！今天一起来读懂它们的情绪、演一演故事。",
         "cards": [
           {
             "id": "u09-l06-c1",
             "type": "officialActivity",
             "titleEn": "How Do the Animals Feel? (PB p.97 Act 1)",
             "titleZh": "情绪探索 · 四只动物的心情是什么？（4 题）",
-            "lilyGuideZh": "看课本 p.97 底部从左到右的 4 个小圆头像，选出它们在故事那一刻的心情！",
+            "lilyGuideZh": "按从左到右的顺序，选出四只动物当时的心情。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/pb-97.jpg",
             "activityAudio": null,
@@ -3458,20 +3487,6 @@
                 "audioEnd": null
               }
             ]
-          },
-          {
-            "id": "u09-l06-c5",
-            "type": "officialActivity",
-            "titleEn": "Unit 9 Mid-Unit Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "学完一半啦！衣物、农场动物、I want 和 Let's 都熟了吗？选一只卡梅隆记录现在的感觉。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -3619,8 +3634,8 @@
               },
               {
                 "id": "u9-pb98-2",
-                "promptEn": "2. camera",
-                "promptZh": "2. 听第 2 词（相机）：首字母是？",
+                "promptEn": "",
+                "promptZh": "听第2个词，选出它的首字母。",
                 "image": null,
                 "options": [
                   "c",
@@ -3631,12 +3646,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对啦！camera 开头是 /k/，字母 c。",
                 "audioStart": 6.65,
-                "audioEnd": 10.7
+                "audioEnd": 10.7,
+                "reviewEn": "2. camera"
               },
               {
                 "id": "u9-pb98-3",
-                "promptEn": "3. tree",
-                "promptZh": "3. 听第 3 词（大树）：首字母是？",
+                "promptEn": "",
+                "promptZh": "听第3个词，选出它的首字母。",
                 "image": null,
                 "options": [
                   "c",
@@ -3647,12 +3663,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "很准确！tree 开头是 /t/，字母 t。",
                 "audioStart": 13.35,
-                "audioEnd": 17.1
+                "audioEnd": 17.1,
+                "reviewEn": "3. tree"
               },
               {
                 "id": "u9-pb98-4",
-                "promptEn": "4. cat",
-                "promptZh": "4. 听第 4 词（小猫）：首字母是？",
+                "promptEn": "",
+                "promptZh": "听第4个词，选出它的首字母。",
                 "image": null,
                 "options": [
                   "c",
@@ -3663,12 +3680,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "选对啦！cat 开头是 /k/，字母 c。",
                 "audioStart": 19.75,
-                "audioEnd": 23.5
+                "audioEnd": 23.5,
+                "reviewEn": "4. cat"
               },
               {
                 "id": "u9-pb98-5",
-                "promptEn": "5. train",
-                "promptZh": "5. 听第 5 词（火车）：首字母是？",
+                "promptEn": "",
+                "promptZh": "听第5个词，选出它的首字母。",
                 "image": null,
                 "options": [
                   "c",
@@ -3679,12 +3697,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "听得很准！train 开头是 /t/，字母 t。",
                 "audioStart": 26.05,
-                "audioEnd": 30.15
+                "audioEnd": 30.15,
+                "reviewEn": "5. train"
               },
               {
                 "id": "u9-pb98-6",
-                "promptEn": "6. computer",
-                "promptZh": "6. 听第 6 词（电脑）：首字母是？",
+                "promptEn": "",
+                "promptZh": "听第6个词，选出它的首字母。",
                 "image": null,
                 "options": [
                   "c",
@@ -3695,12 +3714,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "好极了！computer 开头是 /k/，字母 c。",
                 "audioStart": 32.75,
-                "audioEnd": 37.35
+                "audioEnd": 37.35,
+                "reviewEn": "6. computer"
               },
               {
                 "id": "u9-pb98-7",
-                "promptEn": "7. sun",
-                "promptZh": "7. 听第 7 词（太阳）：首字母是？",
+                "promptEn": "",
+                "promptZh": "听第7个词，选出它的首字母。",
                 "image": null,
                 "options": [
                   "c",
@@ -3711,12 +3731,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "答对啦！sun 开头是 /s/，字母 s。",
                 "audioStart": 39.9,
-                "audioEnd": 44.0
+                "audioEnd": 44.0,
+                "reviewEn": "7. sun"
               },
               {
                 "id": "u9-pb98-8",
-                "promptEn": "8. teddy",
-                "promptZh": "8. 听第 8 词（泰迪熊）：首字母是？",
+                "promptEn": "",
+                "promptZh": "听第8个词，选出它的首字母。",
                 "image": null,
                 "options": [
                   "c",
@@ -3727,7 +3748,8 @@
                 "correctIndex": 2,
                 "feedbackZh": "真棒！teddy 开头是 /t/，字母 t。",
                 "audioStart": 46.5,
-                "audioEnd": 50.3
+                "audioEnd": 50.3,
+                "reviewEn": "8. teddy"
               }
             ]
           },
@@ -4184,7 +4206,7 @@
             "type": "officialActivity",
             "titleEn": "Look and Write (PB p.99 Act 3)",
             "titleZh": "课本练习 · 看实拍照片填需求（3 题）",
-            "lilyGuideZh": "观察课本下半页的奶牛、母鸡和小猫照片，选出对应的需求单词！",
+            "lilyGuideZh": "看照片，选出这些动物需要的东西。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/pb-99.jpg",
             "activityAudio": null,
@@ -4619,8 +4641,8 @@
               },
               {
                 "id": "u9-ab100-2",
-                "promptEn": "2. Let's get my jacket and walk on the farm.",
-                "promptZh": "2. 录音说去拿夹克（jacket）：和图 2 一致吗？",
+                "promptEn": "",
+                "promptZh": "听台词，和故事第2格的内容相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -4630,12 +4652,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "抓到破绽啦！图 2 珍妮拿的是相机（camera），不是夹克！",
                 "audioStart": 7.85,
-                "audioEnd": 17.9
+                "audioEnd": 17.9,
+                "reviewEn": "2. Let's get my jacket and walk on the farm."
               },
               {
                 "id": "u9-ab100-3",
-                "promptEn": "3. Look at that big, black horse.",
-                "promptZh": "3. 录音说是黑色大马（black horse）：和图 3 一致吗？",
+                "promptEn": "",
+                "promptZh": "听台词，和故事第3格的内容相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -4645,12 +4668,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "不对哦！图 3 是棕色大马（brown horse），不是黑色的！",
                 "audioStart": 19.95,
-                "audioEnd": 26.8
+                "audioEnd": 26.8,
+                "reviewEn": "3. Look at that big, black horse."
               },
               {
                 "id": "u9-ab100-4",
-                "promptEn": "4. It's eating a sock.",
-                "promptZh": "4. 录音说山羊在吃袜子：和图 4 一致吗？",
+                "promptEn": "",
+                "promptZh": "听台词，和故事第4格的内容相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -4660,12 +4684,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "完全一致！图 4 山羊正叼着一只红袜子。",
                 "audioStart": 28.8,
-                "audioEnd": 33.9
+                "audioEnd": 33.9,
+                "reviewEn": "4. It's eating a sock."
               },
               {
                 "id": "u9-ab100-5",
-                "promptEn": "5. Look! He's eating the tree.",
-                "promptZh": "5. 录音说卡梅隆在“吃树”（eating the tree）：和图 5 一致吗？",
+                "promptEn": "",
+                "promptZh": "听台词，和故事第5格的内容相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -4675,12 +4700,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "哈哈说错啦！卡梅隆是在爬树（climbing the tree），不是吃树！",
                 "audioStart": 36.0,
-                "audioEnd": 43.0
+                "audioEnd": 43.0,
+                "reviewEn": "5. Look! He's eating the tree."
               },
               {
                 "id": "u9-ab100-6",
-                "promptEn": "6. Hello, I'm Cameron. Let's be friends!",
-                "promptZh": "6. 这句话和图 6 一致吗？",
+                "promptEn": "",
+                "promptZh": "听台词，和故事第6格的内容相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -4690,7 +4716,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "一致！卡梅隆正在和大马哈里交朋友。",
                 "audioStart": 45.05,
-                "audioEnd": 53.2
+                "audioEnd": 53.2,
+                "reviewEn": "6. Hello, I'm Cameron. Let's be friends!"
               }
             ]
           },
@@ -4720,7 +4747,7 @@
         "titleZh": "复习与测验",
         "pbPage": 101,
         "abPage": 101,
-        "outcomeZh": "完成第 9 单元 PB/AB p.101 贴纸与商店听写涂色复习、海报口语展示、官方拓展测验（TR11）及家庭小册子 p.18–19，进行单元结业自评。",
+        "outcomeZh": "完成第 9 单元 PB/AB p.101 贴纸与商店听写涂色复习、海报口语展示、官方拓展测验（TR11）及家庭小册子 p.18–19。",
         "lilyOpeningZh": "逐段听 Track 9.22，把 5 位小朋友的贴纸分别贴到对应农场动物旁边！",
         "cards": [
           {
@@ -4902,7 +4929,7 @@
               {
                 "id": "u9-ab101-2",
                 "promptEn": "2. Jeans on the table",
-                "promptZh": "2. 凳子上的牛仔裤（jeans）要涂什么颜色？",
+                "promptZh": "2. 桌子上的牛仔裤（jeans）要涂什么颜色？",
                 "image": null,
                 "options": [
                   "涂蓝色（blue）",
@@ -5394,7 +5421,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.18 · Animal Footprints",
             "titleZh": "认动物脚印",
-            "lilyGuideZh": "看右下角的四张照片，猜猜是谁留下了脚印。",
+            "lilyGuideZh": "看四张照片，猜猜是谁留下了脚印。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/hb-18.jpg",
             "activityAudio": null,
@@ -5507,7 +5534,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.19 · Which Is Different?",
             "titleZh": "家庭小册子 p.19 · 找不同类的那一项（3 题）",
-            "lilyGuideZh": "看小册子第 19 页上半部分的 3 行图片，找出每一行里和其他三个不同类的那一个！",
+            "lilyGuideZh": "看三行图，在每行找出和其他三个不同类的那一个。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/hb-19.jpg",
             "activityAudio": null,
@@ -5571,7 +5598,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.19 · Read and Match",
             "titleZh": "家庭小册子 p.19 · 农场对话框连线配对",
-            "lilyGuideZh": "看下方热闹的农场画面，把 6 位角色和他们正在说或想的话连成对！",
+            "lilyGuideZh": "看农场里的六个角色，把他们和正在说或想的话连起来。",
             "activityMode": "matchPairs",
             "referenceImage": "pages/hb-19.jpg",
             "activityAudio": null,
@@ -5619,21 +5646,6 @@
                 "rightEn": "Beautiful flowers!",
                 "rightImage": null
               }
-            ]
-          },
-          {
-            "id": "u09-l10-c12",
-            "type": "officialActivity",
-            "titleEn": "Unit 9 End Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
-            "activityMode": "selfEval",
-            "referenceImage": "pages/ab-101.jpg",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
             ]
           }
         ]
@@ -5890,7 +5902,7 @@
             "type": "officialActivity",
             "titleEn": "Choose the Action Word (AB p.102 Act 1a)",
             "titleZh": "练习册 1 · 看图选出正确动作词（6 题）",
-            "lilyGuideZh": "先看 AB p.102 上半页的 6 幅小图，从每幅图下方的两个词里选出正确的现在分词！",
+            "lilyGuideZh": "看六幅小图，选出每幅画里的动作。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/ab-102.jpg",
             "activityAudio": null,
@@ -6020,8 +6032,8 @@
               },
               {
                 "id": "u9-ab102-2",
-                "promptEn": "2. What are the dogs doing? Sleeping.",
-                "promptZh": "听第 2 题：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第2段问答，选出对应的动作图。",
                 "image": null,
                 "options": [
                   "上排左 · 绵羊喝水",
@@ -6035,12 +6047,13 @@
                 "correctIndex": 5,
                 "feedbackZh": "听得真准！They're sleeping in the sun.（下排右标 2。）",
                 "audioStart": 10.35,
-                "audioEnd": 19.35
+                "audioEnd": 19.35,
+                "reviewEn": "2. What are the dogs doing? Sleeping."
               },
               {
                 "id": "u9-ab102-3",
-                "promptEn": "3. What's the boy doing? Cleaning shoes.",
-                "promptZh": "听第 3 题：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第3段问答，选出对应的动作图。",
                 "image": null,
                 "options": [
                   "上排左 · 绵羊喝水",
@@ -6054,12 +6067,13 @@
                 "correctIndex": 4,
                 "feedbackZh": "答对啦！He's cleaning his shoes.（下排中标 3。）",
                 "audioStart": 21.95,
-                "audioEnd": 30.7
+                "audioEnd": 30.7,
+                "reviewEn": "3. What's the boy doing? Cleaning shoes."
               },
               {
                 "id": "u9-ab102-4",
-                "promptEn": "4. What's the girl doing? Catching a ball.",
-                "promptZh": "听第 4 题：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第4段问答，选出对应的动作图。",
                 "image": null,
                 "options": [
                   "上排左 · 绵羊喝水",
@@ -6073,12 +6087,13 @@
                 "correctIndex": 3,
                 "feedbackZh": "好极了！She's catching a ball.（下排左标 4。）",
                 "audioStart": 33.15,
-                "audioEnd": 41.6
+                "audioEnd": 41.6,
+                "reviewEn": "4. What's the girl doing? Catching a ball."
               },
               {
                 "id": "u9-ab102-5",
-                "promptEn": "5. What are the sheep doing? Drinking.",
-                "promptZh": "听第 5 题：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第5段问答，选出对应的动作图。",
                 "image": null,
                 "options": [
                   "上排左 · 绵羊喝水",
@@ -6092,12 +6107,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "找准啦！The sheep are drinking.（上排左标 5。）",
                 "audioStart": 44.1,
-                "audioEnd": 52.15
+                "audioEnd": 52.15,
+                "reviewEn": "5. What are the sheep doing? Drinking."
               },
               {
                 "id": "u9-ab102-6",
-                "promptEn": "6. What's the duck doing? Flying.",
-                "promptZh": "听第 6 题：对应哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第6段问答，选出对应的动作图。",
                 "image": null,
                 "options": [
                   "上排左 · 绵羊喝水",
@@ -6111,7 +6127,8 @@
                 "correctIndex": 2,
                 "feedbackZh": "真棒！The duck is flying.（上排右标 6。）",
                 "audioStart": 54.7,
-                "audioEnd": 62.5
+                "audioEnd": 62.5,
+                "reviewEn": "6. What's the duck doing? Flying."
               }
             ]
           },
@@ -6120,14 +6137,14 @@
             "type": "rolePlayMission",
             "titleEn": "Ask a Friend · What Do You Want? (AB p.102 Act 2)",
             "titleZh": "练习册 2 · 勾选心愿清单并采访朋友",
-            "lilyGuideZh": "看下方 6 样物品，挑 4 样说说 I want ...，再用 Do you want ...? 问问家人或小伙伴！",
+            "lilyGuideZh": "看这六样物品，挑四样想要的，说给同伴听，再问问同伴想要什么。",
             "printablePdf": "docs/ab-102.pdf",
             "previewImages": [
               "pages/ab-102.jpg"
             ],
             "speakingPromptsEn": [
               "Do you want some flowers?",
-              "Yes, I do. I want a dog.",
+              "Yes, I do. I want some flowers.",
               "No, I don't."
             ],
             "paperGuideZh": "在 Me 列勾选你想要的 4 样物品，抄写到右侧横线，再采访朋友并在 My friend 列打勾或打叉。"
@@ -6299,8 +6316,8 @@
               },
               {
                 "id": "u9-rev1-2",
-                "promptEn": "2. Mum is swimming in the sea.",
-                "promptZh": "2. 看图上 2 号：妈妈正在海里游泳吗？",
+                "promptEn": "",
+                "promptZh": "听第2段，和海滩图中2号位置的情景相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6310,12 +6327,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "完全一致！2 号确实是一位在海里游泳的妈妈。",
                 "audioStart": 29.95,
-                "audioEnd": 41.0
+                "audioEnd": 41.0,
+                "reviewEn": "2. Mum is swimming in the sea."
               },
               {
                 "id": "u9-rev1-3",
-                "promptEn": "3. Brother is sleeping in the sun.",
-                "promptZh": "3. 录音说哥哥在太阳下睡觉：和图上 3 号一致吗？",
+                "promptEn": "",
+                "promptZh": "听第3段，和海滩图中3号位置的情景相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6325,12 +6343,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得真仔细！3 号男孩正在打球，不是在睡觉，选 ✗！",
                 "audioStart": 42.05,
-                "audioEnd": 54.6
+                "audioEnd": 54.6,
+                "reviewEn": "3. Brother is sleeping in the sun."
               },
               {
                 "id": "u9-rev1-4",
-                "promptEn": "4. I'm in a boat.",
-                "promptZh": "4. 看图上 4 号：男孩正坐在小船里吗？",
+                "promptEn": "",
+                "promptZh": "听第4段，和海滩图中4号位置的情景相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6340,12 +6359,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对啦！4 号男孩正在海面的小船里划桨。",
                 "audioStart": 55.0,
-                "audioEnd": 69.0
+                "audioEnd": 69.0,
+                "reviewEn": "4. I'm in a boat."
               },
               {
                 "id": "u9-rev1-5",
-                "promptEn": "5. Dad and sister are eating under a tree.",
-                "promptZh": "5. 录音说爸爸在树下吃东西：和图上 5 号一致吗？",
+                "promptEn": "",
+                "promptZh": "听第5段，和海滩图中5号位置的情景相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6355,12 +6375,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "抓到不同啦！5 号爸爸正在沙滩上玩小火车，选 ✗！",
                 "audioStart": 69.65,
-                "audioEnd": 86.75
+                "audioEnd": 86.75,
+                "reviewEn": "5. Dad and sister are eating under a tree."
               },
               {
                 "id": "u9-rev1-6",
-                "promptEn": "6. Sister is playing ball on the beach.",
-                "promptZh": "6. 看图上 6 号：姐姐正在沙滩上玩球吗？",
+                "promptEn": "",
+                "promptZh": "听第6段，和海滩图中6号位置的情景相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6370,7 +6391,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "真棒！6 号女孩正在沙滩上高高接球，选 ✓！",
                 "audioStart": 87.45,
-                "audioEnd": 99.9
+                "audioEnd": 99.9,
+                "reviewEn": "6. Sister is playing ball on the beach."
               }
             ]
           },

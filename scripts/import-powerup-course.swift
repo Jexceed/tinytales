@@ -61,10 +61,10 @@ func unzipBytes(zip: URL, entry: String) -> Data {
 }
 
 func renderPDFPage(_ page: PDFPage, to outURL: URL, scale: CGFloat = 1.9, cropNorm: CGRect? = nil,
-                   outline: [CGPoint] = []) {
+                   outline: [CGPoint] = [], clockwise: Bool = false) {
     let box = page.bounds(for: .cropBox)
-    let fullW = Int((box.width * scale).rounded())
-    let fullH = Int((box.height * scale).rounded())
+    let fullW = Int(((clockwise ? box.height : box.width) * scale).rounded())
+    let fullH = Int(((clockwise ? box.width : box.height) * scale).rounded())
     guard let fullRep = NSBitmapImageRep(
         bitmapDataPlanes: nil, pixelsWide: fullW, pixelsHigh: fullH,
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -78,6 +78,10 @@ func renderPDFPage(_ page: PDFPage, to outURL: URL, scale: CGFloat = 1.9, cropNo
     cg.setFillColor(NSColor.white.cgColor)
     cg.fill(CGRect(x: 0, y: 0, width: fullW, height: fullH))
     cg.scaleBy(x: scale, y: scale)
+    if clockwise {
+        cg.translateBy(x: 0, y: box.width)
+        cg.rotate(by: -.pi / 2)
+    }
     if !outline.isEmpty {
         // Page coordinates are measured from the upper left. PDF drawing starts at the lower left.
         cg.addLines(between: outline.map { CGPoint(x: $0.x * box.width, y: (1 - $0.y) * box.height) })
@@ -188,6 +192,7 @@ struct PowerUpAudioTrack: Codable {
 struct PowerUpActivityItem: Codable {
     var id: String
     var promptEn: String
+    var reviewEn: String? = nil
     var promptZh: String
     var image: String?
     var options: [String]
@@ -240,6 +245,28 @@ struct PowerUpSentenceItem: Codable {
     var audioEnd: Double? = nil
 }
 
+struct PowerUpReplyTurn: Codable, Equatable {
+    var questionEn: String
+    var sampleEn: String
+    var audioStart: Double? = nil
+    var audioEnd: Double? = nil
+}
+
+// Edges are percentages of the original page, measured from the top left.
+struct PowerUpPageRegion: Codable, Equatable {
+    var image: String
+    var top: Double
+    var bottom: Double
+    var left: Double? = nil
+    var right: Double? = nil
+    var items: [String]? = nil
+
+    var isValid: Bool {
+        0 <= top && top < bottom && bottom <= 100 &&
+        0 <= (left ?? 0) && (left ?? 0) < (right ?? 100) && (right ?? 100) <= 100
+    }
+}
+
 struct PowerUpCard: Codable {
     var id: String
     var type: String
@@ -261,17 +288,20 @@ struct PowerUpCard: Codable {
     var activityAudio2: String? = nil
     var items: [PowerUpActivityItem]? = nil
     var pairs: [PowerUpMatchPair]? = nil
+    var pictureOnlySide: String? = nil
     var multiPickTargetIDs: [String]? = nil
-    var evalImages: [String]? = nil
     var readItems: [PowerUpReadItem]? = nil
     var spellItems: [PowerUpSpellItem]? = nil
     var sentenceItems: [PowerUpSentenceItem]? = nil
     var speakingPromptsEn: [String]? = nil
+    var replyTurns: [PowerUpReplyTurn]? = nil
     var missionAudio: String? = nil
     var printablePdf: String? = nil
     var previewImages: [String]? = nil
     var cloudStarterZh: String? = nil
     var paperGuideZh: String? = nil
+    var paperImage: String? = nil
+    var pageRegions: [PowerUpPageRegion]? = nil
     var wordChoices: [String]? = nil
 }
 
@@ -337,6 +367,28 @@ func renderFlashcards(_ range: ClosedRange<Int>, into cardsDir: URL) {
     }
 }
 
+// The same printed page may support several different tasks. Assign the framing
+// by stable card and item IDs, never by a lesson's current position.
+let framingFile = repoRoot.appendingPathComponent("scripts/powerup-units/page-regions.json")
+var framing = try JSONDecoder().decode([String: [PowerUpPageRegion]].self, from: Data(contentsOf: framingFile))
+
+func applyFraming(to unit: inout PowerUpUnit) {
+    for i in unit.lessons.indices {
+        for j in unit.lessons[i].cards.indices {
+            let card = unit.lessons[i].cards[j]
+            guard let regions = framing.removeValue(forKey: card.id) else { continue }
+            var paths = Set((card.pageImages ?? []) + (card.previewImages ?? []))
+            if let page = card.referenceImage { paths.insert(page) }
+            paths.formUnion((card.readItems ?? []).compactMap(\.image))
+            paths.formUnion((card.sentenceItems ?? []).compactMap(\.image))
+            for area in regions {
+                guard area.isValid, paths.contains(area.image) else { fail("Wrong page region for \(card.id)") }
+            }
+            unit.lessons[i].cards[j].pageRegions = regions
+        }
+    }
+}
+
 func verifyUnit(_ unit: PowerUpUnit, in unitDir: URL) -> Int {
     func checkFile(_ rel: String?) {
         guard let rel, !rel.isEmpty else { return }
@@ -373,11 +425,12 @@ func verifyUnit(_ unit: PowerUpUnit, in unitDir: URL) -> Int {
             if card.type == "flashcardSpeak" {
                 fail("Legacy duplicate flashcardSpeak card found in \(lesson.id): \(card.id)")
             }
+            guard card.activityMode != "selfEval" else { fail("Retired self-evaluation in \(lesson.id)") }
             checkFile(card.videoFile); checkFile(card.vttFile); checkFile(card.altAudioFile)
             card.pageImages?.forEach { checkFile($0) }
             card.audioTracks?.forEach { t in checkFile(t.file); checkSlice(t.audioStart, t.audioEnd, ctx: t.id) }
             card.hotspots?.forEach { h in checkFile(h.audio); checkSlice(h.audioStart, h.audioEnd, ctx: h.id) }
-            checkFile(card.chantAudio); checkFile(card.referenceImage)
+            checkFile(card.chantAudio); checkFile(card.referenceImage); checkFile(card.paperImage)
             checkFile(card.activityAudio); checkFile(card.activityAudio2)
             card.items?.forEach { item in
                 guard questionIDs.insert(item.id).inserted else { fail("Duplicate question \(item.id)") }
@@ -394,10 +447,17 @@ func verifyUnit(_ unit: PowerUpUnit, in unitDir: URL) -> Int {
                 checkSlice(item.audioStart, item.audioEnd, ctx: item.id)
             }
             card.pairs?.forEach { pair in checkFile(pair.leftImage); checkFile(pair.rightImage) }
-            card.evalImages?.forEach { checkFile($0) }
             card.readItems?.forEach { r in checkFile(r.image); checkFile(r.audio); checkSlice(r.audioStart, r.audioEnd, ctx: r.id) }
             card.spellItems?.forEach { s in checkFile(s.image); checkFile(s.audio); checkSlice(s.audioStart, s.audioEnd, ctx: s.id) }
             card.sentenceItems?.forEach { s in checkFile(s.image); checkFile(s.audio); checkSlice(s.audioStart, s.audioEnd, ctx: s.id) }
+            var priorEnd = 0.0
+            for turn in card.replyTurns ?? [] {
+                checkSlice(turn.audioStart, turn.audioEnd, ctx: card.id)
+                guard card.type == "rolePlayMission", !turn.questionEn.isEmpty, !turn.sampleEn.isEmpty,
+                      (turn.audioStart == nil) == (card.missionAudio == nil),
+                      (turn.audioStart ?? 0) >= priorEnd else { fail("Invalid question in \(card.id)") }
+                priorEnd = turn.audioEnd ?? 0
+            }
             checkFile(card.missionAudio); checkFile(card.printablePdf)
             card.previewImages?.forEach { checkFile($0) }
         }
@@ -406,13 +466,13 @@ func verifyUnit(_ unit: PowerUpUnit, in unitDir: URL) -> Int {
 }
 
 // Paper activities use individual pages. Never export unrelated units or teacher keys.
-func renderSupplement(_ data: Data, names: [String], into directory: URL) {
+func renderSupplement(_ data: Data, names: [String], into directory: URL, clockwise: Bool = false) {
     guard let document = PDFDocument(data: data), document.pageCount == names.count else {
         fail("Unexpected page count for \(names)")
     }
     for (index, name) in names.enumerated() {
         guard let page = document.page(at: index) else { fail("Missing worksheet \(name)") }
-        renderPDFPage(page, to: directory.appendingPathComponent("pages/\(name).jpg"))
+        renderPDFPage(page, to: directory.appendingPathComponent("pages/\(name).jpg"), clockwise: clockwise)
         savePrintable(document, pages: [index], name: name, into: directory)
     }
 }
@@ -451,11 +511,6 @@ func question(_ id: String, _ english: String, _ chinese: String, choices: [Stri
 }
 
 let numbers = ["1", "2", "3", "4", "5", "6"]
-let faces = (1...4).map { "cards/cameron-eval-\($0).jpg" }
-func openingActivity(_ id: String, guide: String) -> PowerUpCard {
-    PowerUpCard(id: id, type: "officialActivity", titleEn: "How do you feel?", titleZh: "开课前的心情",
-                lilyGuideZh: guide, activityMode: "selfEval", evalImages: faces)
-}
 
 func activity(_ id: String, _ english: String, _ chinese: String, guide: String, page: String,
               mode: String = "chooseNumber", track: String? = nil, printable: Bool = false,
@@ -489,11 +544,6 @@ func speakAbout(_ id: String, _ english: String, _ chinese: String, guide: Strin
     PowerUpCard(id: id, type: "rolePlayMission", titleEn: english, titleZh: chinese, lilyGuideZh: guide,
                 referenceImage: previews == nil ? nil : "pages/\(page).jpg", speakingPromptsEn: prompts, printablePdf: "docs/\(page).pdf",
                 previewImages: previews ?? ["pages/\(page).jpg"], paperGuideZh: paper)
-}
-
-func exportFaces(into directory: URL) {
-    renderDetails(abDoc, page: 17, into: directory, prefix: "cameron-eval",
-                  regions: (0..<4).map { CGRect(x: 0.085 + 0.215 * Double($0), y: 0.755, width: 0.205, height: 0.165) })
 }
 
 // MARK: - Export UNIT 0 (Hello, PB/AB p.4–7)
@@ -564,7 +614,6 @@ let unit0Vocab: [PowerUpFlashcard] = [
     PowerUpFlashcard(id: "fc-19", number: 19, group: "character", word: "Cameron", zh: "小橘猫卡梅隆", image: "cards/fc-19.jpg", audio: nil, audioStart: nil, audioEnd: nil),
 ]
 
-exportFaces(into: u0Cards)
 savePrintable(abDoc, pages: [5], name: "ab-05", into: u0Dir)
 // AB 7 shows an orange cat. The generic cat flashcard is grey.
 renderDetails(pbDoc, page: 5, into: u0Cards, prefix: "orange-cat",
@@ -581,7 +630,7 @@ let soundCues: [(String, String, Clip)] = [
     ("book", "翻书", (24.6, 30.5)), ("boat", "船", (31.7, 38.9))
 ]
 let soundGame = activity("hello-sounds", "Listen and point · PB 5", "听声音找物品",
-    guide: "听一听，在上面一排图中找出发声的物品。", page: "pb-05", mode: "listenAndFind", track: "pb-0.02",
+    guide: "听一听，找出发出声音的东西。", page: "pb-05", mode: "listenAndFind", track: "pb-0.02",
     items: soundCues.enumerated().map { i, cue in
         question("sound-\(i)", "Sound \(i + 1)", "你听到了什么？",
                  choices: ["bird", "bus", "boat", "book", "cat"], answer: cue.0, feedback: "听出来了，是\(cue.1)的声音。",
@@ -646,7 +695,6 @@ let unit0Lessons: [PowerUpLesson] = [
         outcomeZh: "会问候、介绍自己和道别，能指认吉姆一家。",
         lilyOpeningZh: "欢迎登船！先点画面里的人物听他们用英文打招呼，再依次完成词句朗读、单词拼写和句型拼装！",
         cards: [
-            openingActivity("hello-start", guide: "挥挥手，试着用英语打招呼。选一只和你心情一样的小猫吧。"),
             PowerUpCard(
                 id: "u00-l01-c1", type: "pageExplore",
                 titleEn: "Listen and point (PB p.4)", titleZh: "点图听英文 · 认识水上咖啡船一家",
@@ -738,7 +786,7 @@ let unit0Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u00-l02-c2", type: "pageExplore",
                 titleEn: "Listen and point (PB p.5)", titleZh: "点图听读 · 5 个高频词与真实音效",
-                lilyGuideZh: "点画面上方 5 个圆圈会直接读出英文单词，也可以播放 0.02 猜猜听到了什么音效！",
+                lilyGuideZh: "点圆圈听物品的英文名字，再听原声猜猜是什么声音。",
                 pageImages: ["pages/pb-05.jpg"],
                 audioTracks: [
                     PowerUpAudioTrack(id: "pb-0.02", titleEn: "0.02 Sound effects", titleZh: "听 5 种真实音效", file: "audio/pb-0.02.mp3", scriptEn: "[bus, bird, cat, book, boat]"),
@@ -935,7 +983,7 @@ let unit0Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u00-l04-c5", type: "officialActivity",
                 titleEn: "Listen and choose ✓ or ✗ (AB p.7 Act 1)", titleZh: "物品颜色说对了吗？（6 题）",
-                lilyGuideZh: "对照 AB p.7 上方的 6 幅彩色物品图，听录音判断描述的颜色对不对！",
+                lilyGuideZh: "听录音，看看说的颜色和图里的一样吗？",
                 activityMode: "tickOrCross", referenceImage: "pages/ab-07.jpg", activityAudio: "audio/ab-0.02.mp3",
                 items: [
                     PowerUpActivityItem(id: "u0-ab7t-1", promptEn: "1. The bus", promptZh: "例题 · 第 1 幅图的颜色和录音一样吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "判断正确！图里的公交车是红色的。", audioStart: 0.75, audioEnd: 5.00),
@@ -986,7 +1034,7 @@ let unit0Lessons: [PowerUpLesson] = [
     ),
 ]
 
-let unit0 = PowerUpUnit(
+var unit0 = PowerUpUnit(
     id: "unit-00",
     courseID: "powerup-0",
     unitNumber: 0,
@@ -1038,7 +1086,6 @@ func exportClassroom(unit: Int, pages: ClosedRange<Int>, pbCount: Int, abCount: 
         renderPDFPage(abPage, to: directory.appendingPathComponent("pages/ab-\(tag).jpg"))
     }
     let cards = directory.appendingPathComponent("cards")
-    exportFaces(into: cards)
     renderFlashcards(flashcards, into: cards)
     for (index, role) in videoRoles.enumerated() {
         let stem = "Unit \(unit)/Power Up Second Edition 0_0\(index + 1)_U\(unit)_\(role.0)_video"
@@ -1226,7 +1273,7 @@ let people: [(Double, Double, String)] = [
 renderDetails(pbDoc, page: 15, into: cardsDir, prefix: "person",
               regions: people.map { CGRect(x: $0.0 - 0.033, y: $0.1 - 0.029, width: 0.066, height: 0.058) })
 let treeMatch = activity("tree-match", "Look and match · PB 15", "照片和家庭树",
-    guide: "看下方合照，找出头像在家庭树的哪一层。", page: "pb-15", mode: "pictureMatch",
+    guide: "看合照，找出头像在家庭树的哪一层。", page: "pb-15", mode: "pictureMatch",
     printable: true, items: [0, 6, 2, 1, 5, 3, 7, 4].map { i in
         let rows = ["上层", "中层", "下层"]
         let row = rows[i < 2 ? 0 : i < 4 ? 1 : 2]
@@ -1328,7 +1375,6 @@ let unit1Lessons: [PowerUpLesson] = [
         outcomeZh: "看动画、点读咖啡船新朋友、读准并拼写 man, woman, boy, girl, family，完成 AB p.8 涂色。",
         lilyOpeningZh: "看看咖啡船上都有谁，跟着节奏说一说。",
         cards: [
-            openingActivity("family-start", guide: "你会问朋友的名字和年龄吗？选一只小猫，告诉我你现在的心情。"),
             PowerUpCard(
                 id: "u01-l01-c1", type: "videoPlayer",
                 titleEn: "Vocabulary 1 Chant Animation", titleZh: "韵律动画 · 拍手学 5 词",
@@ -1430,27 +1476,32 @@ let unit1Lessons: [PowerUpLesson] = [
             ),
             PowerUpCard(
                 id: "u01-l02-c3", type: "officialActivity",
-                titleEn: "Listen and number (AB p.9 Act 1)", titleZh: "听对话给四幅图编号（4 题）",
-                lilyGuideZh: "对照 AB p.9 上方的 4 幅彩色对话图，听当前这一段录音，选出它在说哪一幅图！",
-                activityMode: "chooseNumber", referenceImage: "pages/ab-09.jpg", activityAudio: "audio/ab-1.02.mp3",
+                titleEn: "Listen to the questions and answers · AB 9", titleZh: "问名字，还是问年龄？",
+                lilyGuideZh: "听前两段，分清在问什么。再听后两段，说说小朋友几岁。",
+                activityMode: "listenAndFind", referenceImage: "pages/ab-09.jpg", activityAudio: "audio/ab-1.02.mp3",
                 items: [
-                    PowerUpActivityItem(id: "ab9n-1", promptEn: "Recording 1", promptZh: "例题 · 第 1 段对应哪幅图？", image: nil, options: positions, optionImages: nil, correctIndex: 1, feedbackZh: "答对啦！右上蓝底图是吉姆和马特（编号 1）。", audioStart: 0.65, audioEnd: 11.20),
-                    PowerUpActivityItem(id: "ab9n-2", promptEn: "Recording 2", promptZh: "第 2 段对应哪幅图？", image: nil, options: positions, optionImages: nil, correctIndex: 3, feedbackZh: "找准啦！右下黄底图是珍妮和安娜（编号 2）。", audioStart: 14.25, audioEnd: 22.80),
-                    PowerUpActivityItem(id: "ab9n-3", promptEn: "Recording 3", promptZh: "第 3 段对应哪幅图？", image: nil, options: positions, optionImages: nil, correctIndex: 2, feedbackZh: "没错！左下紫底图是吉姆和珍妮（编号 3）。", audioStart: 25.90, audioEnd: 36.90),
-                    PowerUpActivityItem(id: "ab9n-4", promptEn: "Recording 4", promptZh: "第 4 段对应哪幅图？", image: nil, options: positions, optionImages: nil, correctIndex: 0, feedbackZh: "答对了！左上绿底图是吉姆和安娜（编号 4）。", audioStart: 40.15, audioEnd: 47.70),
-                ]
+                    question("ab9-talk-1", "", "例题 · 听对话，问的是什么？", choices: ["名字", "年龄"], answer: "名字",
+                             feedback: "What’s your name? 问的是名字。", clip: (0.65, 11.2)),
+                    question("ab9-talk-2", "", "这次问的是什么？", choices: ["名字", "年龄"], answer: "年龄",
+                             feedback: "How old are you? 问的是年龄。", clip: (14.25, 22.8)),
+                    question("ab9-talk-3", "", "两个人说自己都是几岁？", choices: ["4", "5", "6"], answer: "5",
+                             feedback: "两个人都说 five，都是五岁。", clip: (25.9, 36.9)),
+                    question("ab9-talk-4", "", "回答问题的小朋友几岁了？", choices: ["4", "5", "6"], answer: "6",
+                             feedback: "I’m six. 我六岁了。", clip: (40.15, 47.7))
+                ],
+                paperGuideZh: "熟悉人物后，也可以给原页上的四幅对话图标号。"
             ),
             PowerUpCard(
                 id: "u01-l02-c4", type: "officialActivity",
                 titleEn: "Listen and choose ✓ or ✗ (AB p.9 Act 2)", titleZh: "年龄牌举对了吗？（5 题）",
-                lilyGuideZh: "逐题听每人自己的报数录音，判断手里举的数字牌对不对！",
+                lilyGuideZh: "对照题目里的数字，听小朋友说自己几岁。一样选勾，不一样选叉。",
                 activityMode: "tickOrCross", referenceImage: "pages/ab-09.jpg", activityAudio: "audio/ab-1.03.mp3",
                 items: [
-                    PowerUpActivityItem(id: "ab9-jim", promptEn: "1. Jim holds 3", promptZh: "例题 · 录音里的年龄和举牌的数字相同吗？", image: "cards/fc-13.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "判断正确！吉姆五岁，不是三岁。", audioStart: 0.75, audioEnd: 5.30),
-                    PowerUpActivityItem(id: "ab9-jenny", promptEn: "2. Jenny holds 5", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-14.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "答对啦！珍妮五岁。", audioStart: 6.65, audioEnd: 11.45),
-                    PowerUpActivityItem(id: "ab9-matt", promptEn: "3. Matt holds 2", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-16.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "对啦！马特四岁，不是两岁。", audioStart: 12.80, audioEnd: 17.30),
-                    PowerUpActivityItem(id: "ab9-anna", promptEn: "4. Anna holds 6", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-15.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "真棒！安娜六岁。", audioStart: 18.60, audioEnd: 22.80),
-                    PowerUpActivityItem(id: "ab9-cameron", promptEn: "5. Cameron holds 4", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-19.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "答对了！卡梅隆才一岁呢。", audioStart: 24.05, audioEnd: 28.50),
+                    PowerUpActivityItem(id: "ab9-jim", promptEn: "3", promptZh: "例题 · 录音里的年龄和举牌的数字相同吗？", image: "cards/fc-13.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "判断正确！吉姆五岁，不是三岁。", audioStart: 0.75, audioEnd: 5.30),
+                    PowerUpActivityItem(id: "ab9-jenny", promptEn: "5", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-14.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "答对啦！珍妮五岁。", audioStart: 6.65, audioEnd: 11.45),
+                    PowerUpActivityItem(id: "ab9-matt", promptEn: "2", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-16.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "对啦！马特四岁，不是两岁。", audioStart: 12.80, audioEnd: 17.30),
+                    PowerUpActivityItem(id: "ab9-anna", promptEn: "6", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-15.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "真棒！安娜六岁。", audioStart: 18.60, audioEnd: 22.80),
+                    PowerUpActivityItem(id: "ab9-cameron", promptEn: "4", promptZh: "录音里的年龄和举牌的数字相同吗？", image: "cards/fc-19.jpg", options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "答对了！卡梅隆才一岁呢。", audioStart: 24.05, audioEnd: 28.50),
                 ]
             ),
             PowerUpCard(
@@ -1477,8 +1528,11 @@ let unit1Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u01-l02-c6", type: "rolePlayMission",
                 titleEn: "Talk to Cameron (PB p.9)", titleZh: "开口任务 · 和小猫卡梅隆聊聊天",
-                lilyGuideZh: "先听卡梅隆问你名字和年龄，再按麦克风大声回答它！",
-                speakingPromptsEn: ["Hello, Cameron!", "My name's ...", "I'm five."],
+                lilyGuideZh: "听卡梅隆问你叫什么、几岁了。每次回答一个问题，可以用喜欢的名字。",
+                replyTurns: [
+                    PowerUpReplyTurn(questionEn: "What's your name?", sampleEn: "My name's Sam.", audioStart: 12.13, audioEnd: 14.4),
+                    PowerUpReplyTurn(questionEn: "How old are you?", sampleEn: "I'm six.", audioStart: 19.83, audioEnd: 22.54)
+                ],
                 missionAudio: "audio/pb-1.06.mp3",
                 previewImages: ["cards/fc-19.jpg"],
                 cloudStarterZh: "我刚学完 Power Up 0 第一单元第 2 课，能像小猫 Cameron 一样用简单的英文问问我的名字和年龄吗？"
@@ -1540,7 +1594,7 @@ let unit1Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u01-l03-c4", type: "officialActivity",
                 titleEn: "Listen and number (AB p.10 Act 1)", titleZh: "给四张家庭照编号（4 题）",
-                lilyGuideZh: "对照 AB p.10 上方的 4 张家庭照，听当前这一句录音选出说的是哪一张！",
+                lilyGuideZh: "听家人和物品的描述，选出对应的照片。",
                 activityMode: "chooseNumber", referenceImage: "pages/ab-10.jpg", activityAudio: "audio/ab-1.04.mp3",
                 items: [
                     PowerUpActivityItem(id: "ab10n-1", promptEn: "Recording 1", promptZh: "例题 · 第 1 段对应哪幅图？", image: nil, options: positions, optionImages: nil, correctIndex: 2, feedbackZh: "答对啦！左下是爸爸和橘猫（编号 1）。", audioStart: 7.65, audioEnd: 13.60),
@@ -1551,17 +1605,17 @@ let unit1Lessons: [PowerUpLesson] = [
             ),
             PowerUpCard(
                 id: "u01-l03-c5", type: "officialActivity",
-                titleEn: "Who is in Jim's family? (AB p.10 Act 2)", titleZh: "找出吉姆的家人和宠物",
-                lilyGuideZh: "听吉姆介绍家人和宠物，选出他说到的四位。",
+                titleEn: "Who is in Jim's family? (AB p.10 Act 2)", titleZh: "听称呼，找家人和宠物",
+                lilyGuideZh: "听一听，选出录音里提到的四个称呼。",
                 activityMode: "multiPick", referenceImage: "pages/ab-10.jpg", activityAudio: "audio/ab-1.05.mp3",
                 items: [
-                    PowerUpActivityItem(id: "jim-dad", promptEn: "Mr Friendly", promptZh: "弗兰德利先生", image: "cards/fc-18.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
-                    PowerUpActivityItem(id: "jim-matt", promptEn: "Matt", promptZh: "马特", image: "cards/fc-16.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
-                    PowerUpActivityItem(id: "jim-self", promptEn: "Jim", promptZh: "吉姆", image: "cards/fc-13.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
-                    PowerUpActivityItem(id: "jim-anna", promptEn: "Anna", promptZh: "安娜", image: "cards/fc-15.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
-                    PowerUpActivityItem(id: "jim-sister", promptEn: "Jenny", promptZh: "珍妮", image: "cards/fc-14.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
-                    PowerUpActivityItem(id: "jim-pet", promptEn: "Cameron", promptZh: "卡梅隆", image: "cards/fc-19.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
-                    PowerUpActivityItem(id: "jim-mum", promptEn: "Mrs Friendly", promptZh: "弗兰德利太太", image: "cards/fc-17.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "jim-dad", promptEn: "dad", promptZh: "爸爸", image: "cards/fc-32.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "jim-matt", promptEn: "boy", promptZh: "男孩", image: "cards/fc-26.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "jim-self", promptEn: "brother", promptZh: "兄弟", image: "cards/fc-31.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "jim-anna", promptEn: "girl", promptZh: "女孩", image: "cards/fc-28.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "jim-sister", promptEn: "sister", promptZh: "姐妹", image: "cards/fc-35.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "jim-pet", promptEn: "pet", promptZh: "宠物", image: "cards/fc-34.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
+                    PowerUpActivityItem(id: "jim-mum", promptEn: "mum", promptZh: "妈妈", image: "cards/fc-33.jpg", options: [], optionImages: nil, correctIndex: 0, feedbackZh: ""),
                 ],
                 multiPickTargetIDs: ["jim-dad", "jim-sister", "jim-pet", "jim-mum"]
             ),
@@ -1589,7 +1643,7 @@ let unit1Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u01-l04-c2", type: "officialActivity",
                 titleEn: "Listen and point (PB p.11 Act 2)", titleZh: "听年龄，找图号",
-                lilyGuideZh: "听听说的是哪个小朋友，找到上面的头像，说出图号。",
+                lilyGuideZh: "听听是男孩还是女孩、几岁了，再找衣服上有这个数字的人。",
                 activityMode: "chooseNumber", referenceImage: "pages/pb-11.jpg", activityAudio: "audio/pb-1.10.mp3",
                 items: [
                     PowerUpActivityItem(id: "pb10-1", promptEn: "1. Which picture?", promptZh: "听年龄和人物，选出对应的图号。", image: nil, options: ["4", "3", "2", "1"], optionImages: nil, correctIndex: 0, feedbackZh: "答对啦！Look at this boy. He's six.", audioStart: 0.85, audioEnd: 4.40),
@@ -1611,21 +1665,21 @@ let unit1Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u01-l04-c4", type: "officialActivity",
                 titleEn: "Look, listen and say yes or no (PB p.11 Act 4)", titleZh: "教材练习 4 · 6 句快问快答判对错",
-                lilyGuideZh: "回想刚才两张照片里的孩子几岁了，再听听录音，说对了吗？",
+                lilyGuideZh: "照片里的男孩四岁，女孩六岁。听听录音说得对不对。",
                 activityMode: "tickOrCross", referenceImage: "pages/pb-11.jpg", activityAudio: "audio/pb-1.12.mp3",
                 items: [
-                    PowerUpActivityItem(id: "pb11-q1", promptEn: "Sentence 1", promptZh: "听到的年龄和上一题照片里的人相符吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "判断正确！萨姆是四岁。", audioStart: 0.55, audioEnd: 4.85),
-                    PowerUpActivityItem(id: "pb11-q2", promptEn: "Sentence 2", promptZh: "听到的年龄和上一题照片里的人相符吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "判断正确！萨姆不是六岁。", audioStart: 8.00, audioEnd: 13.05),
-                    PowerUpActivityItem(id: "pb11-q3", promptEn: "Sentence 3", promptZh: "听到的年龄和上一题照片里的人相符吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "答对啦！萨姆正好四岁。", audioStart: 16.10, audioEnd: 21.00),
-                    PowerUpActivityItem(id: "pb11-q4", promptEn: "Sentence 4", promptZh: "听到的年龄和上一题照片里的人相符吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "没错！金就是六岁。", audioStart: 24.10, audioEnd: 29.20),
-                    PowerUpActivityItem(id: "pb11-q5", promptEn: "Sentence 5", promptZh: "听到的年龄和上一题照片里的人相符吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "很棒！金不是两岁。", audioStart: 32.30, audioEnd: 37.00),
-                    PowerUpActivityItem(id: "pb11-q6", promptEn: "Sentence 6", promptZh: "听到的年龄和上一题照片里的人相符吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "小女孩六岁了。", audioStart: 40.20, audioEnd: 45.10),
+                    PowerUpActivityItem(id: "pb11-q1", promptEn: "Sentence 1", promptZh: "男孩 4 岁，女孩 6 岁。录音说得对吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "判断正确！萨姆是四岁。", audioStart: 0.55, audioEnd: 4.85),
+                    PowerUpActivityItem(id: "pb11-q2", promptEn: "Sentence 2", promptZh: "男孩 4 岁，女孩 6 岁。录音说得对吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "判断正确！萨姆不是六岁。", audioStart: 8.00, audioEnd: 13.05),
+                    PowerUpActivityItem(id: "pb11-q3", promptEn: "Sentence 3", promptZh: "男孩 4 岁，女孩 6 岁。录音说得对吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "答对啦！萨姆正好四岁。", audioStart: 16.10, audioEnd: 21.00),
+                    PowerUpActivityItem(id: "pb11-q4", promptEn: "Sentence 4", promptZh: "男孩 4 岁，女孩 6 岁。录音说得对吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 0, feedbackZh: "没错！金就是六岁。", audioStart: 24.10, audioEnd: 29.20),
+                    PowerUpActivityItem(id: "pb11-q5", promptEn: "Sentence 5", promptZh: "男孩 4 岁，女孩 6 岁。录音说得对吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "很棒！金不是两岁。", audioStart: 32.30, audioEnd: 37.00),
+                    PowerUpActivityItem(id: "pb11-q6", promptEn: "Sentence 6", promptZh: "男孩 4 岁，女孩 6 岁。录音说得对吗？", image: nil, options: ["✓", "✗"], optionImages: nil, correctIndex: 1, feedbackZh: "小女孩六岁了。", audioStart: 40.20, audioEnd: 45.10),
                 ]
             ),
             PowerUpCard(
                 id: "u01-l04-c5", type: "officialActivity",
                 titleEn: "Listen and choose the right person (AB p.11 Act 1)", titleZh: "听否定句选出正确家人（4 题）",
-                lilyGuideZh: "对照 AB p.11 上方 4 组人物，注意听 This isn't... This is... 选出真正打 ✓ 的那一位！",
+                lilyGuideZh: "听清楚哪一位才是录音介绍的家人，在每组图里选一个。",
                 activityMode: "chooseNumber", referenceImage: "pages/ab-11.jpg", activityAudio: "audio/ab-1.06.mp3",
                 items: [
                     PowerUpActivityItem(id: "ab11t-1", promptEn: "1. Left (mum) or Right (sister)?", promptZh: "例题 · 录音说的是左边妈妈还是右边姐妹？", image: nil, options: ["左 · mum", "右 · sister"], optionImages: nil, correctIndex: 1, feedbackZh: "答对啦！This isn't my mum, this is my sister.", audioStart: 0.60, audioEnd: 7.50),
@@ -1722,7 +1776,7 @@ let unit1Lessons: [PowerUpLesson] = [
     PowerUpLesson(
         id: "u01-l06", order: 6, kind: "literature2", badge: "Literature · Part 2",
         title: "Happy & Worried · Act it out", titleZh: "开心和担心", pbPage: 13, abPage: 13,
-        outcomeZh: "识别 happy / worried，完整通关 AB p.13 听音辨物（1.08）与涂色（1.09），完成角色扮演与中期自评。",
+        outcomeZh: "识别 happy / worried，完整通关 AB p.13 听音辨物（1.08）与涂色（1.09），完成角色扮演。",
         lilyOpeningZh: "看看谁开心，谁在担心。猜一猜物品，再选出它的颜色。",
         cards: [
             PowerUpCard(
@@ -1782,13 +1836,6 @@ let unit1Lessons: [PowerUpLesson] = [
                 missionAudio: nil, previewImages: ["pages/pb-13.jpg"],
                 cloudStarterZh: "我刚听完 Home time 放学故事，想和你一起分角色演一演最后见到家人的那一幕！"
             ),
-            PowerUpCard(
-                id: "u01-l06-c5", type: "officialActivity",
-                titleEn: "Mid-unit Self-evaluation", titleZh: "单元中期小自评 · 给自己击个掌",
-                lilyGuideZh: "已经学完一半啦！选一只代表你现在心情的卡梅隆吧。",
-                activityMode: "selfEval",
-                evalImages: ["cards/cameron-eval-1.jpg", "cards/cameron-eval-2.jpg", "cards/cameron-eval-3.jpg", "cards/cameron-eval-4.jpg"]
-            )
         ]
     ),
 
@@ -1818,18 +1865,18 @@ let unit1Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u01-l07-c2", type: "officialActivity",
                 titleEn: "Listen and match initial sounds (PB p.14)", titleZh: "同首音连连看",
-                lilyGuideZh: "听录音，先点左边的人物，再点右边开头声音一样的图片！",
+                lilyGuideZh: "左边从上到下是卡梅隆、马特和哥哥。听一听，找出开头声音一样的词。",
                 activityMode: "matchPairs", referenceImage: "pages/pb-14.jpg", activityAudio: "audio/pb-1.16.mp3",
                 pairs: [
                     PowerUpMatchPair(id: "mp-c", leftEn: "Cameron", leftImage: "cards/fc-19.jpg", rightEn: "café", rightImage: nil),
                     PowerUpMatchPair(id: "mp-m", leftEn: "Matt", leftImage: "cards/fc-16.jpg", rightEn: "mum", rightImage: "cards/fc-33.jpg"),
                     PowerUpMatchPair(id: "mp-b", leftEn: "brother", leftImage: "cards/fc-13.jpg", rightEn: "book", rightImage: "cards/fc-23.jpg"),
-                ]
+                ], pictureOnlySide: "left"
             ),
             PowerUpCard(
                 id: "u01-l07-c3", type: "officialActivity",
                 titleEn: "Listen to sounds and choose the picture (AB p.14 Act 1)", titleZh: "听声音选图片编号（6 题）",
-                lilyGuideZh: "对照 AB p.14 上方 1 到 6 号小图，听当前这一段音效选出对应图片编号！",
+                lilyGuideZh: "听一段声音，选出对应的小图编号。",
                 activityMode: "chooseNumber", referenceImage: "pages/ab-14.jpg", activityAudio: "audio/ab-1.10.mp3",
                 items: [
                     PowerUpActivityItem(id: "ab14s-1", promptEn: "Sound 1", promptZh: "第 1 段声音对应哪号图？", image: nil, options: ["1", "2", "3", "4", "5", "6"], optionImages: nil, correctIndex: 4, feedbackZh: "答对啦！是 5 号小鸟（a bird）。", audioStart: 0.50, audioEnd: 8.00),
@@ -1852,13 +1899,13 @@ let unit1Lessons: [PowerUpLesson] = [
             PowerUpCard(
                 id: "u01-l07-c4", type: "officialActivity",
                 titleEn: "Listen and match silhouettes (AB p.14 Act 2)", titleZh: "听首音连影子",
-                lilyGuideZh: "听每组开头声音对应哪位主角，点左边的图，再选右边配对的图。",
+                lilyGuideZh: "先选左边的开头音，再找右边对应的图。",
                 activityMode: "matchPairs", referenceImage: "pages/ab-14.jpg", activityAudio: "audio/ab-1.12.mp3",
                 pairs: [
                     PowerUpMatchPair(id: "ab14-c", leftEn: "c - c - c", leftImage: nil, rightEn: "cat", rightImage: "cards/fc-25.jpg"),
                     PowerUpMatchPair(id: "ab14-b", leftEn: "b - b - b", leftImage: nil, rightEn: "boy", rightImage: "cards/fc-26.jpg"),
                     PowerUpMatchPair(id: "ab14-m", leftEn: "m - m - m", leftImage: nil, rightEn: "mum", rightImage: "cards/fc-33.jpg"),
-                ]
+                ], pictureOnlySide: "right"
             ),
             PowerUpCard(
                 id: "u01-l07-c5", type: "wordSpell",
@@ -1944,7 +1991,7 @@ let unit1Lessons: [PowerUpLesson] = [
                     PowerUpSpellItem(id: "sp-u1-grandpa", word: "grandpa", hintZh: "爷爷/外公（7 个字母）", sentenceFrameEn: "This is my ____.", image: "pages/pb-15.jpg", audio: nil),
                 ]
             ),
-            speakAbout("tree-draw", "My family", "我和我的家人", guide: "看看上面的两张家庭照。试着说说自己，再介绍家人。",
+            speakAbout("tree-draw", "My family", "我和我的家人", guide: "看这棵家庭树，先说说自己，再介绍家人。",
                page: "ab-15", prompts: ["This is me.", "This is my family."],
                paper: "在紫圈里画自己，添上家人，再把家庭树介绍给朋友。"),
             PowerUpCard(
@@ -1963,8 +2010,8 @@ let unit1Lessons: [PowerUpLesson] = [
     PowerUpLesson(
         id: "u01-l09", order: 9, kind: "story", badge: "Story",
         title: "The Friendly Family", titleZh: "抢鱼风波", pbPage: 16, abPage: 16,
-        outcomeZh: "看懂 6 格动画故事，逐格点读台词，通关 AB p.16 听台词辨说话人并朗读配音。",
-        lilyOpeningZh: "最搞笑的抢鱼动画来啦！大屏看完故事，点读六格漫画，猜猜台词是谁说的，再来给卡梅隆配音！",
+        outcomeZh: "看懂 6 格动画故事，逐格点读台词，听懂 AB p.16 的台词并朗读配音。",
+        lilyOpeningZh: "最搞笑的抢鱼动画来啦！大屏看完故事，点读六格漫画，听懂对话里的意思，再来给卡梅隆配音！",
         cards: [
             PowerUpCard(
                 id: "u01-l09-c1", type: "videoPlayer",
@@ -1990,15 +2037,20 @@ let unit1Lessons: [PowerUpLesson] = [
             ),
             PowerUpCard(
                 id: "u01-l09-c3", type: "officialActivity",
-                titleEn: "Listen and choose. Who is it? (AB p.16)", titleZh: "4 段台词猜是谁说的",
-                lilyGuideZh: "听这句台词，选出说话的小主角！",
-                activityMode: "whoIsSpeaking", referenceImage: "pages/ab-16.jpg", activityAudio: "audio/ab-1.13.mp3",
+                titleEn: "Listen to the story · AB 16", titleZh: "听懂小猫的故事",
+                lilyGuideZh: "每段听一个细节。看看小猫，再听听大家怎么说它。",
+                activityMode: "listenAndFind", referenceImage: "pages/pb-16.jpg", activityAudio: "audio/ab-1.13.mp3",
                 items: [
-                    PowerUpActivityItem(id: "ab16-1", promptEn: "1. Who is speaking?", promptZh: "例题 · 第 1 句是谁说的？", image: nil, options: ["Jim", "Jenny", "Anna", "Matt"], optionImages: ["cards/fc-13.jpg", "cards/fc-14.jpg", "cards/fc-15.jpg", "cards/fc-16.jpg"], correctIndex: 2, feedbackZh: "答对啦！是安娜夸卡梅隆可爱。", audioStart: 0.65, audioEnd: 8.25),
-                    PowerUpActivityItem(id: "ab16-2", promptEn: "2. Who is speaking?", promptZh: "第 2 句是谁说的？", image: nil, options: ["Jenny", "Anna", "Matt", "Frida"], optionImages: ["cards/fc-14.jpg", "cards/fc-15.jpg", "cards/fc-16.jpg", "cards/fc-20.jpg"], correctIndex: 0, feedbackZh: "没错！是珍妮介绍卡梅隆。", audioStart: 11.50, audioEnd: 18.25),
-                    PowerUpActivityItem(id: "ab16-3", promptEn: "3. Who is speaking?", promptZh: "第 3 句是谁问的？", image: nil, options: ["Jim", "Matt", "Cameron", "Frida"], optionImages: ["cards/fc-13.jpg", "cards/fc-16.jpg", "cards/fc-19.jpg", "cards/fc-20.jpg"], correctIndex: 1, feedbackZh: "真准！是马特问小猫几岁了。", audioStart: 21.50, audioEnd: 25.95),
-                    PowerUpActivityItem(id: "ab16-4", promptEn: "4. Who is speaking?", promptZh: "第 4 句是谁说的？", image: nil, options: ["Jim", "Jenny", "Anna", "Cameron"], optionImages: ["cards/fc-13.jpg", "cards/fc-14.jpg", "cards/fc-15.jpg", "cards/fc-19.jpg"], correctIndex: 0, feedbackZh: "答对了！是吉姆把鱼端给卡梅隆。", audioStart: 29.35, audioEnd: 38.95),
-                ]
+                    question("ab16-meaning-1", "", "例题 · 听到的小猫是什么颜色？", choices: ["orange", "green", "blue"], answer: "orange",
+                             feedback: "An orange cat! 一只橙色的小猫。", clip: (0.65, 8.25)),
+                    question("ab16-meaning-2", "", "说话的人把小猫当作什么？", choices: ["朋友的猫", "家里的一员"], answer: "家里的一员",
+                             feedback: "He’s one of the family. 它是家里的一员。", clip: (11.5, 18.25)),
+                    question("ab16-meaning-3", "", "这句是在问小猫的什么？", choices: ["名字", "年龄"], answer: "年龄",
+                             feedback: "How old is he? 问的是年龄。", clip: (21.5, 25.95)),
+                    question("ab16-meaning-4", "", "听听回答，小猫几岁？", choices: ["1", "2", "3"], answer: "1",
+                             feedback: "He’s one. 它一岁了。", clip: (29.35, 38.95))
+                ],
+                paperGuideZh: "想挑战认声音时，可以再听原声，在练习册里找说话的人。", paperImage: "pages/ab-16.jpg"
             ),
             PowerUpCard(
                 id: "u01-l09-c4", type: "readAloud",
@@ -2028,7 +2080,7 @@ let unit1Lessons: [PowerUpLesson] = [
     PowerUpLesson(
         id: "u01-l10", order: 10, kind: "review", badge: "Review & Unit Test",
         title: "Review and Test", titleZh: "复习与测验", pbPage: 17, abPage: 17,
-        outcomeZh: "复习家人、年龄和颜色，完成拼词、听力和自评。",
+        outcomeZh: "复习家人、年龄和颜色，完成拼词和听力。",
         lilyOpeningZh: "听一听，选出物品的位置。",
         cards: [
             PowerUpCard(
@@ -2109,7 +2161,7 @@ let unit1Lessons: [PowerUpLesson] = [
                 paperGuideZh: "拿出上次的海报。左边画学过的物品、数字和颜色，右边画朋友和家人，指着图逐个说出英文。"
             ),
             activity("home-balloons", "Follow and choose · Home Booklet 2", "沿线找到气球的颜色",
-                     guide: "顺着气球的线找帽子，选出相同的颜色。再找找下方的影子对应谁。", page: "hb-02", mode: "colourPick",
+                     guide: "沿着气球的线找到帽子，选出和帽子一样的颜色。", page: "hb-02", mode: "colourPick",
                      printablePdf: "docs/home.pdf",
                      items: [(3, "blue"), (6, "yellow"), (2, "red"), (5, "orange"), (4, "purple")].map { number, colour in
                          question("hb-\(number)", "Balloon \(number)", (number == 3 ? "例题 · " : "") + "\(number) 号气球是什么颜色？",
@@ -2123,17 +2175,11 @@ let unit1Lessons: [PowerUpLesson] = [
                                   choices: ["1", "2", "3", "4", "5"], answer: String(number), feedback: "对了，小时候是 \(number) 号。")
                      }),
             PowerUpCard(
-                id: "u01-l10-c7", type: "officialActivity",
-                titleEn: "How do you feel? (AB p.17)", titleZh: "单元自评 · 选一只代表你的卡梅隆",
-                lilyGuideZh: "第一单元全部学完啦！点出最像你现在心情的小橘猫卡梅隆吧。",
-                activityMode: "selfEval", referenceImage: "pages/ab-17.jpg",
-                evalImages: ["cards/cameron-eval-1.jpg", "cards/cameron-eval-2.jpg", "cards/cameron-eval-3.jpg", "cards/cameron-eval-4.jpg"]
-            ),
-            PowerUpCard(
                 id: "u01-l10-c8", type: "rolePlayMission",
                 titleEn: "Red pet", titleZh: "绕口令和自我介绍",
                 lilyGuideZh: "试试快速说出绕口令，再用英语介绍自己和家人。",
-                speakingPromptsEn: ["red pet", "This is my family.", "Hello! My name's ..."],
+                speakingPromptsEn: ["red pet", "This is my family."],
+                replyTurns: [PowerUpReplyTurn(questionEn: "What's your name?", sampleEn: "Hello! My name's Sam.")],
                 printablePdf: "docs/home.pdf",
                 previewImages: ["pages/hb-02.jpg", "pages/hb-03.jpg"],
                 cloudStarterZh: "我刚刚通关了 Power Up 0 第一单元 Friends and family 和结课测验！你能和我一起用英文复习家人词汇和问年龄吗？",
@@ -2143,7 +2189,7 @@ let unit1Lessons: [PowerUpLesson] = [
     ),
 ]
 
-let unit1 = PowerUpUnit(
+var unit1 = PowerUpUnit(
     id: "unit-01",
     courseID: "powerup-0",
     unitNumber: 1,
@@ -2282,16 +2328,8 @@ func schoolExercise(_ id: String, _ title: String, _ zh: String, _ guide: String
     return activity(id, title, zh, guide: guide, page: page, mode: mode, track: track, printable: printPage, items: items)
 }
 
-func schoolMood(_ id: String, _ title: String, _ guide: String) -> PowerUpCard {
-    var card = openingActivity(id, guide: guide)
-    card.titleZh = title
-    return card
-}
-
-
 // PB / AB 18. The bird is a small outline on the playground wall.
 let schoolLesson1 = schoolLesson(1, "vocabulary1", "My new school", "新学校", "认识操场、教室、老师和学习用品。", [
-    openingActivity("school-start", guide: "看看书包和铅笔，你能用英语说出它们吗？选一个表情。"),
     schoolVideo(1, "At school", "校园韵律", "听到书包和铅笔时，指指自己的文具。"),
     schoolPage(18, "My new school", "找找校园里的小鸟", "听安娜介绍新学校。点一点图里的物品，看看墙边还藏着什么。",
                tracks: [recording("pb-2.01", "安娜和马特的新学校"), recording("pb-2.02", "听一听，指一指"),
@@ -2306,7 +2344,7 @@ let schoolLesson1 = schoolLesson(1, "vocabulary1", "My new school", "新学校",
         practice("school-thanks", "Thank you.", "谢谢你。")
     ], group: "vocab1"),
     schoolSpelling("vocab1", "拼出校园里的五个词"),
-    schoolExercise("school-colour", "Listen and choose the colour", "给学习用品选颜色", "在上排找到听见的物品，选颜色，再说一遍。",
+    schoolExercise("school-colour", "Listen and choose the colour", "给学习用品选颜色", "找到听见的物品，选颜色，再说一遍。",
                    page: "ab-18", mode: "colourPick", track: "ab-2.01", printPage: true, choices: colours, rows: [
         ("例题 · 铅笔是什么颜色？", "orange", (0.10, 3.5)), ("书呢？", "purple", (5.9, 9.0)),
         ("教室是什么颜色？", "yellow", (11.7, 15.1)), ("蜡笔呢？", "blue", (17.7, 20.9)), ("书包呢？", "red", (23.2, 26.2))
@@ -2321,6 +2359,18 @@ let schoolLesson1 = schoolLesson(1, "vocabulary1", "My new school", "新学校",
     ])
 ])
 
+// PB 19, the six guesses, in the same order as the option bank.
+renderDetails(pbDoc, page: 19, into: u2Dir.appendingPathComponent("cards"), prefix: "guess",
+              regions: [
+                  CGRect(x: 0.202, y: 0.251, width: 0.154, height: 0.133),
+                  CGRect(x: 0.415, y: 0.213, width: 0.150, height: 0.136),
+                  CGRect(x: 0.618, y: 0.241, width: 0.111, height: 0.098),
+                  CGRect(x: 0.260, y: 0.380, width: 0.142, height: 0.096),
+                  CGRect(x: 0.441, y: 0.387, width: 0.102, height: 0.120),
+                  CGRect(x: 0.576, y: 0.359, width: 0.187, height: 0.120)
+              ])
+let schoolGuessImages = (1...6).map { "cards/guess-\($0).jpg" }
+let schoolGuessWords = ["bags", "buses", "crayons", "books", "pencils", "birds"]
 let schoolLesson2 = schoolLesson(2, "language1", "What are they?", "它们是什么", "用复数提问并肯定或否定猜测。", [
     schoolVideo(2, "Hats for cats", "小猫戴帽子", "听听他们猜的是老鼠、小猫，还是帽子。跟着唱一遍。"),
     schoolPage(19, "What are they?", "看图说复数", "听童谣，再点图看看哪组东西有两个，哪组有三个。",
@@ -2331,15 +2381,29 @@ let schoolLesson2 = schoolLesson(2, "language1", "What are they?", "它们是什
                         point("books", "They're books.", "书", 0.33, 0.43),
                         point("pencils", "They're pencils.", "铅笔", 0.49, 0.45),
                         point("birds", "They're birds.", "小鸟", 0.666, 0.398)]),
-    schoolExercise("school-guesses", "Matt or Jim?", "谁猜的？", "听听是谁在猜。看上面的图，选出说话的人。",
-                   page: "pb-19", mode: "whoIsSpeaking", track: "pb-2.05", choices: ["Matt", "Jim"], rows: [
-        ("例题 · 谁猜是小鸟？", "Matt", (0.6, 12)), ("谁猜是巴士？", "Jim", (15.45, 31.95)),
-        ("谁猜是蜡笔？", "Matt", (35.86, 50.1)), ("谁猜是书包？", "Jim", (50.7, 65.33)),
-        ("谁猜是书？", "Matt", (65.40, 71.06)), ("谁猜是铅笔？", "Jim", (71.15, 79.5))
+    activity("school-guesses", "What are they?", "听听猜的是什么", guide: "听听小朋友猜的是哪样东西。就算没猜对，也选他说的那样。",
+             page: "pb-19", mode: "listenAndFind", track: "pb-2.05", items: [
+        question("school-object-1", "", "例题 · 小朋友猜的是什么？", choices: schoolGuessWords, answer: "birds",
+                 feedback: "Are they birds? 听到了 birds。", optionImages: schoolGuessImages, clip: (0.6, 12)),
+        question("school-object-2", "", "小朋友猜的是什么？", choices: schoolGuessWords, answer: "buses",
+                 feedback: "Are they buses? 听到了 buses。", optionImages: schoolGuessImages, clip: (15.45, 31.95)),
+        question("school-object-3", "", "小朋友猜的是什么？", choices: schoolGuessWords, answer: "crayons",
+                 feedback: "Are they crayons? 听到了 crayons。", optionImages: schoolGuessImages, clip: (35.86, 50.1)),
+        question("school-object-4", "", "小朋友猜的是什么？", choices: schoolGuessWords, answer: "bags",
+                 feedback: "Are they bags? 听到了 bags。", optionImages: schoolGuessImages, clip: (50.7, 65.33)),
+        question("school-object-5", "", "小朋友猜的是什么？", choices: schoolGuessWords, answer: "books",
+                 feedback: "Are they books? 听到了 books。", optionImages: schoolGuessImages, clip: (65.4, 71.06)),
+        question("school-object-6", "", "小朋友猜的是什么？", choices: schoolGuessWords, answer: "pencils",
+                 feedback: "Are they pencils? 听到了 pencils。", optionImages: schoolGuessImages, clip: (71.15, 79.5))
     ]),
     PowerUpCard(id: "school-cameron", type: "rolePlayMission", titleEn: "Talk to Cameron", titleZh: "和卡梅隆聊天",
-                lilyGuideZh: "回答小猫的问题，告诉它你的名字、年龄和喜欢的颜色，最后看看它身边有什么。",
-                speakingPromptsEn: ["What's your name?", "How old are you?", "What's your favourite colour?", "What are they?"],
+                lilyGuideZh: "用自己的话回答小猫。最后看看它身边有什么。",
+                replyTurns: [
+                    PowerUpReplyTurn(questionEn: "What's your name?", sampleEn: "My name's Sam.", audioStart: 11.02, audioEnd: 13.16),
+                    PowerUpReplyTurn(questionEn: "How old are you?", sampleEn: "I'm six.", audioStart: 16.62, audioEnd: 19.12),
+                    PowerUpReplyTurn(questionEn: "What's your favourite colour?", sampleEn: "My favourite colour is blue.", audioStart: 20.6, audioEnd: 23.32),
+                    PowerUpReplyTurn(questionEn: "What are they?", sampleEn: "They're birds.", audioStart: 24.76, audioEnd: 26.46)
+                ],
                 missionAudio: "audio/pb-2.06.mp3", previewImages: ["pages/pb-19.jpg"]),
     schoolReading("school-plural", "一支和好几支", [
         practice("school-one", "It's a pencil.", "这是一支铅笔。", "cards/fc-38.jpg"),
@@ -2353,7 +2417,7 @@ let schoolLesson2 = schoolLesson(2, "language1", "What are they?", "它们是什
         ("What are they?", "它们是什么？"), ("They're bags.", "它们是书包。"),
         ("Are they books?", "它们是书吗？"), ("No, they aren't.", "不是。"), ("Yes, they are.", "是的。")
     ]),
-    schoolExercise("school-number", "Listen and number", "给四幅图编号", "听录音，找出练习册上方对应的图。按听到的顺序选择图片。",
+    schoolExercise("school-number", "Listen and number", "给四幅图编号", "听一听，选出对应的图。",
                    page: "ab-19", mode: "listenAndFind", track: "ab-2.02", choices: positions, rows: [
         ("例题 · 1 号是哪幅图？", "右上", (0.35, 7.1)), ("2 号呢？", "左上", (8.2, 14.8)),
         ("3 号呢？", "左下", (15.9, 22.7)), ("4 号呢？", "右下", (23.9, 30.6))
@@ -2388,7 +2452,7 @@ let schoolLesson3 = schoolLesson(3, "vocabulary2", "In the classroom", "教室�
         practice("a-bookcase", "It's a bookcase.", "这是一个书架。", "cards/fc-42.jpg", track: "ws-05", clip: (39.36, 41.96))
     ], group: "vocab2"),
     schoolSpelling("vocab2", "拼出教室物品"),
-    schoolExercise("school-furniture-check", "Listen and check", "说对了吗？", "看上方五幅图，听到的和画的一样吗？",
+    schoolExercise("school-furniture-check", "Listen and check", "说对了吗？", "看这五幅图，听到的和画的一样吗？",
                    page: "ab-20", mode: "tickOrCross", track: "ab-2.04", choices: ticks, rows: [
         ("例题 · 图 1", "✓", (0.1, 4.6)), ("图 2", "✓", (6.9, 11.4)), ("图 3", "✗", (13.9, 19)),
         ("图 4", "✗", (21.3, 26.1)), ("图 5", "✓", (28.7, 33.5))
@@ -2413,7 +2477,7 @@ let schoolLesson3 = schoolLesson(3, "vocabulary2", "In the classroom", "教室�
 let colourAndPosition: [Clip] = [(9.1, 17.85), (18.85, 26.93), (27.53, 35.56)]
 let schoolLesson4 = schoolLesson(4, "language2", "Where is it?", "东西在哪里", "用 in、on、under 描述位置。", [
     schoolVideo(4, "Where's my bag?", "书包在哪里", "听听书包在椅子上还是后面。小鸟又在哪里？"),
-    schoolExercise("school-crayon", "Where's the crayon?", "蜡笔藏在哪幅图？", "听录音，找到上排对应的图，再大声说出图号。",
+    schoolExercise("school-crayon", "Where's the crayon?", "蜡笔藏在哪幅图？", "听录音，找到对应的图，再大声说出图号。",
                    page: "pb-21", mode: "chooseNumber", track: "pb-2.10", choices: ["1", "2", "3", "4"], rows: [
         ("第一句", "4", (0.1, 3.5)), ("第二句", "3", (5.85, 9.56)), ("第三句", "1", (12, 15.51)), ("第四句", "2", (17.9, 21.28))
     ]),
@@ -2423,9 +2487,9 @@ let schoolLesson4 = schoolLesson(4, "language2", "Where is it?", "东西在哪�
                         point("sue-book", "It's under the book.", "蓝铅笔在书下。", 0.13, 0.662),
                         point("sue-boat", "It's in the cupboard.", "小船在柜子里。", 0.515, 0.70),
                         point("sue-bag", "It's on the chair.", "书包在椅子上。", 0.312, 0.66)]),
-    schoolExercise("school-sue", "Yes or no?", "听一听，对不对？", "看苏和爸爸的图。录音跟图和刚才的故事相符吗？",
+    schoolExercise("school-sue", "Yes or no?", "听一听，对不对？", "看看苏身旁的人和物品，听听录音和图里的一样吗？",
                    page: "pb-21", mode: "tickOrCross", track: "pb-2.12", choices: ticks, rows: [
-        ("苏和谁在一起？", "✗", (0.1, 5.4)), ("绿色蜡笔的位置对吗？", "✓", (7.8, 14.1)),
+        ("录音说的那个人和图中陪着苏的人一样吗？", "✗", (0.1, 5.4)), ("绿色蜡笔的位置对吗？", "✓", (7.8, 14.1)),
         ("紫色书的位置对吗？", "✓", (16.38, 22.8)), ("铅笔的颜色对吗？", "✗", (25.25, 32.08)),
         ("书包的位置对吗？", "✗", (34.6, 40.98)), ("绿色铅笔的位置对吗？", "✓", (43.3, 49.72))
     ]),
@@ -2449,7 +2513,7 @@ let schoolLesson4 = schoolLesson(4, "language2", "Where is it?", "东西在哪�
         ("例题 · 书包里", "red", (0.26, 4.35)), ("盒子下面", "orange", (6.72, 11.05)),
         ("盒子里", "blue", (13.50, 17.33)), ("书包上面", "green", (19.76, 23.52))
     ]),
-    schoolExercise("school-lines", "Listen and choose", "物品在哪里", "看图的下半页，听清楚每件物品在哪里，选出位置。",
+    schoolExercise("school-lines", "Listen and choose", "物品在哪里", "听清楚每件物品在哪里，选出位置。",
                    page: "ab-21", mode: "listenAndFind", track: "ab-2.07", printPage: true,
                    choices: ["书包里", "椅子上", "桌子上", "椅子下", "黑板下", "桌子下"], rows: [
         ("例题 · 蜡笔", "桌子上", (0.12, 5.55)), ("铅笔", "椅子下", (7.05, 12.42)),
@@ -2509,7 +2573,7 @@ let schoolLesson5 = schoolLesson(5, "literature1", "The bird and the cat", "小�
         ("上排左图排第几？", "4", nil), ("上排中图呢？", "2", nil), ("上排右图呢？", "3", nil),
         ("下排左图呢？", "5", nil), ("例题 · 下排右图", "1", nil)
     ]),
-    schoolExercise("school-hugo-check", "Look and listen", "录音和画面一样吗？", "只看下方对应的小图，听一听，对的选勾，不对的选叉。",
+    schoolExercise("school-hugo-check", "Look and listen", "录音和画面一样吗？", "听一听，对照每幅图，一样选勾，不一样选叉。",
                    page: "ab-22", mode: "tickOrCross", track: "ab-2.08", choices: ticks, rows: [
         ("例题 · 门边的猫", "✗", (0.18, 4.1)), ("图 1", "✗", (6.53, 12.1)), ("图 2", "✗", (14.5, 20.5)),
         ("图 3", "✓", (22.95, 28.7)), ("图 4", "✗", (31.25, 37.3)), ("图 5", "✓", (39.9, 45.94))
@@ -2535,7 +2599,6 @@ let schoolLesson6 = schoolLesson(6, "literature2", "Who is happy?", "谁开心�
         ("男孩书包里的书", "green", (49.77, 67.8)), ("书架里的书", "purple", (68.9, 81.8)),
         ("柜子下方照片里的书", "yellow", (83.17, 99.9))
     ]),
-    schoolMood("school-middle", "学到一半啦", "你会说教室里的东西在哪里了吗？选一个表情。")
 ])
 
 let schoolLesson7 = schoolLesson(7, "phonics", "The sound of b", "首音 b", "听出单词开头的音，找出不同的一项。", [
@@ -2555,7 +2618,7 @@ let schoolLesson7 = schoolLesson(7, "phonics", "The sound of b", "首音 b", "�
     PowerUpCard(id: "school-check-b", type: "rolePlayMission", titleEn: "Listen and check", titleZh: "听录音核对首音",
                 lilyGuideZh: "再听一遍，核对刚才选的图，把开头音相同的词连起来说。",
                 speakingPromptsEn: ["Boat, boy, bag, book, bus."], missionAudio: "audio/pb-2.16.mp3", previewImages: ["pages/pb-24.jpg"]),
-    schoolExercise("school-sounds-ab", "Listen and point", "听词指图", "看上面一排，从左往右数，听到的是第几幅？",
+    schoolExercise("school-sounds-ab", "Listen and point", "听词指图", "从左往右数，听到的是第几幅？",
                    page: "ab-24", mode: "chooseNumber", track: "ab-2.10", choices: ["1", "2", "3", "4"], rows: [
         ("听第一个词", "3", (4.65, 8.45)), ("听第二个词", "1", (9.76, 13.6)),
         ("听第三个词", "4", (14.96, 18.84)), ("听第四个词", "2", (20, 23.9))
@@ -2665,7 +2728,7 @@ let schoolTestAnswers = activity("school-test-ask", "Answer the questions", "测
                  answer: "Yes", feedback: "Yes, they are.", clip: schoolTestCuts[5])
     ])
 let schoolPlaces = ["黑板上", "柜子里", "书架上", "黄椅子上", "桌子下"]
-let schoolLesson10 = schoolLesson(10, "review", "Review and test", "复习与测验", "复习学校词汇和物品位置，完成海报、测验和自评。", [
+let schoolLesson10 = schoolLesson(10, "review", "Review and test", "复习与测验", "复习学校词汇和物品位置，完成海报展示和测验。", [
     schoolExercise("school-stickers", "Listen and find", "把贴图放在哪里？", "听听两个孩子在说哪件东西，找到图中对应的空位。",
                    page: "pb-27", mode: "stickerPlace", track: "pb-2.20", choices: schoolPlaces, rows: [
         ("紫色书包", "黄椅子上", (0.31, 24.04)), ("铅笔", "柜子里", (26.37, 37.13)), ("蜡笔", "桌子下", (39.6, 58.25)),
@@ -2711,10 +2774,9 @@ let schoolLesson10 = schoolLesson(10, "review", "Review and test", "复习与测
         ("左边藏着什么？", "chair", nil), ("右边呢？", "cupboard", nil)
     ]),
     schoolReading("school-home-say", "说快一点试试", [practice("two-teachers", "Two teachers.", "两位老师。")]),
-    schoolMood("school-end", "学完这一单元", "你能用英语介绍自己的教室了吗？选一个表情告诉我。")
 ])
 
-let unit2 = PowerUpUnit(
+var unit2 = PowerUpUnit(
     id: "unit-02", courseID: "powerup-0", unitNumber: 2, title: "At school", titleZh: "在学校",
     literacyStage: "active_read_spell",
     outcomesZh: ["说出学校和教室里的物品", "用复数提问和回答，描述物品的位置", "听懂故事，辨认首音，尝试混色"],
@@ -2775,6 +2837,9 @@ var manifestUnits: [PowerUpUnitSummary] = [
     PowerUpUnitSummary(id: "unit-02", unitNumber: 2, title: "At school", titleZh: "在学校", subtitleZh: "认教室物品，说方位，调颜色", literacyStage: "active_read_spell", coverImage: "unit-02/pages/pb-18.jpg", folder: unit2.id, available: true, lessonCount: unit2.lessons.count, videoCount: videoRoles.count, vocabPreview: ["bag", "pencil", "teacher", "chair", "table"]),
 ]
 
+applyFraming(to: &unit0)
+applyFraming(to: &unit1)
+applyFraming(to: &unit2)
 let u0CardsCount = verifyUnit(unit0, in: u0Dir)
 let u1CardsCount = verifyUnit(unit1, in: u1Dir)
 let u2CardsCount = verifyUnit(unit2, in: u2Dir)
@@ -2792,7 +2857,8 @@ for unitNum in 3...9 {
     }
     let bp = try decoder.decode(PowerUpUnitBlueprint.self, from: Data(contentsOf: bpURL))
     let cfg = bp.export
-    let u = bp.unit
+    var u = bp.unit
+    applyFraming(to: &u)
     guard cfg.unitNumber == unitNum && u.unitNumber == unitNum else {
         fail("Blueprint unit number mismatch in \(bpURL.lastPathComponent)")
     }
@@ -2801,6 +2867,36 @@ for unitNum in 3...9 {
     try exportClassroom(unit: unitNum, pages: cfg.pagesStart...cfg.pagesEnd,
                         pbCount: cfg.pbCount, abCount: cfg.abCount,
                         flashcards: cfg.flashcardsStart...cfg.flashcardsEnd, into: uDir)
+    if (4...9).contains(unitNum) {
+        // A portrait is enough when the dialogue is about the learner.
+        renderFlashcards(19...19, into: uCardsDir)
+    }
+    if unitNum == 4 {
+        // PB 41 and AB 41. Use the things named in the recording, not the speakers’ faces.
+        renderDetails(pbDoc, page: 41, into: uCardsDir, prefix: "supplies", regions: [
+            CGRect(x: 0.095, y: 0.203, width: 0.182, height: 0.140),
+            CGRect(x: 0.393, y: 0.203, width: 0.184, height: 0.140),
+            CGRect(x: 0.674, y: 0.203, width: 0.187, height: 0.140)
+        ])
+        renderDetails(abDoc, page: 41, into: uCardsDir, prefix: "things", regions: [
+            CGRect(x: 0.063, y: 0.404, width: 0.159, height: 0.101),
+            CGRect(x: 0.224, y: 0.405, width: 0.116, height: 0.101),
+            CGRect(x: 0.371, y: 0.400, width: 0.114, height: 0.105),
+            CGRect(x: 0.506, y: 0.403, width: 0.123, height: 0.102),
+            CGRect(x: 0.646, y: 0.402, width: 0.137, height: 0.109),
+            CGRect(x: 0.786, y: 0.407, width: 0.166, height: 0.099)
+        ])
+    }
+    if unitNum == 5 {
+        // AB 50, Hugo on the right. Use the monster described by the exercise, not the vocabulary dog.
+        renderDetails(abDoc, page: 50, into: uCardsDir, prefix: "monster", regions: [
+            CGRect(x: 0.711, y: 0.318, width: 0.043, height: 0.046), // ear
+            CGRect(x: 0.638, y: 0.335, width: 0.080, height: 0.019), // three eyes
+            CGRect(x: 0.576, y: 0.414, width: 0.226, height: 0.133), // six legs
+            CGRect(x: 0.650, y: 0.353, width: 0.053, height: 0.025), // two mouths
+            CGRect(x: 0.624, y: 0.286, width: 0.113, height: 0.044)  // hair
+        ])
+    }
     for extraFC in cfg.extraFlashcards {
         renderFlashcards(extraFC...extraFC, into: uCardsDir)
     }
@@ -2811,7 +2907,9 @@ for unitNum in 3...9 {
     if let revPdf = cfg.revPdfEntry, let revAudio = cfg.revAudioEntry, let revName = cfg.revAudioName {
         try unzipBytes(zip: testZip, entry: revAudio)
             .write(to: uDir.appendingPathComponent("audio/\(revName)"))
-        renderSupplement(unzipBytes(zip: testZip, entry: revPdf), names: ["rev-01", "rev-02"], into: uDir)
+        // Only the first review has landscape exercises printed sideways on portrait pages.
+        renderSupplement(unzipBytes(zip: testZip, entry: revPdf), names: ["rev-01", "rev-02"],
+                         into: uDir, clockwise: unitNum == 3)
     }
     let craftName = String(format: "craft-%02d", unitNum)
     renderSupplement(unzipBytes(zip: craftZip, entry: "Crafts Worksheets/Power Up Second Edition 0_Craft Worksheet_Unit \(unitNum).pdf"),
@@ -2844,6 +2942,7 @@ for unitNum in 3...9 {
     print("  [Unit \(unitNum): \(u.title)] Verified \(u.lessons.count) lessons, \(cardsCount) interactive cards")
 }
 
+guard framing.isEmpty else { fail("Unknown activity IDs for page regions: \(framing.keys.sorted())") }
 let courseManifest = PowerUpCourseManifest(
     courseID: "powerup-0",
     title: "Power Up 0 · Start Smart",

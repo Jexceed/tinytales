@@ -269,7 +269,7 @@ struct MainView:View {
                         .shadow(color:Color.sage.opacity(inCourse ? 0.45 : 0.28),radius:inCourse ? 10 : 6,x:0,y:4)
                 }.buttonStyle(StoryButtonStyle()).hoverLift()
                     .accessibilityAddTraits(inCourse ? [.isSelected] : [])
-                    .help("打开 Power Up 0 英语课")
+                    .help("打开 Power Up 英语课")
             }
             VStack(alignment:.leading,spacing:9) {
                 Text("会话").font(.system(size:15,weight:.semibold)).foregroundStyle(Color.quiet).padding(.horizontal,4)

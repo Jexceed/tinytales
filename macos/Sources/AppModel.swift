@@ -289,6 +289,16 @@ import Combine
         }
     }
     private func wireCourseEngine() {
+        courseEngine.useTeacherClips = { [weak self] in
+            guard let self, self.settings.voiceBackend == "auto",
+                  self.settings.voiceStyle == VoiceStyle.defaultID else { return false }
+            #if arch(x86_64)
+            // Migrated Apple silicon model files can exist without a usable MLX runtime.
+            return true
+            #else
+            return self.voice.teacherSpeech == nil
+            #endif
+        }
         courseEngine.speakLily = { [weak self] text in
             guard let self, !self.inCall else { return }
             if let replySpeaker = self.replySpeaker { replySpeaker(text) }
@@ -811,15 +821,10 @@ import Combine
             if !fromCorrection && draft.isEmpty { draft = text }
             return
         }
-        if !inCall && !courseEngine.isOpen, let courseIntent = PowerUpLibrary.matchIntent(for: text, manifest: courseEngine.manifest) {
+        if !inCall && !courseEngine.isOpen, courseEngine.openRequest(text) {
             error = ""
             if fromCorrection { cancelVoiceCorrection() } else { draft = "" }
             bookReader.exitBookSpace()
-            switch courseIntent {
-            case .openCourseShelf: courseEngine.openShelf()
-            case .openUnit(let num):
-                if !courseEngine.openUnit(number: num) { courseEngine.openShelf() }
-            }
             return
         }
         if !inCall && !bookReader.isOpen, let intent = PictureBookLibrary.matchIntent(for: text, in: bookReader.summaries, preferredLevel: bookReader.selectedLevel) {

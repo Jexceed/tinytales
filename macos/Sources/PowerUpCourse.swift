@@ -2,8 +2,8 @@ import Foundation
 import AVFoundation
 import AppKit
 
-// Local-first interactive Power Up 0 course engine (spec 014).
-// - Strictly loads verified official Cambridge materials from Application Support/courses/powerup-0/.
+// Local-first interactive Power Up 0–4 course engine (spec 014).
+// - Read managed or packaged courses, never the source-material directory.
 // - Organized by Unit (Unit 0 Hello + Unit 1 Friends and family ...) -> official lessons -> unified interactive cards.
 // - Trims long environmental/music preambles via [audioStart, audioEnd].
 // - Uses isolated official slices when available and falls back to crisp offline British English speech
@@ -19,6 +19,7 @@ struct PowerUpCourseManifest: Codable, Equatable {
     var edition: String
     var units: [PowerUpUnitSummary]
 
+    var level: Int { Int(courseID.split(separator: "-").last ?? "") ?? 0 }
     var availableUnits: [PowerUpUnitSummary] { units.filter(\.available) }
 }
 
@@ -90,6 +91,8 @@ struct PowerUpAudioTrack: Codable, Identifiable, Equatable {
 struct PowerUpActivityItem: Codable, Identifiable, Equatable {
     var id: String
     var promptEn: String
+    var reviewEn: String? = nil
+    var wordAudio: String? = nil
     var promptZh: String
     var image: String?
     var options: [String]
@@ -98,6 +101,10 @@ struct PowerUpActivityItem: Codable, Identifiable, Equatable {
     var feedbackZh: String
     var audioStart: Double? = nil
     var audioEnd: Double? = nil
+
+    func englishPrompt(solved: Bool) -> String {
+        solved ? reviewEn ?? promptEn : promptEn
+    }
 
     /// Preserve source indexes for answer history and artwork. Arrange number keys numerically
     /// and word banks alphabetically so their positions do not spell out the recording order.
@@ -158,6 +165,51 @@ struct PowerUpSentenceItem: Codable, Identifiable, Equatable {
     var audioEnd: Double? = nil
 }
 
+struct PowerUpReplyTurn: Codable, Equatable {
+    var questionEn: String
+    var sampleEn: String
+    var audioStart: Double? = nil
+    var audioEnd: Double? = nil
+}
+
+// Edges are percentages of the original page, measured from the top left.
+struct PowerUpPageRegion: Codable, Equatable {
+    var image: String
+    var top: Double
+    var bottom: Double
+    var left: Double? = nil
+    var right: Double? = nil
+    var items: [String]? = nil
+
+    var isValid: Bool {
+        0 <= top && top < bottom && bottom <= 100 &&
+        0 <= (left ?? 0) && (left ?? 0) < (right ?? 100) && (right ?? 100) <= 100
+    }
+    var bounds: CGRect {
+        CGRect(x: (left ?? 0) / 100, y: top / 100,
+               width: ((right ?? 100) - (left ?? 0)) / 100, height: (bottom - top) / 100)
+    }
+
+    func project(_ spot: PowerUpHotspot) -> PowerUpHotspot {
+        var projected = spot
+        projected.x = (spot.x - bounds.minX) / bounds.width
+        projected.y = (spot.y - bounds.minY) / bounds.height
+        return projected
+    }
+
+}
+
+// A task is a section of the original printed page. It can share a picture
+// with a neighbouring question, but never carries an assumed correct free reply.
+struct PowerUpStudyPart: Codable, Equatable, Identifiable {
+    var id: String
+    var top: Double
+    var bottom: Double
+    var actionZh: String
+    var trackIDs: [String]
+    var autoplay: Bool
+}
+
 struct PowerUpCard: Codable, Identifiable, Equatable {
     var id: String
     // "videoPlayer" | "pageExplore" | "readAloud" | "wordSpell" | "sentenceBuild" | "officialActivity" | "rolePlayMission"
@@ -181,21 +233,132 @@ struct PowerUpCard: Codable, Identifiable, Equatable {
     var activityAudio2: String? = nil
     var items: [PowerUpActivityItem]? = nil
     var pairs: [PowerUpMatchPair]? = nil
+    var pictureOnlySide: String? = nil
     var multiPickTargetIDs: [String]? = nil
-    var evalImages: [String]? = nil
     var readItems: [PowerUpReadItem]? = nil
     var spellItems: [PowerUpSpellItem]? = nil
     var sentenceItems: [PowerUpSentenceItem]? = nil
     var speakingPromptsEn: [String]? = nil
+    var replyTurns: [PowerUpReplyTurn]? = nil
     var missionAudio: String? = nil
     var printablePdf: String? = nil
     var previewImages: [String]? = nil
     var cloudStarterZh: String? = nil
     var paperGuideZh: String? = nil
+    var paperImage: String? = nil
+    var pageRegions: [PowerUpPageRegion]? = nil
     var wordChoices: [String]? = nil
+    var studyParts: [PowerUpStudyPart]? = nil
+    var reviewText: String? = nil
+    var missionPage: PowerUpMissionPage? = nil
+
+    // A card can end a short rehearsal with a question of its own.
+    // Reply IDs never alias an old, fixed-text pronunciation result.
+    var oralCount: Int { (speakingPromptsEn?.count ?? 0) + (replyTurns?.count ?? 0) }
+
+    func oralPrompt(at index: Int) -> (id: String, text: String, reply: PowerUpReplyTurn?)? {
+        guard type == "rolePlayMission", index >= 0 else { return nil }
+        if let lines = speakingPromptsEn, lines.indices.contains(index) {
+            let key = missionPage.flatMap { $0.lineIDs.indices.contains(index) ? $0.lineIDs[index] : nil }
+            return (key ?? "\(id)-p\(index)", lines[index], nil)
+        }
+        let offset = index - (speakingPromptsEn?.count ?? 0)
+        guard let replyTurns, replyTurns.indices.contains(offset) else { return nil }
+        let turn = replyTurns[offset]
+        let key = missionPage != nil && id.hasSuffix("-home") ? id + "-page1" : id
+        return ("\(key)-reply-\(offset)", turn.questionEn, turn)
+    }
 
     var usesSpokenChoices: Bool { type == "officialActivity" && activityMode == "listenAndSay" }
     var hasPaperActivity: Bool { printablePdf != nil || paperGuideZh != nil }
+
+    var isPhraseBuild: Bool {
+        type == "sentenceBuild" && sentenceItems?.first?.punctuation == ""
+    }
+
+    // The optional continuation is pictured separately from the printed task.
+    var readingPages: [String] {
+        guard type == "officialActivity", activityMode == "chooseNumber",
+              let referenceImage, audioTracks?.isEmpty == false else { return [] }
+        return [referenceImage] + (previewImages ?? [])
+    }
+
+    var stepLabelZh: String {
+        switch type {
+        case "videoPlayer": return "看动画"
+        case "pageExplore": return "点图听读"
+        case "studyPage": return titleZh
+        case "flashcardSpeak", "readAloud": return "词句朗读"
+        case "wordSpell": return "单词拼写"
+        case "sentenceBuild": return isPhraseBuild ? "短语组词" : "句型组句"
+        case "officialActivity":
+            switch activityMode {
+            case "listenAndSay": return titleZh == "听词选图" ? "听词选图" : "听句选图"
+            case "stickerPlace": return "听音配图"
+            case "pictureMatch": return "看图配对"
+            case "listenAndFind": return "听音配对"
+            case "chooseNumber": return activityAudio == nil ? "选一选" : "听一听，选一选"
+            case "tickOrCross": return "判对错"
+            case "colourPick": return "选颜色"
+            case "matchPairs": return titleZh.contains("首音") ? "首音连线" : "连线配对"
+            case "whoIsSpeaking": return "猜谁说的"
+            case "multiPick": return id == "u01-l03-c5" ? "找家人" : "多选练习"
+            default: return "练习"
+            }
+        case "rolePlayMission": return "开口任务"
+        default: return "活动"
+        }
+    }
+
+    // Only these Second Edition review pages print a separate self-evaluation
+    // below the exercise. The first unit has a shorter exercise (six panels).
+    var referenceHeightFraction: CGFloat {
+        guard type == "officialActivity" else { return 1 }
+        switch referenceImage {
+        case "pages/ab-17.jpg": return 0.70
+        case "pages/ab-27.jpg", "pages/ab-37.jpg", "pages/ab-49.jpg", "pages/ab-59.jpg",
+             "pages/ab-69.jpg", "pages/ab-81.jpg", "pages/ab-91.jpg", "pages/ab-101.jpg":
+            return 0.727
+        default: return 1
+        }
+    }
+
+    func pageRegion(for image: String?, itemID: String? = nil) -> PowerUpPageRegion? {
+        guard let image else { return nil }
+        if let area = pageRegions?.first(where: {
+            $0.image == image && $0.isValid && ($0.items == nil || $0.items?.contains(itemID ?? "") == true)
+        }) { return area }
+        guard image == referenceImage, referenceHeightFraction < 1 else { return nil }
+        return PowerUpPageRegion(image: image, top: 0, bottom: referenceHeightFraction * 100)
+    }
+
+    var validPageRegions: Bool {
+        guard let regions = pageRegions else { return true }
+        var assigned = Set<String>()
+        for area in regions {
+            guard area.isValid else { return false }
+            let page = area.image
+            let isReference = referenceImage == page
+            let isPage = pageImages?.contains(page) == true
+            var ids = Set((readItems ?? []).filter { $0.image == page }.map(\.id))
+            ids.formUnion((sentenceItems ?? []).filter { $0.image == page }.map(\.id))
+            if isReference { ids.formUnion((items ?? []).map(\.id)) }
+            guard isReference || isPage || previewImages?.contains(page) == true || !ids.isEmpty else { return false }
+            if let subset = area.items {
+                guard !subset.isEmpty, !assigned.contains(page), subset.allSatisfy(ids.contains) else { return false }
+                for key in subset where !assigned.insert(page + "#" + key).inserted { return false }
+            } else {
+                guard !assigned.contains(where: { $0.hasPrefix(page + "#") }), assigned.insert(page).inserted else { return false }
+            }
+            if isPage {
+                for spot in hotspots ?? [] {
+                    let mapped = area.project(spot)
+                    guard (0...1).contains(mapped.x), (0...1).contains(mapped.y) else { return false }
+                }
+            }
+        }
+        return true
+    }
 
     // These four printed tests ask the child to supply the word from a picture.
     // The other spelling tasks provide an English pronunciation as the cue.
@@ -217,7 +380,7 @@ struct PowerUpCard: Codable, Identifiable, Equatable {
     var usesSteppedActivityItems: Bool {
         guard type == "officialActivity" else { return false }
         let mode = activityMode ?? "chooseNumber"
-        guard mode != "selfEval" && mode != "matchPairs" && mode != "multiPick" else { return false }
+        guard mode != "matchPairs" && mode != "multiPick" else { return false }
         return !(items?.isEmpty ?? true)
     }
 
@@ -257,8 +420,19 @@ struct PowerUpLesson: Codable, Identifiable, Equatable {
     var lilyOpeningZh: String
     var cards: [PowerUpCard]
 
-    func menuTitle(in unit: Int) -> String {
-        let name = unit == 0 ? "Hello" : "Unit \(unit)"
+    // PUC-041: normalize old local exports before building menus, restoring
+    // bookmarks or computing completion. Some lessons reused the retired prompt.
+    mutating func removeLegacySelfEvaluation() {
+        guard cards.contains(where: { $0.activityMode == "selfEval" }) else { return }
+        let replaceOpening = cards.contains { $0.activityMode == "selfEval" && $0.lilyGuideZh == lilyOpeningZh }
+        cards.removeAll { $0.activityMode == "selfEval" }
+        if let first = cards.first, replaceOpening || lilyOpeningZh.contains("自评") {
+            lilyOpeningZh = first.guideText
+        }
+    }
+
+    func menuTitle(in unit: Int, level: Int = 0) -> String {
+        let name = level > 0 ? "L\(level) · U\(unit)" : (unit == 0 ? "Hello" : "Unit \(unit)")
         return "\(name) · 第\(order)课 · \(titleZh)"
     }
 }
@@ -328,6 +502,7 @@ struct PowerUpUnit: Codable, Identifiable, Equatable {
         for lesson in lessons {
             guard !lesson.cards.isEmpty else { return false }
             for card in lesson.cards {
+                guard card.validPageRegions else { return false }
                 if let tracks = card.audioTracks {
                     for t in tracks where !Self.isValidAudioSlice(start: t.audioStart, end: t.audioEnd) {
                         return false
@@ -343,7 +518,27 @@ struct PowerUpUnit: Codable, Identifiable, Equatable {
                           (6...12).contains(words.count), Set(words).count == words.count,
                           !words.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else { return false }
                 }
+                if let turns = card.replyTurns {
+                    guard card.type == "rolePlayMission", !turns.isEmpty, card.wordChoices == nil else { return false }
+                    var previousEnd = 0.0
+                    for turn in turns {
+                        guard !turn.questionEn.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                              !turn.sampleEn.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                              turn.sampleEn != turn.questionEn,
+                              Self.isValidAudioSlice(start: turn.audioStart, end: turn.audioEnd),
+                              (turn.audioStart == nil) == (card.missionAudio == nil),
+                              (turn.audioStart ?? 0) >= previousEnd else { return false }
+                        previousEnd = turn.audioEnd ?? 0
+                    }
+                }
                 switch card.type {
+                case "studyPage":
+                    guard let parts = card.studyParts, !parts.isEmpty, card.pageImages?.count == 1,
+                          Set(parts.map(\.id)).count == parts.count else { return false }
+                    let tracks = card.audioTracks ?? []
+                    guard Set(parts.flatMap(\.trackIDs)) == Set(tracks.map(\.id)),
+                          parts.allSatisfy({ $0.top >= 0 && $0.bottom <= 100 && $0.top < $0.bottom &&
+                              !$0.actionZh.isEmpty && (!$0.autoplay || !$0.trackIDs.isEmpty) }) else { return false }
                 case "pageExplore":
                     guard let pages = card.pageImages, !pages.isEmpty,
                           pages.allSatisfy({ !$0.isEmpty }) else { return false }
@@ -372,14 +567,20 @@ struct PowerUpUnit: Codable, Identifiable, Equatable {
                 case "officialActivity":
                     let mode = card.activityMode ?? "chooseNumber"
                     if mode == "matchPairs" {
-                        if (card.pairs ?? []).isEmpty { return false }
-                    } else if mode == "selfEval" {
-                        if (card.evalImages ?? []).isEmpty { return false }
+                        guard let pairs = card.pairs, !pairs.isEmpty else { return false }
+                        if let side = card.pictureOnlySide {
+                            guard ["left", "right"].contains(side), pairs.allSatisfy({
+                                (side == "left" ? $0.leftImage : $0.rightImage)?.isEmpty == false
+                            }) else { return false }
+                        }
                     } else if mode == "multiPick" {
                         if (card.items ?? []).isEmpty || (card.multiPickTargetIDs ?? []).isEmpty { return false }
                     } else {
                         guard let items = card.items, !items.isEmpty else { return false }
                         for item in items {
+                            if let review = item.reviewEn {
+                                guard !review.isEmpty, item.promptEn.isEmpty, !item.promptZh.isEmpty else { return false }
+                            }
                             if card.usesSpokenChoices {
                                 guard !item.promptEn.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                                       let pictures = item.optionImages, pictures.allSatisfy({ !$0.isEmpty }),
@@ -402,6 +603,151 @@ struct PowerUpUnit: Codable, Identifiable, Equatable {
 }
 
 // MARK: - Course card layout (PUC-022)
+
+// MARK: - Classroom presentation (keeps the original lesson and step indices)
+
+struct PowerUpCourseOutline {
+    struct Section: Identifiable {
+        let title: String
+        let indices: Range<Int>
+        var id: Int { indices.lowerBound }
+    }
+
+    // Only group adjacent entries. Two equal topics separated by another task
+    // must never move next to one another in the course menu.
+    private static func sections(_ titles: [String]) -> [Section] {
+        var result: [Section] = []
+        var start = 0
+        while start < titles.count {
+            let end = titles[(start + 1)...].firstIndex { $0 != titles[start] } ?? titles.count
+            result.append(Section(title: titles[start], indices: start..<end))
+            start = end
+        }
+        return result
+    }
+
+    static func lessons(in unit: PowerUpUnit) -> [Section] {
+        sections(unit.lessons.map { lesson in
+            if unit.courseID != "powerup-0" && lesson.pbPage >= 120 { return "附录" }
+            if lesson.kind.hasPrefix("stageReview") || lesson.titleZh.hasPrefix("阶段复习") {
+                return "阶段复习"
+            }
+            return "单元课程"
+        })
+    }
+
+    static func steps(in lesson: PowerUpLesson) -> [Section] {
+        sections(lesson.cards.map { card in
+            if card.missionPage != nil && card.printablePdf == "docs/home.pdf" { return "家庭活动" }
+            if card.type == "studyPage" {
+                if card.printablePdf == "docs/test.pdf" { return "单元测验" }
+                if card.printablePdf == "docs/review.pdf" { return "阶段测验" }
+                if card.titleEn.hasPrefix("Worksheet") { return "加练" }
+            }
+            return "课内活动"
+        })
+    }
+
+    static func examPages(_ index: Int, in lesson: PowerUpLesson) -> Range<Int>? {
+        guard lesson.cards.indices.contains(index), lesson.cards[index].isExamSheet else { return nil }
+        return steps(in: lesson).first { $0.indices.contains(index) }?.indices
+    }
+
+    static func stepTitle(_ index: Int, in lesson: PowerUpLesson, detailed: Bool = false) -> String {
+        guard lesson.cards.indices.contains(index) else { return "" }
+        let card = lesson.cards[index]
+        if card.missionPage != nil { return card.titleZh }
+        if card.type == "studyPage", let file = card.printablePdf,
+           ["docs/test.pdf", "docs/review.pdf"].contains(file) || card.titleEn.hasPrefix("Worksheet") {
+            let pages = lesson.cards.indices.filter {
+                lesson.cards[$0].type == "studyPage" && lesson.cards[$0].printablePdf == file
+            }
+            let title = file == "docs/test.pdf" ? "单元测验" : (file == "docs/review.pdf" ? "阶段测验" : card.titleZh)
+            if pages.count > 1, let page = pages.firstIndex(of: index) {
+                return detailed ? "\(title) · \(page + 1)/\(pages.count) 页" : "\(title) \(page + 1)/\(pages.count)页"
+            }
+            return title
+        }
+        var label = card.isFillInExercise ? "选词填空" : card.stepLabelZh
+        let repeated = lesson.cards.indices.filter {
+            let other = lesson.cards[$0]
+            return other.type == card.type && other.titleZh == card.titleZh && other.stepLabelZh == card.stepLabelZh
+        }
+        if repeated.count > 1, let part = repeated.firstIndex(of: index) {
+            label += " \(part + 1)/\(repeated.count)"
+            if detailed, let words = card.readItems, let first = words.first, let last = words.last, first.isWord && last.isWord {
+                return label + " · " + first.sentenceEn + (words.count > 1 ? " → " + last.sentenceEn : "")
+            }
+        }
+        if !detailed || card.titleZh == label || card.titleZh.hasPrefix(label + " ·") {
+            return detailed ? card.titleZh : label
+        }
+        return label + " · " + card.titleZh
+    }
+
+    static func recentUnit(in units: [PowerUpUnitSummary], progress: (PowerUpUnitSummary) -> PowerUpProgress) -> String? {
+        units.map(progress).filter { $0.lastLessonID != nil }.max { $0.updatedAt < $1.updatedAt }?.unitID
+    }
+}
+
+extension PowerUpCard {
+    var isExamSheet: Bool {
+        type == "studyPage" && (printablePdf == "docs/test.pdf" || printablePdf == "docs/review.pdf")
+    }
+
+    var isFillInExercise: Bool {
+        guard type == "officialActivity", activityMode == "chooseNumber", referenceImage == nil,
+              activityAudio == nil, activityAudio2 == nil, let items, !items.isEmpty else { return false }
+        return items.allSatisfy { $0.promptEn.contains("____") && $0.options.count == 2 && $0.optionImages == nil && $0.image == nil }
+    }
+}
+
+struct PowerUpPageReference: Identifiable, Equatable {
+    let title: String
+    let image: String
+    var focus: PowerUpPageRegion? = nil
+    var id: String { image }
+
+    // Only point to real source pages in this unit. Supplement sheets can
+    // share a lesson number but are not the textbook's previous page.
+    static func sources(in unit: PowerUpUnit, lessonIndex: Int, card: PowerUpCard) -> [Self] {
+        guard unit.lessons.indices.contains(lessonIndex), card.type == "studyPage",
+              let image = card.pageImages?.first else { return [] }
+        let lesson = unit.lessons[lessonIndex]
+        func page(_ lesson: PowerUpLesson, workbook: Bool) -> Self? {
+            let number = workbook ? lesson.abPage : lesson.pbPage
+            guard number > 0 else { return nil }
+            let name = String(format: workbook ? "pages/ab-%03d.jpg" : "pages/pb-%03d.jpg", number)
+            guard lesson.cards.contains(where: { $0.type == "studyPage" && $0.pageImages == [name] }) else { return nil }
+            return Self(title: (workbook ? "练习册 " : "课本 ") + String(number), image: name)
+        }
+        let workbook = image.hasPrefix("pages/ab-")
+        guard image == page(lesson, workbook: workbook)?.image else { return [] }
+        var result = [Self]()
+        if workbook, let currentBook = page(lesson, workbook: false) { result.append(currentBook) }
+        if lessonIndex > 0 {
+            let previous = unit.lessons[lessonIndex-1]
+            let adjacent = workbook ? lesson.abPage == previous.abPage + 1 : lesson.pbPage == previous.pbPage + 1
+            if adjacent, let prior = page(previous, workbook: workbook) {
+                // The second review page frequently refers to a diary, letter or story on the first.
+                if lesson.titleZh.hasPrefix("阶段复习") && previous.titleZh.hasPrefix("阶段复习") {
+                    var source = prior
+                    // In books 3 and 4 the text for the second review page
+                    // is in the last activity on the preceding workbook page.
+                    if workbook, ["powerup-3", "powerup-4"].contains(unit.courseID),
+                       let task = previous.cards.first(where: { $0.pageImages == [prior.image] })?.studyParts?.last,
+                       task.top > 0 {
+                        source.focus = PowerUpPageRegion(image: prior.image, top: task.top, bottom: task.bottom)
+                    }
+                    result.insert(source, at: 0)
+                } else {
+                    result.append(prior)
+                }
+            }
+        }
+        return result
+    }
+}
 
 struct PowerUpShelfGrid {
     let rows: Int
@@ -459,6 +805,7 @@ struct PowerUpStageLayout {
     let size: CGSize
     init(size: CGSize) { self.size = size }
     var compact: Bool { size.height < 590 || size.width < 840 }
+    var textExerciseWidth: CGFloat { min(790, max(1, size.width)) }
     var inset: CGFloat { compact ? 12 : 18 }
     var gap: CGFloat { compact ? 8 : 14 }
     var videoHeight: CGFloat { max(1, min(610, (size.width - 2 * inset) * 9 / 16, size.height - 2 * inset - 3 * gap - 126)) }
@@ -609,7 +956,7 @@ struct PowerUpProgress: Codable, Equatable {
     var readSentenceIDs: [String] = []           // readItemID
     var spelledWordIDs: [String] = []            // spellItemID
     var builtSentenceIDs: [String] = []          // sentenceItemID
-    var selfEvalChoices: [String: Int] = [:]     // cardID -> 1..4 Cameron face
+    var selfEvalChoices: [String: Int] = [:]     // Legacy only. Preserve old choices on save.
     var updatedAt: String = ISO8601DateFormatter().string(from: Date())
 
     var progressKey: String { "\(courseID):\(unitID)" }
@@ -659,11 +1006,12 @@ struct PowerUpCourseContext: Equatable {
         let words = targetWords.isEmpty ? "" : "\n本单元核心词汇（纯英）：\(targetWords.joined(separator: ", "))"
         let patterns = keyPatterns.isEmpty ? "" : "\n本单元核心句型：\(keyPatterns.joined(separator: " / "))"
         let script = scriptExcerpt.isEmpty ? "" : "\n当前课节练习参考：\(scriptExcerpt)"
-        let unitLabel = unitNumber == 0 ? "Unit 0 (Hello)" : "Unit \(unitNumber)"
+        let unitLabel = "Unit \(unitNumber)"
+        let courseKind = (courseTitle.contains("0") || courseTitle.lowercased().contains("starter")) ? "剑桥启蒙英语课" : "剑桥英语课"
         return """
 
         <powerup_course_context>
-        孩子当前正在小小故事屋上剑桥启蒙英语课：《\(courseTitle)》\(unitLabel)「\(unitTitle)」第 \(lessonOrder) 课（\(lessonTitle) · \(cardTitle)）。\(words)\(patterns)\(script)
+        孩子当前正在小小故事屋上\(courseKind)：《\(courseTitle)》\(unitLabel)「\(unitTitle)」第 \(lessonOrder) 课（\(lessonTitle) · \(cardTitle)）。\(words)\(patterns)\(script)
         请用温柔自然的中文引导孩子听说、跟读、拼单词与说整句；英文词句简短清晰、贴合本课内容。
         </powerup_course_context>
         """
@@ -803,24 +1151,10 @@ struct PowerUpCourseContext: Equatable {
         synth.delegate = self
     }
 
-    private var preferredBritishVoice: AVSpeechSynthesisVoice? {
-        let voices = AVSpeechSynthesisVoice.speechVoices()
-        if let gbEnhanced = voices.first(where: { $0.language == "en-GB" && $0.quality.rawValue >= 2 }) {
-            return gbEnhanced
-        }
-        if let daniel = voices.first(where: { $0.language == "en-GB" && $0.name == "Daniel" }) {
-            return daniel
-        }
-        if let anyGB = AVSpeechSynthesisVoice(language: "en-GB") {
-            return anyGB
-        }
-        return AVSpeechSynthesisVoice(language: "en-US")
-    }
-
     func speak(_ text: String, slow: Bool, onFinish: @escaping @MainActor () -> Void) {
         stop()
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else {
+        guard !cleaned.isEmpty, let voice = PowerUpEnglishVoice.preferred() else {
             onFinish()
             return
         }
@@ -828,9 +1162,9 @@ struct PowerUpCourseContext: Equatable {
         isSpeaking = true
 
         let utt = AVSpeechUtterance(string: cleaned)
-        utt.voice = preferredBritishVoice
-        utt.rate = slow ? AVSpeechUtteranceDefaultSpeechRate * 0.72 : AVSpeechUtteranceDefaultSpeechRate * 0.90
-        utt.pitchMultiplier = 1.03
+        utt.voice = voice
+        utt.rate = AVSpeechUtteranceDefaultSpeechRate * 0.90 * (slow ? 0.8 : 1)
+        utt.pitchMultiplier = 1
         utt.volume = 0.95
         activeUtteranceID = ObjectIdentifier(utt)
         synth.speak(utt)
@@ -886,14 +1220,24 @@ enum PowerUpIntent: Equatable {
 
 enum PowerUpLibrary {
     static var defaultDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.jexceed.tinytales/courses", isDirectory: true)
+        let managed = AppResources.supportDirectory.appendingPathComponent("courses", isDirectory: true)
+        return preferredDirectory(managed: managed, resources: Bundle.main.resourceURL)
+    }
+
+    // Resolve once for the entire course so unit files and media never cross editions.
+    static func preferredDirectory(managed: URL, resources: URL?) -> URL {
+        guard let packaged = resources?.appendingPathComponent("Courses", isDirectory: true),
+              (0...4).contains(where: { FileManager.default.fileExists(atPath: packaged.appendingPathComponent("powerup-\($0)/course.json").path) })
+        else { return managed }
+        return packaged
     }
 
     static func loadCourse(courseID: String = "powerup-0", from root: URL = defaultDirectory) -> PowerUpCourseManifest? {
+        guard (0...4).contains(where: { courseID == "powerup-\($0)" }) else { return nil }
         let manifestURL = root.appendingPathComponent(courseID).appendingPathComponent("course.json")
         guard let data = try? Data(contentsOf: manifestURL),
-              let manifest = try? JSONDecoder().decode(PowerUpCourseManifest.self, from: data) else {
+              let manifest = try? JSONDecoder().decode(PowerUpCourseManifest.self, from: data),
+              manifest.courseID == courseID else {
             return nil
         }
         return manifest
@@ -907,6 +1251,16 @@ enum PowerUpLibrary {
               var unit = try? JSONDecoder().decode(PowerUpUnit.self, from: data) else {
             return nil
         }
+        guard unit.courseID == courseID else { return nil }
+        let level = Int(courseID.split(separator: "-").last ?? "") ?? 0
+        let number = unit.unitNumber
+        for i in unit.lessons.indices {
+            unit.lessons[i].removeLegacySelfEvaluation()
+            unit.lessons[i].cards = unit.lessons[i].cards.flatMap {
+                $0.speakingSteps(level: level, unit: number)
+            }
+            guard !unit.lessons[i].cards.isEmpty else { return nil }
+        }
         unit.directory = unitDir
         return unit
     }
@@ -917,18 +1271,70 @@ enum PowerUpLibrary {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
+    private static func hasCourseCue(_ lower: String) -> Bool {
+        lower.contains("power up") || lower.contains("powerup")
+            || lower.contains("英语课") || lower.contains("上英语") || lower.contains("剑桥英语")
+            || lower.contains("friends and family") || lower.contains("hello unit")
+    }
+
+    private static func parseChineseOrArabicNumber(_ raw: String) -> Int? {
+        if let n = Int(raw) { return n }
+        let digits = Array("零一二三四五六七八九")
+        if raw.count == 1, let c = raw.first {
+            if c == "十" { return 10 }
+            return digits.firstIndex(of: c)
+        }
+        if raw.contains("十") {
+            let parts = raw.split(separator: "十", omittingEmptySubsequences: false)
+            guard parts.count == 2 else { return nil }
+            let tens: Int
+            if parts[0].isEmpty { tens = 1 }
+            else if parts[0].count == 1, let c = parts[0].first, let idx = digits.firstIndex(of: c) { tens = idx }
+            else { return nil }
+            let ones: Int
+            if parts[1].isEmpty { ones = 0 }
+            else if parts[1].count == 1, let c = parts[1].first, let idx = digits.firstIndex(of: c) { ones = idx }
+            else { return nil }
+            return tens * 10 + ones
+        }
+        return nil
+    }
+
+    static func requestedLevel(_ text: String) -> Int? {
+        let lower = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !lower.isEmpty else { return nil }
+        let compact = lower.filter { !$0.isWhitespace }
+        if compact.contains("powerupstarter") || compact.contains("powerup启蒙")
+            || compact.contains("启蒙英语") || compact.contains("启蒙册") {
+            return 0
+        }
+        // Extract only the level token attached to "powerup" or "册", never a preceding unit number.
+        let patterns: [(String, Bool)] = [
+            (#"powerup(?:level)?([0-9]+|[零一二三四五六七八九十]+)"#, false),
+            (#"第?([0-9]+|[零一二三四五六七八九十]+)册"#, true),
+        ]
+        for (pattern, needsCue) in patterns {
+            if needsCue && !hasCourseCue(lower) { continue }
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
+            let ns = compact as NSString
+            if let match = regex.firstMatch(in: compact, range: NSRange(location: 0, length: ns.length)),
+               match.numberOfRanges > 1 {
+                let token = ns.substring(with: match.range(at: 1))
+                if let n = parseChineseOrArabicNumber(token) { return n }
+            }
+        }
+        return nil
+    }
+
     static func matchIntent(for text: String, manifest: PowerUpCourseManifest?) -> PowerUpIntent? {
         let lower = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !lower.isEmpty else { return nil }
-        let hasCourseCue = lower.contains("power up") || lower.contains("powerup")
-            || lower.contains("英语课") || lower.contains("上英语") || lower.contains("剑桥英语")
-            || lower.contains("friends and family") || lower.contains("hello unit")
-        guard hasCourseCue else { return nil }
+        guard hasCourseCue(lower) else { return nil }
         let compact = lower.filter { !$0.isWhitespace }
         let names = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
         let units = manifest?.availableUnits ?? []
         // An explicit number takes priority over greetings and title words.
-        if let match = compact.range(of: #"unit[0-9]+|第[0-9零一二三四五六七八九]+单元"#, options: .regularExpression) {
+        if let match = compact.range(of: #"unit[0-9]+|第[0-9零一二三四五六七八九十]+单元"#, options: .regularExpression) {
             let token = String(compact[match])
             for unit in units {
                 let n = unit.unitNumber
@@ -953,6 +1359,9 @@ enum PowerUpLibrary {
 
 @MainActor final class PowerUpCourseEngine: ObservableObject {
     @Published private(set) var manifest: PowerUpCourseManifest?
+    @Published private(set) var availableLevels: [Int] = []
+    var selectedLevel: Int { manifest?.level ?? 0 }
+    var selectedCourseID: String { manifest?.courseID ?? "powerup-0" }
     @Published var shelfPresented = false
     @Published private(set) var activeUnit: PowerUpUnit?
     @Published var activeLessonIndex = 0
@@ -1016,6 +1425,9 @@ enum PowerUpLibrary {
 
     let store: LocalStore
     let coursesRoot: URL
+    private var guidance: PowerUpGuidance
+    private var playingGuideClip = false
+    var useTeacherClips: () -> Bool = { false }
     private let audio: PowerUpAudioPlaying
     private let englishSpeaker: PowerUpEnglishSpeaking
     private let recognizer: EnglishReadAloudRecognizing
@@ -1055,9 +1467,23 @@ enum PowerUpLibrary {
         return lesson.cards[activeCardIndex]
     }
 
+    var nextMissionStepTitle: String? {
+        guard let page = activeCard?.missionPage, page.index == 0, let lesson = activeLesson,
+              lesson.cards.indices.contains(activeCardIndex + 1) else { return nil }
+        let next = lesson.cards[activeCardIndex + 1]
+        return next.missionPage?.sourceID == page.sourceID ? next.titleZh : nil
+    }
+
+    var atUnitEnd: Bool {
+        guard let unit = activeUnit, let lesson = activeLesson else { return false }
+        return activeLessonIndex == unit.lessons.count - 1 && activeCardIndex == lesson.cards.count - 1
+    }
+
     var currentSubItemCount: Int {
         guard let card = activeCard else { return 0 }
         switch card.type {
+        case "studyPage":
+            return card.studyParts?.count ?? 0
         case "officialActivity":
             return card.usesSteppedActivityItems ? (card.items?.count ?? 0) : 0
         case "readAloud":
@@ -1067,11 +1493,18 @@ enum PowerUpLibrary {
         case "sentenceBuild":
             return card.sentenceItems?.count ?? 0
         case "rolePlayMission":
-            return card.speakingPromptsEn?.count ?? 0
+            return card.oralCount
         default:
             return 0
         }
     }
+
+    var activeStudyPart: PowerUpStudyPart? {
+        guard let parts = activeCard?.studyParts, parts.indices.contains(activeSubItemIndex) else { return nil }
+        return parts[activeSubItemIndex]
+    }
+
+    var studyRecordID: String? { activeStudyPart.map { "response:" + $0.id } }
 
     var activeActivityItem: PowerUpActivityItem? {
         guard let card = activeCard, card.usesSteppedActivityItems, let items = card.items, !items.isEmpty else { return nil }
@@ -1098,10 +1531,18 @@ enum PowerUpLibrary {
         return items[min(max(0, activeSubItemIndex), items.count - 1)]
     }
 
-    var activeMissionPrompt: (id: String, text: String)? {
-        guard let card = activeCard, card.type == "rolePlayMission",
-              let lines = card.speakingPromptsEn, lines.indices.contains(activeSubItemIndex) else { return nil }
-        return ("\(card.id)-p\(activeSubItemIndex)", lines[activeSubItemIndex])
+    var activeMissionPrompt: (id: String, text: String, reply: PowerUpReplyTurn?)? {
+        activeCard?.oralPrompt(at: activeSubItemIndex)
+    }
+
+    func toggleReplyAudio(sample: Bool = false) {
+        guard !recording, let prompt = activeMissionPrompt, let turn = prompt.reply else { return }
+        if sample {
+            togglePromptEnglish(turn.sampleEn, id: prompt.id)
+        } else {
+            playExactEnglish(text: turn.questionEn, audioFile: activeCard?.missionAudio,
+                             start: turn.audioStart, end: turn.audioEnd, playbackID: "question:\(prompt.id)")
+        }
     }
 
     var activeFlashcard: PowerUpFlashcard? {
@@ -1124,7 +1565,11 @@ enum PowerUpLibrary {
     var sidebarBadge: String {
         guard let manifest else { return "未导入" }
         let ready = manifest.availableUnits.count
-        if let unit = activeUnit { return unit.unitNumber == 0 ? "Hello" : "U\(unit.unitNumber)" }
+        if let unit = activeUnit {
+            if selectedLevel > 0 { return "L\(selectedLevel) · U\(unit.unitNumber)" }
+            return unit.unitNumber == 0 ? "Hello" : "U\(unit.unitNumber)"
+        }
+        if availableLevels.count > 1 { return "\(availableLevels.count) 册" }
         return ready > 0 ? "\(ready) 单元" : "未导入"
     }
 
@@ -1137,20 +1582,59 @@ enum PowerUpLibrary {
     ) {
         self.store = store
         self.coursesRoot = coursesRoot
+        self.guidance = PowerUpGuidance(root: coursesRoot)
         self.audio = audio ?? NativePowerUpAudioPlayer()
         self.recognizer = englishRecognizer ?? AppleOfflineEnglishRecognizer()
         self.englishSpeaker = englishSpeaker ?? NativePowerUpEnglishSpeaker()
-        reloadLibrary()
         reloadProgress()
+        reloadLibrary()
     }
 
     func reloadLibrary() {
-        manifest = PowerUpLibrary.loadCourse(from: coursesRoot)
+        let courses = (0...4).compactMap { PowerUpLibrary.loadCourse(courseID: "powerup-\($0)", from: coursesRoot) }
+            .filter { !$0.availableUnits.isEmpty }
+        availableLevels = courses.map(\.level)
+        let last = progressByUnit.values.max(by: { $0.updatedAt < $1.updatedAt })?.courseID
+        manifest = courses.first { $0.courseID == (manifest?.courseID ?? last) } ?? courses.first
+        guidance = PowerUpGuidance(root: coursesRoot, courseID: selectedCourseID)
+    }
+
+    @discardableResult
+    func selectLevel(_ level: Int) -> Bool {
+        guard (0...4).contains(level), let next = PowerUpLibrary.loadCourse(courseID: "powerup-\(level)", from: coursesRoot),
+              !next.availableUnits.isEmpty else { return false }
+        returnToShelf()
+        manifest = next
+        guidance = PowerUpGuidance(root: coursesRoot, courseID: next.courseID)
+        return true
+    }
+
+    @discardableResult
+    func openRequest(_ text: String) -> Bool {
+        let requested = PowerUpLibrary.requestedLevel(text)
+        let target = requested.map { PowerUpLibrary.loadCourse(courseID: "powerup-\($0)", from: coursesRoot) } ?? manifest
+        guard let intent = PowerUpLibrary.matchIntent(for: text, manifest: target) else { return false }
+        if let requested, !selectLevel(requested) { openShelf(); return true }
+        if case .openUnit(let number) = intent, openUnit(number: number) { return true }
+        // When no level or explicit unit number was given, allow matching a unit title from another imported level.
+        let compact = text.lowercased().filter { !$0.isWhitespace }
+        let hasExplicitUnitNumber = compact.range(of: #"unit[0-9]+|第[0-9零一二三四五六七八九十]+单元"#, options: .regularExpression) != nil
+        if requested == nil, !hasExplicitUnitNumber {
+            for level in availableLevels where level != selectedLevel {
+                if let candidate = PowerUpLibrary.loadCourse(courseID: "powerup-\(level)", from: coursesRoot),
+                   case .openUnit(let number) = PowerUpLibrary.matchIntent(for: text, manifest: candidate),
+                   selectLevel(level), openUnit(number: number) {
+                    return true
+                }
+            }
+        }
+        openShelf()
+        return true
     }
 
     func reloadProgress() {
         let saved = (try? store.courseProgress()) ?? []
-        progressByUnit = Dictionary(uniqueKeysWithValues: saved.map { ($0.unitID, $0) })
+        progressByUnit = Dictionary(saved.map { ($0.progressKey, $0) }, uniquingKeysWith: { $1 })
     }
 
     // MARK: - Navigation
@@ -1158,8 +1642,8 @@ enum PowerUpLibrary {
     func openShelf() {
         onEnterCourseSpace?()
         stopAllMedia()
-        if manifest == nil { reloadLibrary() }
         reloadProgress()
+        reloadLibrary()
         activeUnit = nil
         shelfPresented = true
         onContextChanged?(nil)
@@ -1189,7 +1673,8 @@ enum PowerUpLibrary {
 
     @discardableResult
     func openUnit(_ summary: PowerUpUnitSummary) -> Bool {
-        guard let unit = PowerUpLibrary.loadUnit(summary: summary, from: coursesRoot) else { return false }
+        guard manifest?.availableUnits.contains(summary) == true,
+              let unit = PowerUpLibrary.loadUnit(summary: summary, courseID: selectedCourseID, from: coursesRoot) else { return false }
         onEnterCourseSpace?()
         stopAllMedia()
         activeUnit = unit
@@ -1256,6 +1741,8 @@ enum PowerUpLibrary {
         activityWrongItemID = nil
         statusBanner = ""
         activeSubItemIndex = clamped
+        if card.type == "studyPage" { activeHotspot = nil }
+        if card.type == "studyPage" || card.type == "officialActivity" { publishContext() }
         prepareActiveSubItemState()
         playOnEntry(card, enteringCard: false)
     }
@@ -1377,8 +1864,8 @@ enum PowerUpLibrary {
         prepareActiveSubItemState()
         publishContext()
         if !playOnEntry(card, enteringCard: true), autoGuide {
-            let guide = activeCardIndex == 0 && card.activityMode != "selfEval" ? lesson.lilyOpeningZh : card.guideText
-            speakLilyGuide(guide)
+            let guide = activeCardIndex == 0 ? lesson.lilyOpeningZh : card.guideText
+            speakLilyGuide(guide, opening: activeCardIndex == 0)
         }
     }
 
@@ -1388,6 +1875,10 @@ enum PowerUpLibrary {
     private func playOnEntry(_ card: PowerUpCard, enteringCard: Bool) -> Bool {
         guard !quietMode, isInCloudCall?() != true else { return false }
         switch card.type {
+        case "studyPage":
+            guard let part = activeStudyPart, part.autoplay, let id = part.trackIDs.first,
+                  let track = card.audioTracks?.first(where: { $0.id == id }) else { return false }
+            toggleAudioTrack(track)
         case "readAloud":
             toggleActiveReadAudio()
         case "flashcardSpeak":
@@ -1410,6 +1901,10 @@ enum PowerUpLibrary {
                 toggleFullActivityAudio()
             }
         case "rolePlayMission":
+            if activeMissionPrompt?.reply != nil {
+                toggleReplyAudio()
+                return true
+            }
             if enteringCard {
                 guard card.wordChoices == nil else { return false }
                 if let file = card.missionAudio, let unit = activeUnit,
@@ -1483,6 +1978,8 @@ enum PowerUpLibrary {
         stopAudio()
         stopMyRecordingReplay()
         cancelSpeakingPractice()
+        recordedAudioData = nil
+        speechResult = nil
         stopLilyGuide()
     }
 
@@ -1591,6 +2088,13 @@ enum PowerUpLibrary {
             stopAudio()
             return
         }
+        // A labelled word card has its own single-word studio recording.
+        // Never extend this fallback to a full dialogue from the class CDs.
+        if let file = audioFile, start == nil, end == nil, file.hasPrefix("cards/"),
+           activeUnit?.assetURL(for: file) != nil {
+            toggleAudioSegment(relativePath: file, start: nil, end: nil, playbackID: playbackID)
+            return
+        }
         if let file = audioFile, let s = start, let e = end, e > s,
            let unit = activeUnit, unit.assetURL(for: file) != nil {
             toggleAudioSegment(relativePath: file, start: s, end: e, playbackID: playbackID)
@@ -1622,7 +2126,7 @@ enum PowerUpLibrary {
         if card.usesSpokenChoices || answer != nil {
             var text = item.promptEn
             if let answer, isActivityItemSolved(item) { text += " \(answer)" }
-            playExactEnglish(text: text, audioFile: nil, start: nil, end: nil, playbackID: key)
+            playExactEnglish(text: text, audioFile: item.wordAudio, start: nil, end: nil, playbackID: key)
             return
         }
         guard let file = card.activityAudio else { return }
@@ -1669,23 +2173,38 @@ enum PowerUpLibrary {
 
     func stopAudio() {
         mediaToken = UUID()
+        if playingGuideClip { playingGuideClip = false; lilySpeaking = false }
         audio.stop()
         playingAudioID = nil
         englishSpeaker.stop()
         speakingEnglishID = nil
     }
 
-    func speakLilyGuide(_ text: String) {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, isInCloudCall?() != true else { return }
+    func speakLilyGuide(_ text: String, opening: Bool = false) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !recording, isInCloudCall?() != true else { return }
+        stopLilyGuide()
         stopAudio()
         videoPlayer?.pause()
         videoIsPlaying = false
         stopMyRecordingReplay()
         lilySpeaking = true
-        speakLily?(text)
+        let cue = guidance.cue(for: text, lesson: activeLesson, card: activeCard, opening: opening)
+        if let cue, useTeacherClips() {
+            let token = mediaToken
+            playingGuideClip = true
+            audio.play(url: cue.url, fileID: "guide:" + cue.key, start: nil, end: nil, rate: 1) { [weak self] played in
+                guard let self, self.mediaToken == token, self.playingGuideClip else { return }
+                self.playingGuideClip = false
+                if played { self.lilySpeaking = false }
+                else { self.speakLily?(cue.line) }
+            }
+        } else {
+            speakLily?(PowerUpGuidance.spoken(text, cue: cue))
+        }
     }
 
     func stopLilyGuide() {
+        if playingGuideClip { stopAudio(); return }
         if lilySpeaking {
             lilySpeaking = false
             stopLilySpeech?()
@@ -1693,7 +2212,7 @@ enum PowerUpLibrary {
     }
 
     func lilySpeechDidFinish() {
-        lilySpeaking = false
+        if !playingGuideClip { lilySpeaking = false }
     }
 
     // MARK: - Interactive Page Exploration (Read-Aloud First, PUC-014)
@@ -1721,7 +2240,7 @@ enum PowerUpLibrary {
                 playbackID: "hs:\(hotspot.id)"
             )
         }
-        if let card = activeCard, let all = card.hotspots,
+        if let card = activeCard, card.type != "studyPage", let all = card.hotspots,
            all.allSatisfy({ prog.foundHotspotIDs.contains($0.id) }) {
             markCurrentCardVisited()
         }
@@ -1754,7 +2273,15 @@ enum PowerUpLibrary {
             }
         } else {
             activityWrongItemID = item.id
-            statusBanner = (card.activityAudio == nil && !card.usesSpokenChoices) ? "再看看图，试一次吧！" : "再听一遍，试一次吧！"
+            if card.activityAudio != nil || card.usesSpokenChoices {
+                statusBanner = "再听一遍，试一次吧！"
+            } else if !card.readingPages.isEmpty {
+                statusBanner = "再读一读原文，找找线索吧！"
+            } else if card.referenceImage == nil && card.activityMode == "chooseNumber" {
+                statusBanner = "把词放回句子里，再读一遍吧！"
+            } else {
+                statusBanner = "再看看图，试一次吧！"
+            }
         }
         if !quietMode {
             if let answer = countingAnswer {
@@ -1788,8 +2315,8 @@ enum PowerUpLibrary {
             if !prog.multiPickDoneIDs.contains(card.id) { prog.multiPickDoneIDs.append(card.id) }
             saveProgress(prog)
             if card.id == "u01-l03-c5" {
-                multiPickFeedback = "找全啦！爸爸、妈妈、珍妮和小橘猫卡梅隆都是吉姆的家人和宠物！"
-                if !quietMode { speakLilyGuide("找全啦！他们都是吉姆的家人和宠物！") }
+                multiPickFeedback = "听全啦！sister、pet、mum 和 dad。"
+                if !quietMode { speakLilyGuide("听全啦！姐妹、宠物、妈妈和爸爸。") }
             } else {
                 multiPickFeedback = "全部找对啦，真厉害！"
                 if !quietMode { speakLilyGuide("全部找对啦，真厉害！") }
@@ -1798,7 +2325,7 @@ enum PowerUpLibrary {
             return true
         } else {
             multiPickFeedback = card.id == "u01-l03-c5"
-                ? "再听一听录音，看看有没有漏选家人或者误选了朋友哦。"
+                ? "再听一听，一共说了四个称呼。"
                 : "再听一听录音或仔细看看图，看看有没有漏选或多选哦。"
             return false
         }
@@ -1830,27 +2357,6 @@ enum PowerUpLibrary {
             statusBanner = isPhonics ? "这两个开头声音不太一样，再听听录音试一次吧！" : "这一组还不太对，再仔细看看或听听录音吧！"
             return false
         }
-    }
-
-    func chooseSelfEvaluation(_ rating: Int) {
-        guard let unit = activeUnit, let card = activeCard, (1...4).contains(rating) else { return }
-        var prog = progress(for: unit)
-        prog.selfEvalChoices[card.id] = rating
-        saveProgress(prog)
-        markCurrentCardVisited()
-        let messages = [
-            1: "没关系，慢慢来最棒了，莉莉会一直陪你多听多练！",
-            2: "已经迈出很好的一步啦，多听两遍就会越来越顺口！",
-            3: "真开心，你已经掌握了很多新词和对话啦！",
-            4: "太自信啦！给自己一个大大的赞！"
-        ]
-        statusBanner = messages[rating] ?? "谢谢你的分享！"
-        if !quietMode { speakLilyGuide(statusBanner) }
-    }
-
-    func selfEvaluationChoice(for cardID: String) -> Int? {
-        guard let unit = activeUnit else { return nil }
-        return progress(for: unit).selfEvalChoices[cardID]
     }
 
     // MARK: - Active Word Spelling Engine (PUC-012)
@@ -2004,7 +2510,7 @@ enum PowerUpLibrary {
     func checkSentenceBuild() -> Bool {
         guard let item = activeSentenceItem, !sentenceSolved else { return sentenceSolved }
         let checks = item.words.enumerated().map { idx, expected in
-            idx < sentencePlacedWords.count && sentencePlacedWords[idx].word.lowercased() == expected.lowercased()
+            idx < sentencePlacedWords.count && sentencePlacedWords[idx].word == expected
         }
         sentenceSlotChecks = checks
         if checks.count == item.words.count && checks.allSatisfy({ $0 }) {
@@ -2044,7 +2550,7 @@ enum PowerUpLibrary {
         let pos: Int = {
             if sentenceKeyboardMode { return 0 }
             for i in 0..<item.words.count {
-                if i >= sentencePlacedWords.count || sentencePlacedWords[i].word.lowercased() != item.words[i].lowercased() {
+                if i >= sentencePlacedWords.count || sentencePlacedWords[i].word != item.words[i] {
                     return i
                 }
             }
@@ -2110,6 +2616,10 @@ enum PowerUpLibrary {
         speechResult = nil
         recordedAudioData = nil
         recordingLevel = 0
+        // A personal reply can contain any name, age, preference or answer.
+        // Keep the take for local replay without transcribing it or grading it against the sample.
+        let freeReply = (activeMissionPrompt?.reply != nil && activeMissionPrompt?.id == trackingID)
+            || studyRecordID == trackingID
         guard let startRec = startLocalRecording else {
             statusBanner = "本机录音暂不可用。"
             return
@@ -2121,16 +2631,18 @@ enum PowerUpLibrary {
 
         recordWork?.cancel()
         recordWork = Task { [weak self] in
-            guard let self else { return }
+            guard let self, !Task.isCancelled, self.speechToken == token else { return }
             do {
                 try await startRec { [weak self] wav in
                     Task { @MainActor [weak self] in
                         guard let self, self.speechToken == token else { return }
-                        self.handleRecordedSpeech(wav, expectedText: expectedText, trackingID: trackingID, token: token)
+                        self.handleRecordedSpeech(wav, expectedText: freeReply ? nil : expectedText, trackingID: trackingID, token: token)
                     }
                 }
                 guard !Task.isCancelled, self.speechToken == token else { return }
-                self.statusBanner = "正在听你读…说完停顿一下或点停止"
+                if self.recording {
+                    self.statusBanner = freeReply ? "正在听你回答，说完点停止。" : "正在听你读…说完停顿一下或点停止"
+                }
             } catch {
                 guard self.speechToken == token else { return }
                 self.recording = false
@@ -2140,7 +2652,7 @@ enum PowerUpLibrary {
         }
     }
 
-    private func handleRecordedSpeech(_ wav: Data, expectedText: String, trackingID: String, token: UUID) {
+    private func handleRecordedSpeech(_ wav: Data, expectedText: String?, trackingID: String, token: UUID) {
         recording = false
         recordingLevel = 0
         guard wav.count > 44 else {
@@ -2148,6 +2660,11 @@ enum PowerUpLibrary {
             return
         }
         recordedAudioData = wav
+        guard let expectedText else {
+            statusBanner = "回答录好了，点「听我的录音」听听自己怎么说。"
+            recordSpokenPractice(trackingID)
+            return
+        }
         evaluatingSpeech = true
         statusBanner = "正在核对你的发音…"
         Task { [weak self] in
@@ -2162,10 +2679,10 @@ enum PowerUpLibrary {
                 let evaluated = ReadAloudEvaluator.evaluate(expected: expectedText, heard: heard)
                 self.speechResult = evaluated
                 self.statusBanner = evaluated.feedbackZh
-                if evaluated.passed { self.recordSpokenSuccess(trackingID) }
+                if evaluated.passed { self.recordSpokenPractice(trackingID) }
             } else {
                 self.statusBanner = "已录好你的发音，点「听我的录音」听一听像不像原声吧！"
-                self.recordSpokenSuccess(trackingID)
+                self.recordSpokenPractice(trackingID)
             }
         }
     }
@@ -2211,7 +2728,7 @@ enum PowerUpLibrary {
         }
     }
 
-    private func recordSpokenSuccess(_ id: String) {
+    private func recordSpokenPractice(_ id: String) {
         guard let unit = activeUnit else { return }
         var prog = progress(for: unit)
         if !prog.spokenWordIDs.contains(id) { prog.spokenWordIDs.append(id) }
@@ -2225,6 +2742,13 @@ enum PowerUpLibrary {
             } else if card.type == "readAloud", let items = card.readItems, items.allSatisfy({ prog.readSentenceIDs.contains($0.id) }) {
                 markCurrentCardVisited()
             } else if card.type == "rolePlayMission" {
+                if card.missionPage == nil || (0..<card.oralCount).allSatisfy({ index in
+                    guard let line = card.oralPrompt(at: index) else { return false }
+                    return prog.spokenWordIDs.contains(line.id)
+                }) {
+                    markCurrentCardVisited()
+                }
+            } else if let parts = card.studyParts, parts.allSatisfy({ prog.spokenWordIDs.contains("response:" + $0.id) }) {
                 markCurrentCardVisited()
             }
         }
@@ -2260,11 +2784,11 @@ enum PowerUpLibrary {
     // MARK: - Progress Helpers
 
     func progress(for unit: PowerUpUnit) -> PowerUpProgress {
-        progressByUnit[unit.id] ?? PowerUpProgress(unitID: unit.id, courseID: unit.courseID)
+        progressByUnit["\(unit.courseID):\(unit.id)"] ?? PowerUpProgress(unitID: unit.id, courseID: unit.courseID)
     }
 
     func progress(for summary: PowerUpUnitSummary) -> PowerUpProgress {
-        progressByUnit[summary.id] ?? PowerUpProgress(unitID: summary.id, courseID: manifest?.courseID ?? "powerup-0")
+        progressByUnit["\(selectedCourseID):\(summary.id)"] ?? PowerUpProgress(unitID: summary.id, courseID: manifest?.courseID ?? "powerup-0")
     }
 
     func isLessonCompleted(_ lessonID: String) -> Bool {
@@ -2304,7 +2828,7 @@ enum PowerUpLibrary {
     private func saveProgress(_ updated: PowerUpProgress) {
         var copy = updated
         copy.updatedAt = ISO8601DateFormatter().string(from: Date())
-        progressByUnit[copy.unitID] = copy
+        progressByUnit[copy.progressKey] = copy
         try? store.saveCourseProgress(copy)
     }
 
@@ -2320,11 +2844,27 @@ enum PowerUpLibrary {
         var seen = Set<String>()
         let targets = (lessonWords + words).filter { seen.insert($0.lowercased()).inserted }
         var excerpts: [String] = []
-        if let tracks = card.audioTracks {
-            excerpts.append(contentsOf: tracks.compactMap(\.scriptEn))
+        if let part = activeStudyPart {
+            excerpts.append(part.actionZh)
+            let partTracks = (card.audioTracks ?? []).filter { part.trackIDs.contains($0.id) }
+            excerpts.append(contentsOf: partTracks.compactMap(\.scriptEn).prefix(2))
+            let region = CGRect(x: 0, y: part.top / 100, width: 1, height: (part.bottom - part.top) / 100)
+            let visible = (card.hotspots ?? []).filter { region.contains(CGPoint(x: $0.x, y: $0.y)) }
+            excerpts.append(contentsOf: visible.map(\.effectiveSpokenEn))
+        } else {
+            if let item = activeActivityItem {
+                excerpts.append(item.promptZh)
+                // Do not include the hidden answer of a listening question.
+                if !card.usesSpokenChoices { excerpts.append(item.englishPrompt(solved: isActivityItemSolved(item))) }
+            }
+            excerpts.append(contentsOf: (card.audioTracks ?? []).compactMap(\.scriptEn))
+            excerpts.append(contentsOf: (card.hotspots ?? []).map(\.effectiveSpokenEn))
         }
-        excerpts.append(contentsOf: (card.hotspots ?? []).map(\.effectiveSpokenEn))
         excerpts.append(contentsOf: card.speakingPromptsEn ?? [])
+        if let turns = card.replyTurns {
+            excerpts.append("自由回答，示范不作为标准答案。")
+            excerpts.append(contentsOf: turns.map(\.questionEn))
+        }
         if let reads = card.readItems {
             excerpts.append(contentsOf: reads.map(\.sentenceEn))
         }

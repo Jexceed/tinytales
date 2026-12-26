@@ -192,20 +192,6 @@
         "lilyOpeningZh": "今天弗兰德利一家在家玩得真开心！我们一起看看大家正在做什么，还要找出藏在甲板上的小鸟。",
         "cards": [
           {
-            "id": "u08-l01-eval-start",
-            "type": "officialActivity",
-            "titleEn": "How do you feel?",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "开始第 8 单元前，点一只像你现在心情的卡梅隆吧。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
-          },
-          {
             "id": "u08-l01-video",
             "type": "videoPlayer",
             "titleEn": "Listen and chant",
@@ -714,7 +700,7 @@
             "type": "officialActivity",
             "titleEn": "Vocabulary worksheet 1",
             "titleZh": "看图选动作",
-            "lilyGuideZh": "看上面的五幅图，选出对应的动作词。",
+            "lilyGuideZh": "看这五幅图，选出对应的动作词。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/vocab-1.jpg",
             "printablePdf": "docs/vocab-1.pdf",
@@ -983,16 +969,36 @@
             "type": "rolePlayMission",
             "titleEn": "Talk to Cameron",
             "titleZh": "和卡梅隆聊聊天",
-            "lilyGuideZh": "听卡梅隆向你问好并提四个问题，大声用英语回答他吧！",
+            "lilyGuideZh": "跟卡梅隆打招呼，告诉它你几岁，再说说你和老师在做什么。",
             "missionAudio": "audio/pb-8.06.mp3",
             "previewImages": [
-              "pages/pb-83.jpg"
+              "cards/fc-19.jpg"
             ],
-            "speakingPromptsEn": [
-              "I'm fine, thank you.",
-              "I'm six.",
-              "I'm learning English.",
-              "She's reading."
+            "replyTurns": [
+              {
+                "questionEn": "How are you today?",
+                "sampleEn": "I'm fine, thank you.",
+                "audioStart": 8.22,
+                "audioEnd": 10.52
+              },
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 13.27,
+                "audioEnd": 15.47
+              },
+              {
+                "questionEn": "What are you doing?",
+                "sampleEn": "I'm learning English.",
+                "audioStart": 18.18,
+                "audioEnd": 20.46
+              },
+              {
+                "questionEn": "What's your teacher doing?",
+                "sampleEn": "She's reading.",
+                "audioStart": 23.15,
+                "audioEnd": 26.02
+              }
             ]
           },
           {
@@ -2196,7 +2202,7 @@
             "type": "officialActivity",
             "titleEn": "Vocabulary worksheet 2 (Ex 1)",
             "titleZh": "词汇工作表 2：看图配编号",
-            "lilyGuideZh": "看词汇工作表 2 上方的海滩图，1 到 5 号分别对应哪个自然单词？",
+            "lilyGuideZh": "看海滩图，找找每个词对应几号。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/vocab-2.jpg",
             "printablePdf": "docs/vocab-2.pdf",
@@ -2298,7 +2304,7 @@
             "type": "officialActivity",
             "titleEn": "Vocabulary worksheet 2 (Ex 2)",
             "titleZh": "词汇工作表 2：字母球拼词",
-            "lilyGuideZh": "看词汇工作表 2 下方的 5 组沙滩字母球，选出拼出来的正确单词。",
+            "lilyGuideZh": "看五组字母球，选出拼成的英文单词。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/vocab-2.jpg",
             "printablePdf": "docs/vocab-2.pdf",
@@ -3522,7 +3528,7 @@
             "type": "officialActivity",
             "titleEn": "Tick the actions from the story",
             "titleZh": "故事里发生了什么",
-            "lilyGuideZh": "看上面八幅小图，故事里出现过的选勾，没有出现过的选叉。",
+            "lilyGuideZh": "看图，故事里出现过的选勾，没出现过的选叉。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/ab-86.jpg",
             "printablePdf": "docs/ab-86.pdf",
@@ -3669,7 +3675,7 @@
             "type": "officialActivity",
             "titleEn": "Are they happy, sad or excited?",
             "titleZh": "课本：他们现在是什么心情？",
-            "lilyGuideZh": "看 PB 第 87 页底部的三张人物头像，给每个人物配对正确的心情词。",
+            "lilyGuideZh": "看三张人物头像，选出他们当时的心情。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/pb-87.jpg",
             "items": [
@@ -3881,20 +3887,6 @@
                 "audioEnd": 134.2
               }
             ]
-          },
-          {
-            "id": "u08-l06-eval-mid",
-            "type": "officialActivity",
-            "titleEn": "Halfway check-in",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "学完一半啦！选一只卡梅隆说说你现在的感觉。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -3915,7 +3907,7 @@
             "type": "pageExplore",
             "titleEn": "Beach sounds: b, t, s",
             "titleZh": "海滩首音大搜索",
-            "lilyGuideZh": "点海滩图上的六个物体，听清每个词开头的声音是 b、t 还是 s，再听下方 s 字母录音！",
+            "lilyGuideZh": "点海滩上的物品，听听开头的音，再听原声核对。",
             "pageImages": [
               "pages/pb-88.jpg"
             ],
@@ -6232,7 +6224,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.16: Read and match",
             "titleZh": "家庭小册子 p.16：认读句子配剪影",
-            "lilyGuideZh": "看家庭小册子第 16 页下方的三条彩色词带，读出句子并选出右侧对应的黑色剪影。",
+            "lilyGuideZh": "读左边的三条彩色词带，选出对应的剪影。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/hb-16.jpg",
             "printablePdf": "docs/hb-16.pdf",
@@ -6394,7 +6386,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.17: Look and write",
             "titleZh": "家庭小册子 p.17：重组自然单词",
-            "lilyGuideZh": "看家庭小册子第 17 页左下角五组打乱的字母，选出拼出的正确单词！",
+            "lilyGuideZh": "看五组打乱的字母，选出拼出的单词。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/hb-17.jpg",
             "printablePdf": "docs/hb-17.pdf",
@@ -6508,20 +6500,6 @@
                 "audioStart": null,
                 "audioEnd": null
               }
-            ]
-          },
-          {
-            "id": "u08-l10-eval-end",
-            "type": "officialActivity",
-            "titleEn": "Unit 8 complete!",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
             ]
           }
         ]

@@ -192,20 +192,6 @@
         "lilyOpeningZh": "欢迎来到 Unit 5《My body》！吉姆正和他的玩具小怪兽玩耍呢，我们一起认识身体部位吧！",
         "cards": [
           {
-            "id": "u05-l01-c1",
-            "type": "officialActivity",
-            "titleEn": "Unit 5 Opening Check-in",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "新单元开始啦！点一只和现在心情最像的小猫卡梅隆。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
-          },
-          {
             "id": "u05-l01-c2",
             "type": "videoPlayer",
             "titleEn": "Body Parts Chant",
@@ -468,7 +454,7 @@
             "type": "officialActivity",
             "titleEn": "AB p.50 Ex 1 · Match Body Words",
             "titleZh": "身体部位配对",
-            "lilyGuideZh": "看看两个小怪兽，给身体部位找到对应的描述。",
+            "lilyGuideZh": "左边是怪兽身上的一小块。看大图数一数，再选对的英文描述。",
             "activityMode": "matchPairs",
             "referenceImage": "pages/ab-50.jpg",
             "printablePdf": "docs/ab-50.pdf",
@@ -476,40 +462,41 @@
               {
                 "id": "u5-ab50-p1",
                 "leftEn": "ears",
-                "leftImage": "cards/fc-66.jpg",
+                "leftImage": "cards/monster-1.jpg",
                 "rightEn": "two round ears",
                 "rightImage": null
               },
               {
                 "id": "u5-ab50-p2",
                 "leftEn": "eyes",
-                "leftImage": "cards/fc-67.jpg",
+                "leftImage": "cards/monster-2.jpg",
                 "rightEn": "three eyes",
                 "rightImage": null
               },
               {
                 "id": "u5-ab50-p3",
                 "leftEn": "legs",
-                "leftImage": "cards/fc-70.jpg",
+                "leftImage": "cards/monster-3.jpg",
                 "rightEn": "six long legs",
                 "rightImage": null
               },
               {
                 "id": "u5-ab50-p4",
-                "leftEn": "mouth",
-                "leftImage": "cards/fc-69.jpg",
-                "rightEn": "a smiling mouth",
+                "leftEn": "mouths",
+                "leftImage": "cards/monster-4.jpg",
+                "rightEn": "two mouths",
                 "rightImage": null
               },
               {
                 "id": "u5-ab50-p5",
                 "leftEn": "hair",
-                "leftImage": "cards/fc-68.jpg",
+                "leftImage": "cards/monster-5.jpg",
                 "rightEn": "spiky white hair",
                 "rightImage": null
               }
             ],
-            "paperGuideZh": "可以打开原页，在纸上完成涂色、描画或连线。"
+            "paperGuideZh": "可以打开原页，在纸上完成涂色、描画或连线。",
+            "pictureOnlySide": "left"
           },
           {
             "id": "u05-l01-c7",
@@ -636,7 +623,7 @@
             "type": "rolePlayMission",
             "titleEn": "Vocabulary 1 Worksheet · My Monster",
             "titleZh": "介绍小怪兽",
-            "lilyGuideZh": "指一指雨果的身体部位，再用英语描述下面的小怪兽。",
+            "lilyGuideZh": "指一指小怪兽的身体部位，再试着用英语描述自己的小怪兽。",
             "previewImages": [
               "pages/vocab-1.jpg"
             ],
@@ -803,19 +790,43 @@
             "id": "u05-l02-c4",
             "type": "rolePlayMission",
             "titleEn": "PB p.51 Ex 3 · Talk to Cameron",
-            "titleZh": "课本第 51 页 题 3 · 和卡梅隆聊聊家人",
-            "lilyGuideZh": "先听卡梅隆提问，再大声回答关于爸爸和妈妈的外貌问题！",
+            "titleZh": "和卡梅隆聊自己和老师",
+            "lilyGuideZh": "先说你的年龄、眼睛和头发的颜色，再回答关于老师的两个问题。",
             "previewImages": [
-              "pages/pb-51.jpg"
+              "cards/fc-19.jpg"
             ],
             "missionAudio": "audio/pb-5.06.mp3",
-            "speakingPromptsEn": [
-              "He's got brown eyes.",
-              "She's got green eyes.",
-              "Yes, he has.",
-              "Yes, she has.",
-              "No, he hasn't.",
-              "No, she hasn't."
+            "replyTurns": [
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 9.22,
+                "audioEnd": 11.77
+              },
+              {
+                "questionEn": "What colour eyes have you got?",
+                "sampleEn": "I've got brown eyes.",
+                "audioStart": 13.21,
+                "audioEnd": 16.59
+              },
+              {
+                "questionEn": "What colour hair have you got?",
+                "sampleEn": "I've got black hair.",
+                "audioStart": 18.09,
+                "audioEnd": 21.33
+              },
+              {
+                "questionEn": "Has your teacher got blue eyes?",
+                "sampleEn": "No, she hasn't.",
+                "audioStart": 22.92,
+                "audioEnd": 27.02
+              },
+              {
+                "questionEn": "Has your teacher got brown hair?",
+                "sampleEn": "Yes, she has.",
+                "audioStart": 28.6,
+                "audioEnd": 32.58
+              }
             ]
           },
           {
@@ -945,71 +956,75 @@
           {
             "id": "u05-l02-c7",
             "type": "officialActivity",
-            "titleEn": "AB p.51 Ex 1 · Pete or Grace?",
-            "titleZh": "活动册第 51 页 题 1 · 听音配对皮特与格蕾丝",
-            "lilyGuideZh": "听录音，判断每一项身体特征属于皮特（Pete）还是格蕾丝（Grace）！",
-            "activityMode": "pictureMatch",
+            "titleEn": "Listen for the colour",
+            "titleZh": "听外貌，选颜色",
+            "lilyGuideZh": "听眼睛、头发和嘴巴的颜色。只选说到的部位的颜色。",
+            "activityMode": "colourPick",
             "referenceImage": "pages/ab-51.jpg",
             "activityAudio": "audio/ab-5.02.mp3",
             "printablePdf": "docs/ab-51.pdf",
             "items": [
               {
-                "id": "u5-ab51-e1-1",
-                "promptEn": "Who has got green eyes?",
-                "promptZh": "例题 · 第 1 题：书上已用红线连好，绿色眼睛是谁的？",
+                "id": "u5-ab51-feature-1",
+                "promptEn": "",
+                "promptZh": "例题 · 眼睛是什么颜色？",
                 "image": null,
                 "options": [
-                  "Pete",
-                  "Grace"
+                  "red",
+                  "orange",
+                  "green",
+                  "brown"
                 ],
-                "optionImages": null,
-                "correctIndex": 0,
-                "feedbackZh": "答对啦！皮特（Pete）有绿眼睛。",
+                "correctIndex": 2,
+                "feedbackZh": "Green eyes. 绿色的眼睛。",
                 "audioStart": 0.35,
                 "audioEnd": 8.3
               },
               {
-                "id": "u5-ab51-e1-2",
-                "promptEn": "Who has got brown hair?",
-                "promptZh": "第 2 题：听一听，棕色头发是谁的？",
+                "id": "u5-ab51-feature-2",
+                "promptEn": "",
+                "promptZh": "头发是什么颜色？",
                 "image": null,
                 "options": [
-                  "Pete",
-                  "Grace"
+                  "red",
+                  "orange",
+                  "green",
+                  "brown"
                 ],
-                "optionImages": null,
-                "correctIndex": 0,
-                "feedbackZh": "听得真准！棕色头发也是皮特（Pete）的。",
+                "correctIndex": 3,
+                "feedbackZh": "Brown hair. 棕色的头发。",
                 "audioStart": 10.95,
                 "audioEnd": 16.0
               },
               {
-                "id": "u5-ab51-e1-3",
-                "promptEn": "Who has got orange hair?",
-                "promptZh": "第 3 题：听一听，橘色头发是谁的？",
+                "id": "u5-ab51-feature-3",
+                "promptEn": "",
+                "promptZh": "这一次头发是什么颜色？",
                 "image": null,
                 "options": [
-                  "Pete",
-                  "Grace"
+                  "red",
+                  "orange",
+                  "green",
+                  "brown"
                 ],
-                "optionImages": null,
                 "correctIndex": 1,
-                "feedbackZh": "太棒了！格蕾丝（Grace）有橘色头发。",
+                "feedbackZh": "Orange hair. 橙色的头发。",
                 "audioStart": 17.3,
                 "audioEnd": 30.4
               },
               {
-                "id": "u5-ab51-e1-4",
-                "promptEn": "Who has got a red mouth?",
-                "promptZh": "第 4 题：听一听，红嘴巴是谁的？",
+                "id": "u5-ab51-feature-4",
+                "promptEn": "",
+                "promptZh": "嘴巴是什么颜色？",
                 "image": null,
                 "options": [
-                  "Pete",
-                  "Grace"
+                  "red",
+                  "orange",
+                  "green",
+                  "brown"
                 ],
-                "optionImages": null,
-                "correctIndex": 1,
-                "feedbackZh": "没错！格蕾丝（Grace）画了红嘴巴。",
+                "correctIndex": 0,
+                "feedbackZh": "A red mouth. 红色的嘴巴。",
                 "audioStart": 33.25,
                 "audioEnd": 38.2
               }
@@ -1583,8 +1598,8 @@
               },
               {
                 "id": "u5-ab52-e1-2",
-                "promptEn": "2 · He's got a beautiful bird.",
-                "promptZh": "图 2：听一听，图里的男孩抱着小鸟吗？",
+                "promptEn": "",
+                "promptZh": "听录音，描述和第2幅图一致吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -1594,12 +1609,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "看得真仔细！他抱着的是小鱼，不是小鸟，选 ✗。",
                 "audioStart": 8.25,
-                "audioEnd": 13.25
+                "audioEnd": 13.25,
+                "reviewEn": "2 · He's got a beautiful bird."
               },
               {
                 "id": "u5-ab52-e1-3",
-                "promptEn": "3 · He's got big eyes.",
-                "promptZh": "图 3：听一听，图里的男孩有大眼睛吗？",
+                "promptEn": "",
+                "promptZh": "听录音，描述和第3幅图一致吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -1609,12 +1625,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错！图 3 男孩眼睛大大圆圆的，打 ✓！",
                 "audioStart": 16.15,
-                "audioEnd": 21.0
+                "audioEnd": 21.0,
+                "reviewEn": "3 · He's got big eyes."
               },
               {
                 "id": "u5-ab52-e1-4",
-                "promptEn": "4 · She's got a short pencil.",
-                "promptZh": "图 4：听一听，图里女孩拿的是短铅笔吗？",
+                "promptEn": "",
+                "promptZh": "听录音，描述和第4幅图一致吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -1624,12 +1641,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "很棒！她的铅笔很长，不是短铅笔，选 ✗。",
                 "audioStart": 23.8,
-                "audioEnd": 29.1
+                "audioEnd": 29.1,
+                "reviewEn": "4 · She's got a short pencil."
               },
               {
                 "id": "u5-ab52-e1-5",
-                "promptEn": "5 · She's got a small bus.",
-                "promptZh": "图 5：听一听，图里女孩有一辆小公交车吗？",
+                "promptEn": "",
+                "promptZh": "听录音，描述和第5幅图一致吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -1639,12 +1657,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对啦！她手里正玩着一辆小小公交车，打 ✓！",
                 "audioStart": 31.9,
-                "audioEnd": 37.25
+                "audioEnd": 37.25,
+                "reviewEn": "5 · She's got a small bus."
               },
               {
                 "id": "u5-ab52-e1-6",
-                "promptEn": "6 · He's got a big bird.",
-                "promptZh": "图 6：听一听，图里男孩肩膀上有大鸟吗？",
+                "promptEn": "",
+                "promptZh": "听录音，描述和第6幅图一致吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -1654,7 +1673,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "太棒了！一只大鹦鹉停在他肩上，打 ✓！",
                 "audioStart": 40.0,
-                "audioEnd": 45.0
+                "audioEnd": 45.0,
+                "reviewEn": "6 · He's got a big bird."
               }
             ]
           },
@@ -1937,8 +1957,8 @@
             "items": [
               {
                 "id": "u5-pb53-s1",
-                "promptEn": "1 · She hasn't got a purple boat. Which star?",
-                "promptZh": "第 1 组：她没有紫色小船，有绿色小船，是哪颗星星？",
+                "promptEn": "",
+                "promptZh": "看第1组图。听描述，选出对应的星星颜色。",
                 "image": null,
                 "options": [
                   "orange",
@@ -1948,12 +1968,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "答对啦！绿色小船旁边是黑色星星（black）。",
                 "audioStart": 0.7,
-                "audioEnd": 10.9
+                "audioEnd": 10.9,
+                "reviewEn": "1 · She hasn't got a purple boat. Which star?"
               },
               {
                 "id": "u5-pb53-s2",
-                "promptEn": "2 · He hasn't got a yellow bus. Which star?",
-                "promptZh": "第 2 组：他没有大黄公交车，有小红公交车，是哪颗星星？",
+                "promptEn": "",
+                "promptZh": "看第2组图。听描述，选出对应的星星颜色。",
                 "image": null,
                 "options": [
                   "purple",
@@ -1963,12 +1984,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得真准！小红公交车旁边是绿色星星（green）。",
                 "audioStart": 13.6,
-                "audioEnd": 23.9
+                "audioEnd": 23.9,
+                "reviewEn": "2 · He hasn't got a yellow bus. Which star?"
               },
               {
                 "id": "u5-pb53-s3",
-                "promptEn": "3 · She hasn't got a cat. Which star?",
-                "promptZh": "第 3 组：她没有猫，有一只小狗，是哪颗星星？",
+                "promptEn": "",
+                "promptZh": "看第3组图。听描述，选出对应的星星颜色。",
                 "image": null,
                 "options": [
                   "brown",
@@ -1978,12 +2000,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错！抱着小狗的女孩旁边是棕色星星（brown）。",
                 "audioStart": 26.7,
-                "audioEnd": 36.35
+                "audioEnd": 36.35,
+                "reviewEn": "3 · She hasn't got a cat. Which star?"
               },
               {
                 "id": "u5-pb53-s4",
-                "promptEn": "4 · He hasn't got a bird. Which star?",
-                "promptZh": "第 4 组：他没有小鸟，有一条漂亮的鱼，是哪颗星星？",
+                "promptEn": "",
+                "promptZh": "看第4组图。听描述，选出对应的星星颜色。",
                 "image": null,
                 "options": [
                   "red",
@@ -1993,7 +2016,8 @@
                 "correctIndex": 1,
                 "feedbackZh": "太棒了！捧着鱼缸的男孩旁边是黄色星星（yellow）。",
                 "audioStart": 39.15,
-                "audioEnd": 48.9
+                "audioEnd": 48.9,
+                "reviewEn": "4 · He hasn't got a bird. Which star?"
               }
             ]
           },
@@ -3035,7 +3059,7 @@
             "type": "officialActivity",
             "titleEn": "PB p.55 Ex 1 · How Do They Feel?",
             "titleZh": "课本第 55 页 题 1 · 看看她们的心情",
-            "lilyGuideZh": "观察第 55 页下方亚历克斯和琼斯老师的表情，选出最贴合的情绪词！",
+            "lilyGuideZh": "观察两个人物的表情，选出最贴合的情绪词。",
             "activityMode": "pictureMatch",
             "referenceImage": "pages/pb-55.jpg",
             "items": [
@@ -3254,20 +3278,6 @@
                 "audioEnd": null
               }
             ]
-          },
-          {
-            "id": "u05-l06-c5",
-            "type": "officialActivity",
-            "titleEn": "Mid-Unit Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "Unit 5 已经学完一半啦！选一只卡梅隆，告诉莉莉你现在有多自信！",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -3406,8 +3416,8 @@
               },
               {
                 "id": "u5-pb56-p2",
-                "promptEn": "2 · clock",
-                "promptZh": "第 2 词：听一听，clock 应该放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第2个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3418,12 +3428,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得很准！c-c-clock，放进 c 篮子。",
                 "audioStart": 5.3,
-                "audioEnd": 8.85
+                "audioEnd": 8.85,
+                "reviewEn": "2 · clock"
               },
               {
                 "id": "u5-pb56-p3",
-                "promptEn": "3 · banana",
-                "promptZh": "第 3 词：听一听，banana 应该放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第3个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3434,12 +3445,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错！b-b-banana，放进 b 篮子。",
                 "audioStart": 10.45,
-                "audioEnd": 14.4
+                "audioEnd": 14.4,
+                "reviewEn": "3 · banana"
               },
               {
                 "id": "u5-pb56-p4",
-                "promptEn": "4 · bed",
-                "promptZh": "第 4 词：听一听，bed 应该放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第4个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3450,12 +3462,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对啦！b-b-bed，放进 b 篮子。",
                 "audioStart": 16.0,
-                "audioEnd": 19.25
+                "audioEnd": 19.25,
+                "reviewEn": "4 · bed"
               },
               {
                 "id": "u5-pb56-p5",
-                "promptEn": "5 · computer",
-                "promptZh": "第 5 词：听一听，computer 应该放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第5个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3466,12 +3479,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "真棒！c-c-computer，放进 c 篮子。",
                 "audioStart": 20.9,
-                "audioEnd": 25.1
+                "audioEnd": 25.1,
+                "reviewEn": "5 · computer"
               },
               {
                 "id": "u5-pb56-p6",
-                "promptEn": "6 · legs",
-                "promptZh": "第 6 词：听一听，legs 应该放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第6个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3482,7 +3496,8 @@
                 "correctIndex": 2,
                 "feedbackZh": "太棒了！l-l-legs，放进 l 篮子。",
                 "audioStart": 26.8,
-                "audioEnd": 30.65
+                "audioEnd": 30.65,
+                "reviewEn": "6 · legs"
               }
             ]
           },
@@ -3507,7 +3522,7 @@
             "type": "officialActivity",
             "titleEn": "PB p.56 Ex 2 · Count the Legs (Letter l)",
             "titleZh": "课本第 56 页 题 2 · 字母 l 变小腿：数数有几条腿",
-            "lilyGuideZh": "看书页下方用字母 l 画出的小腿，数一数每种动物或家具各有几条腿！",
+            "lilyGuideZh": "数一数每种动物或家具各有几条腿。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/pb-56.jpg",
             "items": [
@@ -3616,8 +3631,8 @@
             "items": [
               {
                 "id": "u5-ab56-p1",
-                "promptEn": "1 · lamp",
-                "promptZh": "第 1 词：听一听，lamp 放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第1个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3628,12 +3643,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "答对啦！lamp 首音是 l。",
                 "audioStart": 0.4,
-                "audioEnd": 3.8
+                "audioEnd": 3.8,
+                "reviewEn": "1 · lamp"
               },
               {
                 "id": "u5-ab56-p2",
-                "promptEn": "2 · clock",
-                "promptZh": "第 2 词：听一听，clock 放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第2个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3644,12 +3660,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得很准！clock 首音是 c。",
                 "audioStart": 6.35,
-                "audioEnd": 9.6
+                "audioEnd": 9.6,
+                "reviewEn": "2 · clock"
               },
               {
                 "id": "u5-ab56-p3",
-                "promptEn": "3 · bag",
-                "promptZh": "第 3 词：听一听，bag 放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第3个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3660,12 +3677,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错！bag 首音是 b。",
                 "audioStart": 12.15,
-                "audioEnd": 15.2
+                "audioEnd": 15.2,
+                "reviewEn": "3 · bag"
               },
               {
                 "id": "u5-ab56-p4",
-                "promptEn": "4 · carrot",
-                "promptZh": "第 4 词：听一听，carrot 放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第4个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3676,12 +3694,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "很棒！carrot 首音是 c。",
                 "audioStart": 17.75,
-                "audioEnd": 21.05
+                "audioEnd": 21.05,
+                "reviewEn": "4 · carrot"
               },
               {
                 "id": "u5-ab56-p5",
-                "promptEn": "5 · book",
-                "promptZh": "第 5 词：听一听，book 放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第5个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3692,12 +3711,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对啦！book 首音是 b。",
                 "audioStart": 23.55,
-                "audioEnd": 26.55
+                "audioEnd": 26.55,
+                "reviewEn": "5 · book"
               },
               {
                 "id": "u5-ab56-p6",
-                "promptEn": "6 · legs",
-                "promptZh": "第 6 词：听一听，legs 放进哪个篮子？",
+                "promptEn": "",
+                "promptZh": "听第6个词，选出它的首音篮子。",
                 "image": null,
                 "options": [
                   "b",
@@ -3708,7 +3728,8 @@
                 "correctIndex": 2,
                 "feedbackZh": "太棒了！legs 首音是 l。",
                 "audioStart": 29.1,
-                "audioEnd": 32.45
+                "audioEnd": 32.45,
+                "reviewEn": "6 · legs"
               }
             ]
           },
@@ -3733,7 +3754,7 @@
             "type": "officialActivity",
             "titleEn": "AB p.56 Ex 2 · What Has Got Legs?",
             "titleZh": "活动册第 56 页 题 2 · 哪些东西长着腿？",
-            "lilyGuideZh": "观察活动册第 56 页底部的 7 张图，有腿的打 ✓，没有腿的打 ✗！",
+            "lilyGuideZh": "看看这七张图。有腿选勾，没有腿选叉。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/ab-56.jpg",
             "items": [
@@ -4135,7 +4156,7 @@
             "type": "officialActivity",
             "titleEn": "AB p.57 Ex 1 · What's Missing?",
             "titleZh": "活动册第 57 页 题 1 · 找找少了什么清洁工具",
-            "lilyGuideZh": "看看活动册第 57 页上方 3 幅画，帮每个卫生习惯配上对应的清洁物品！",
+            "lilyGuideZh": "看看三幅画，帮每个卫生习惯配上相应的清洁用品。",
             "activityMode": "matchPairs",
             "referenceImage": "pages/ab-57.jpg",
             "printablePdf": "docs/ab-57.pdf",
@@ -4168,7 +4189,7 @@
             "type": "officialActivity",
             "titleEn": "AB p.57 Ex 2 · Who Is Keeping Clean?",
             "titleZh": "活动册第 57 页 题 2 · 谁在保持干净？",
-            "lilyGuideZh": "观察活动册第 57 页下方的 4 张照片，正在保持干净的打 ✓，不是的打 ✗！",
+            "lilyGuideZh": "看看四张照片，正在保持清洁的选勾，其他的选叉。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/ab-57.jpg",
             "items": [
@@ -4502,8 +4523,8 @@
               },
               {
                 "id": "u5-ab58-q2",
-                "promptEn": "Frame 2 · How does Cameron feel?",
-                "promptZh": "第 2 格：听一听，卡梅隆眼泪汪汪的，他是开心还是难过？",
+                "promptEn": "",
+                "promptZh": "听第2格的对话，卡梅隆是什么心情？",
                 "image": null,
                 "options": [
                   "happy",
@@ -4513,12 +4534,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "答对啦！第 2 格他还是很伤心（sad）。",
                 "audioStart": 30.6,
-                "audioEnd": 53.6
+                "audioEnd": 53.6,
+                "reviewEn": "Frame 2 · How does Cameron feel?"
               },
               {
                 "id": "u5-ab58-q3",
-                "promptEn": "Frame 3 · How does Cameron feel?",
-                "promptZh": "第 3 格：听一听，卡梅隆吃不下小鱼干，他是什么心情？",
+                "promptEn": "",
+                "promptZh": "听第3格的对话，卡梅隆是什么心情？",
                 "image": null,
                 "options": [
                   "happy",
@@ -4528,12 +4550,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "没错！第 3 格卡梅隆依然难过（sad）。",
                 "audioStart": 58.3,
-                "audioEnd": 85.5
+                "audioEnd": 85.5,
+                "reviewEn": "Frame 3 · How does Cameron feel?"
               },
               {
                 "id": "u5-ab58-q4",
-                "promptEn": "Frame 4 · How does Cameron feel?",
-                "promptZh": "第 4 格：听一听，卡梅隆趴在猫碗旁哭鼻子，他是什么心情？",
+                "promptEn": "",
+                "promptZh": "听第4格的对话，卡梅隆是什么心情？",
                 "image": null,
                 "options": [
                   "happy",
@@ -4543,12 +4566,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得很准！第 4 格他还是很委屈难过（sad）。",
                 "audioStart": 88.4,
-                "audioEnd": 113.0
+                "audioEnd": 113.0,
+                "reviewEn": "Frame 4 · How does Cameron feel?"
               },
               {
                 "id": "u5-ab58-q5",
-                "promptEn": "Frame 5 · How does Cameron feel?",
-                "promptZh": "第 5 格：听一听，看到墙上自己的照片，卡梅隆是什么心情？",
+                "promptEn": "",
+                "promptZh": "听第5格的对话，卡梅隆是什么心情？",
                 "image": null,
                 "options": [
                   "happy",
@@ -4558,12 +4582,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "太棒了！他发出呼噜呼噜的声音，开心起来啦（happy）！",
                 "audioStart": 118.9,
-                "audioEnd": 136.6
+                "audioEnd": 136.6,
+                "reviewEn": "Frame 5 · How does Cameron feel?"
               },
               {
                 "id": "u5-ab58-q6",
-                "promptEn": "Frame 6 · How does Cameron feel?",
-                "promptZh": "第 6 格：听一听，卡梅隆和玩具怪兽坐在一起，他是什么心情？",
+                "promptEn": "",
+                "promptZh": "听第6格的对话，卡梅隆是什么心情？",
                 "image": null,
                 "options": [
                   "happy",
@@ -4573,7 +4598,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "暖心结局！他笑得合不拢嘴，超级开心（happy）！",
                 "audioStart": 141.2,
-                "audioEnd": 166.0
+                "audioEnd": 166.0,
+                "reviewEn": "Frame 6 · How does Cameron feel?"
               }
             ]
           },
@@ -4613,15 +4639,15 @@
             "type": "officialActivity",
             "titleEn": "PB p.59 Ex 1 · Stick the Five Monsters",
             "titleZh": "听音找位置",
-            "lilyGuideZh": "听录音对每只怪兽的描述，找出它对应的公园身体位置！",
+            "lilyGuideZh": "听听每只怪兽长什么样，再在公园里找到它。",
             "activityMode": "stickerPlace",
             "referenceImage": "pages/pb-59.jpg",
             "activityAudio": "audio/pb-5.19.mp3",
             "items": [
               {
                 "id": "u5-pb59-m1",
-                "promptEn": "1 · Happy boy, 4 purple eyes, big green mouth, long purple hair, 4 long legs",
-                "promptZh": "第 1 只怪兽：听听特征，它在公园的哪个位置？",
+                "promptEn": "",
+                "promptZh": "听第1段描述，哪只怪兽符合这些特征？",
                 "image": null,
                 "options": [
                   "树下红色四长腿怪兽",
@@ -4634,12 +4660,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "找对啦！长椅上蓝色四长腿的开心男孩就是 1 号怪兽！",
                 "audioStart": 0.05,
-                "audioEnd": 39.2
+                "audioEnd": 39.2,
+                "reviewEn": "1 · Happy boy, 4 purple eyes, big green mouth, long purple hair, 4 long legs"
               },
               {
                 "id": "u5-pb59-m2",
-                "promptEn": "2 · Sad girl, small green mouth, short purple hair, 4 long legs",
-                "promptZh": "第 2 只怪兽：听听特征，她在公园的哪个位置？",
+                "promptEn": "",
+                "promptZh": "听第2段描述，哪只怪兽符合这些特征？",
                 "image": null,
                 "options": [
                   "树下红色四长腿怪兽",
@@ -4652,12 +4679,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "太准了！树下气球破了、很难过的红色四长腿女孩是 2 号！",
                 "audioStart": 40.8,
-                "audioEnd": 66.0
+                "audioEnd": 66.0,
+                "reviewEn": "2 · Sad girl, small green mouth, short purple hair, 4 long legs"
               },
               {
                 "id": "u5-pb59-m3",
-                "promptEn": "3 · Sad boy, long yellow hair, 4 purple eyes, small blue mouth",
-                "promptZh": "第 3 只怪兽：听听特征，他在公园的哪个位置？",
+                "promptEn": "",
+                "promptZh": "听第3段描述，哪只怪兽符合这些特征？",
                 "image": null,
                 "options": [
                   "树下红色四长腿怪兽",
@@ -4670,12 +4698,13 @@
                 "correctIndex": 3,
                 "feedbackZh": "没错！左下角掉冰淇淋的橘毛长黄发男孩是 3 号！",
                 "audioStart": 67.8,
-                "audioEnd": 91.0
+                "audioEnd": 91.0,
+                "reviewEn": "3 · Sad boy, long yellow hair, 4 purple eyes, small blue mouth"
               },
               {
                 "id": "u5-pb59-m4",
-                "promptEn": "4 · Happy girl, long purple hair, 1 big green eye, 3 long legs",
-                "promptZh": "第 4 只怪兽：听听特征，她在公园的哪个位置？",
+                "promptEn": "",
+                "promptZh": "听第4段描述，哪只怪兽符合这些特征？",
                 "image": null,
                 "options": [
                   "树下红色四长腿怪兽",
@@ -4688,12 +4717,13 @@
                 "correctIndex": 4,
                 "feedbackZh": "答对啦！右侧蓝白条纹、一只大绿眼的三长腿女孩是 4 号！",
                 "audioStart": 92.8,
-                "audioEnd": 130.2
+                "audioEnd": 130.2,
+                "reviewEn": "4 · Happy girl, long purple hair, 1 big green eye, 3 long legs"
               },
               {
                 "id": "u5-pb59-m5",
-                "promptEn": "5 · Happy boy, short yellow hair, 4 small ears, big blue mouth",
-                "promptZh": "第 5 只怪兽：听听特征，他在公园的哪个位置？",
+                "promptEn": "",
+                "promptZh": "听第5段描述，哪只怪兽符合这些特征？",
                 "image": null,
                 "options": [
                   "树下红色四长腿怪兽",
@@ -4706,7 +4736,8 @@
                 "correctIndex": 1,
                 "feedbackZh": "完全正确！右下角橘条纹、短黄发四小耳的男孩是 5 号！",
                 "audioStart": 132.2,
-                "audioEnd": 162.8
+                "audioEnd": 162.8,
+                "reviewEn": "5 · Happy boy, short yellow hair, 4 small ears, big blue mouth"
               }
             ]
           },
@@ -5072,8 +5103,8 @@
               },
               {
                 "id": "u5-ext2-q2",
-                "promptEn": "2 · My sister has got a cat, a book and a computer.",
-                "promptZh": "第 2 题：听一听，这一段说的是哪幅图里的谁？",
+                "promptEn": "",
+                "promptZh": "听第2段，说的是哪张图里的哪位家人？",
                 "image": null,
                 "options": [
                   "图 a · 爸爸",
@@ -5087,12 +5118,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得真准！第 2 题是图 a 里抱着猫、拿着书的妹妹。",
                 "audioStart": 24.6,
-                "audioEnd": 41.65
+                "audioEnd": 41.65,
+                "reviewEn": "2 · My sister has got a cat, a book and a computer."
               },
               {
                 "id": "u5-ext2-q3",
-                "promptEn": "3 · My brother hasn't got a boat or crayons.",
-                "promptZh": "第 3 题：听一听，这一段说的是哪幅图里的谁？",
+                "promptEn": "",
+                "promptZh": "听第3段，说的是哪张图里的哪位家人？",
                 "image": null,
                 "options": [
                   "图 a · 爸爸",
@@ -5106,12 +5138,13 @@
                 "correctIndex": 5,
                 "feedbackZh": "答对啦！第 3 题是图 b 里没有小船和蜡笔的弟弟。",
                 "audioStart": 42.25,
-                "audioEnd": 58.05
+                "audioEnd": 58.05,
+                "reviewEn": "3 · My brother hasn't got a boat or crayons."
               },
               {
                 "id": "u5-ext2-q4",
-                "promptEn": "4 · My brother has got a boat and crayons.",
-                "promptZh": "第 4 题：听一听，这一段说的是哪幅图里的谁？",
+                "promptEn": "",
+                "promptZh": "听第4段，说的是哪张图里的哪位家人？",
                 "image": null,
                 "options": [
                   "图 a · 爸爸",
@@ -5125,12 +5158,13 @@
                 "correctIndex": 2,
                 "feedbackZh": "没错！第 4 题是图 a 里有小船和蜡笔的弟弟。",
                 "audioStart": 59.4,
-                "audioEnd": 73.75
+                "audioEnd": 73.75,
+                "reviewEn": "4 · My brother has got a boat and crayons."
               },
               {
                 "id": "u5-ext2-q5",
-                "promptEn": "5 · Dad has got hair and watermelon.",
-                "promptZh": "第 5 题：听一听，这一段说的是哪幅图里的谁？",
+                "promptEn": "",
+                "promptZh": "听第5段，说的是哪张图里的哪位家人？",
                 "image": null,
                 "options": [
                   "图 a · 爸爸",
@@ -5144,12 +5178,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "很棒！第 5 题是图 a 里有头发、吃西瓜的爸爸。",
                 "audioStart": 76.1,
-                "audioEnd": 86.85
+                "audioEnd": 86.85,
+                "reviewEn": "5 · Dad has got hair and watermelon."
               },
               {
                 "id": "u5-ext2-q6",
-                "promptEn": "6 · My sister hasn't got a cat, a book or a computer.",
-                "promptZh": "第 6 题：听一听，这一段说的是哪幅图里的谁？",
+                "promptEn": "",
+                "promptZh": "听第6段，说的是哪张图里的哪位家人？",
                 "image": null,
                 "options": [
                   "图 a · 爸爸",
@@ -5163,7 +5198,8 @@
                 "correctIndex": 4,
                 "feedbackZh": "太棒了！第 6 题是图 b 里没有猫、书和电脑的妹妹。",
                 "audioStart": 88.55,
-                "audioEnd": 106.85
+                "audioEnd": 106.85,
+                "reviewEn": "6 · My sister hasn't got a cat, a book or a computer."
               }
             ]
           },
@@ -5327,7 +5363,7 @@
             "type": "officialActivity",
             "titleEn": "Home Booklet p.10 · Colour the Spider",
             "titleZh": "家庭小册子 第 10 页 · 按颜色密码给蜘蛛选颜色",
-            "lilyGuideZh": "看清左下角的颜色密码（legs 已涂绿和红），选出另外 4 个身体部位对应的颜色！",
+            "lilyGuideZh": "看左边的颜色表，选出蜘蛛各个身体部位的颜色。",
             "activityMode": "colourPick",
             "referenceImage": "pages/hb-10.jpg",
             "printablePdf": "docs/hb-10.pdf",
@@ -5583,7 +5619,7 @@
             "type": "rolePlayMission",
             "titleEn": "Home Booklet p.11 · Write, Draw & Colour",
             "titleZh": "说说他们的样子",
-            "lilyGuideZh": "根据下方的提示，想象珍妮、吉姆和卡梅隆的样子，再跟着说一说。",
+            "lilyGuideZh": "看图中的人物和小猫，听听怎么描述他们的样子。",
             "previewImages": [
               "pages/hb-11.jpg"
             ],
@@ -5595,20 +5631,6 @@
               "Cameron has got small ears."
             ],
             "paperGuideZh": "可打印家庭小册子第 11 页：沿着虚线描出 long hair、a big mouth、small ears，为三位主角添画并涂上喜欢的颜色。"
-          },
-          {
-            "id": "u05-l10-c14",
-            "type": "officialActivity",
-            "titleEn": "Unit 5 Final Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       }

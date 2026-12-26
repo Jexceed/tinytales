@@ -193,20 +193,6 @@
         "lilyOpeningZh": "欢迎来到第 3 单元 Food shopping！今天跟着吉姆和珍妮逛农贸水果店，认识五种香甜水果！",
         "cards": [
           {
-            "id": "u03-l01-c1",
-            "type": "officialActivity",
-            "titleEn": "Unit 3 Opening Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "新单元开始啦！点一只小橘猫卡梅隆，说说你现在的心情吧。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
-          },
-          {
             "id": "u03-l01-c2",
             "type": "videoPlayer",
             "titleEn": "Vocabulary 1 Chant Video",
@@ -975,15 +961,36 @@
             "type": "rolePlayMission",
             "titleEn": "Talk to Cameron (PB p.29 Act 3)",
             "titleZh": "和卡梅隆对话（PB 3.06）",
-            "lilyGuideZh": "播放 3.06 听卡梅隆提问，用英语回答它的鱼在哪里、桌子下的小鸟是什么颜色！",
+            "lilyGuideZh": "先说你的名字和书放在哪里，再帮卡梅隆找鱼，看看小鸟是什么颜色。",
             "previewImages": [
               "pages/pb-29.jpg"
             ],
             "missionAudio": "audio/pb-3.06.mp3",
-            "speakingPromptsEn": [
-              "They're in the box.",
-              "There's a bird under the table.",
-              "It's blue."
+            "replyTurns": [
+              {
+                "questionEn": "What's your name?",
+                "sampleEn": "My name's Sam.",
+                "audioStart": 8.19,
+                "audioEnd": 10.26
+              },
+              {
+                "questionEn": "Where's your book?",
+                "sampleEn": "It's on my desk.",
+                "audioStart": 11.6,
+                "audioEnd": 13.8
+              },
+              {
+                "questionEn": "Where are my fish?",
+                "sampleEn": "They're in the box.",
+                "audioStart": 15.3,
+                "audioEnd": 17.92
+              },
+              {
+                "questionEn": "There's a bird under the table. What colour is it?",
+                "sampleEn": "It's blue.",
+                "audioStart": 19.45,
+                "audioEnd": 24.63
+              }
             ]
           },
           {
@@ -2197,7 +2204,7 @@
             "type": "officialActivity",
             "titleEn": "Listen and Say the Number (PB p.31 Act 2)",
             "titleZh": "课文 2 · 听录音选出对应照片编号（4 题）",
-            "lilyGuideZh": "听录音 3.10，选出每段问答说的是上方 1、2、3、4 哪张照片！",
+            "lilyGuideZh": "听每段问答，选出对应的照片编号。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/pb-31.jpg",
             "activityAudio": "audio/pb-3.10.mp3",
@@ -2637,7 +2644,7 @@
             "type": "officialActivity",
             "titleEn": "Find and Count (AB p.31 Act 2)",
             "titleZh": "练习册 2 · 叠加线稿找一找数食物（5 题）",
-            "lilyGuideZh": "仔细看练习册第 31 页下方的叠影藏宝图，数一数每种食物藏着几个！",
+            "lilyGuideZh": "仔细看重叠的线条，数数每种食物有几个。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/ab-31.jpg",
             "activityAudio": null,
@@ -3133,7 +3140,7 @@
             "type": "officialActivity",
             "titleEn": "Order the Story Pictures (AB p.32 Act 1)",
             "titleZh": "练习册 1 · 给故事画面排顺序（5 题）",
-            "lilyGuideZh": "看练习册第 32 页上方的 5 幅小画，按故事发生的先后顺序选出编号 1 到 5！",
+            "lilyGuideZh": "看五幅图，按故事发生的先后顺序选编号。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/ab-32.jpg",
             "activityAudio": null,
@@ -3574,20 +3581,6 @@
                 "audioEnd": null
               }
             ]
-          },
-          {
-            "id": "u03-l06-c5",
-            "type": "officialActivity",
-            "titleEn": "Mid-Unit Self-Evaluation",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "学完一半啦！选一只卡梅隆，说说自己已经学会多少食物英语吧。",
-            "activityMode": "selfEval",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -3701,7 +3694,7 @@
           {
             "id": "u03-l07-c2",
             "type": "officialActivity",
-            "titleEn": "Sort the Words · b or c? (PB p.34 Act 2)",
+            "titleEn": "Sort the Words · b or c? (PB p.34 Act 1)",
             "titleZh": "拼读闯关 · 听首音选 b 还是 c（8 题）",
             "lilyGuideZh": "逐词听录音 3.14，听开头音是 /b/（连到 b · bag）还是 /k/（连到 c · cupboard）！",
             "activityMode": "listenAndFind",
@@ -3725,8 +3718,8 @@
               },
               {
                 "id": "u3-ph-2",
-                "promptEn": "2. cat — b or c?",
-                "promptZh": "2. 听第 2 个词，首音是 b 还是 c？",
+                "promptEn": "",
+                "promptZh": "听第2个词，开头的音和哪一组相同？",
                 "image": null,
                 "options": [
                   "b (bag)",
@@ -3736,12 +3729,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "听得真准！cat 以 /k/ 开头，连到 c (cupboard)。",
                 "audioStart": 6.55,
-                "audioEnd": 9.95
+                "audioEnd": 9.95,
+                "reviewEn": "2. cat — b or c?"
               },
               {
                 "id": "u3-ph-3",
-                "promptEn": "3. banana — b or c?",
-                "promptZh": "3. 听第 3 个词，首音是 b 还是 c？",
+                "promptEn": "",
+                "promptZh": "听第3个词，开头的音和哪一组相同？",
                 "image": null,
                 "options": [
                   "b (bag)",
@@ -3751,12 +3745,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错！banana 以 /b/ 开头，连到 b (bag)。",
                 "audioStart": 12.8,
-                "audioEnd": 16.55
+                "audioEnd": 16.55,
+                "reviewEn": "3. banana — b or c?"
               },
               {
                 "id": "u3-ph-4",
-                "promptEn": "4. burger — b or c?",
-                "promptZh": "4. 听第 4 个词，首音是 b 还是 c？",
+                "promptEn": "",
+                "promptZh": "听第4个词，开头的音和哪一组相同？",
                 "image": null,
                 "options": [
                   "b (bag)",
@@ -3766,12 +3761,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对了！burger 以 /b/ 开头，连到 b (bag)。",
                 "audioStart": 19.45,
-                "audioEnd": 23.15
+                "audioEnd": 23.15,
+                "reviewEn": "4. burger — b or c?"
               },
               {
                 "id": "u3-ph-5",
-                "promptEn": "5. carrot — b or c?",
-                "promptZh": "5. 听第 5 个词，首音是 b 还是 c？",
+                "promptEn": "",
+                "promptZh": "听第5个词，开头的音和哪一组相同？",
                 "image": null,
                 "options": [
                   "b (bag)",
@@ -3781,12 +3777,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "耳朵真灵！carrot 以 /k/ 开头，连到 c (cupboard)。",
                 "audioStart": 26.05,
-                "audioEnd": 29.65
+                "audioEnd": 29.65,
+                "reviewEn": "5. carrot — b or c?"
               },
               {
                 "id": "u3-ph-6",
-                "promptEn": "6. book — b or c?",
-                "promptZh": "6. 听第 6 个词，首音是 b 还是 c？",
+                "promptEn": "",
+                "promptZh": "听第6个词，开头的音和哪一组相同？",
                 "image": null,
                 "options": [
                   "b (bag)",
@@ -3796,12 +3793,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "很棒！book 以 /b/ 开头，连到 b (bag)。",
                 "audioStart": 32.75,
-                "audioEnd": 35.95
+                "audioEnd": 35.95,
+                "reviewEn": "6. book — b or c?"
               },
               {
                 "id": "u3-ph-7",
-                "promptEn": "7. crayon — b or c?",
-                "promptZh": "7. 听第 7 个词，首音是 b 还是 c？",
+                "promptEn": "",
+                "promptZh": "听第7个词，开头的音和哪一组相同？",
                 "image": null,
                 "options": [
                   "b (bag)",
@@ -3811,12 +3809,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "选准啦！crayon 以 /k/ 开头，连到 c (cupboard)。",
                 "audioStart": 39.0,
-                "audioEnd": 42.7
+                "audioEnd": 42.7,
+                "reviewEn": "7. crayon — b or c?"
               },
               {
                 "id": "u3-ph-8",
-                "promptEn": "8. beans — b or c?",
-                "promptZh": "8. 听第 8 个词，首音是 b 还是 c？",
+                "promptEn": "",
+                "promptZh": "听第8个词，开头的音和哪一组相同？",
                 "image": null,
                 "options": [
                   "b (bag)",
@@ -3826,7 +3825,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "好厉害！beans 以 /b/ 开头，连到 b (bag)。",
                 "audioStart": 45.65,
-                "audioEnd": 49.6
+                "audioEnd": 49.6,
+                "reviewEn": "8. beans — b or c?"
               }
             ]
           },
@@ -3906,8 +3906,8 @@
               },
               {
                 "id": "u3-ab34-4",
-                "promptEn": "Which letter starts the word 'burger'?",
-                "promptZh": "4. 单词 burger 应该归到哪个字母家族？",
+                "promptEn": "",
+                "promptZh": "汉堡的英文单词以哪个字母开头？",
                 "image": null,
                 "options": [
                   "b",
@@ -4251,7 +4251,7 @@
             "type": "officialActivity",
             "titleEn": "Animals Red, Plants Yellow (PB p.35 Act 3)",
             "titleZh": "课文 3 · 动物食物涂红、植物食物涂黄（6 题）",
-            "lilyGuideZh": "看课文第 35 页下方的 6 样美食：来自动物选 red，来自植物选 yellow！",
+            "lilyGuideZh": "看这六样食物。来自动物选红色，来自植物选黄色。",
             "activityMode": "colourPick",
             "referenceImage": "pages/pb-35.jpg",
             "activityAudio": null,
@@ -5145,8 +5145,8 @@
               },
               {
                 "id": "u3-ext1a-2",
-                "promptEn": "2. The watermelon on the table.",
-                "promptZh": "2. 桌子上的西瓜在哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第2段，描述的是上图还是下图？",
                 "image": null,
                 "options": [
                   "Picture 1",
@@ -5156,12 +5156,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "找准了！西瓜在图 1 的桌子上。",
                 "audioStart": 22.3,
-                "audioEnd": 33.15
+                "audioEnd": 33.15,
+                "reviewEn": "2. The watermelon on the table."
               },
               {
                 "id": "u3-ext1a-3",
-                "promptEn": "3. The book under the chair.",
-                "promptZh": "3. 椅子下的书在哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第3段，描述的是上图还是下图？",
                 "image": null,
                 "options": [
                   "Picture 1",
@@ -5171,12 +5172,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "没错！书在图 2 的椅子下面。",
                 "audioStart": 35.05,
-                "audioEnd": 45.8
+                "audioEnd": 45.8,
+                "reviewEn": "3. The book under the chair."
               },
               {
                 "id": "u3-ext1a-4",
-                "promptEn": "4. Four apples in the cupboard.",
-                "promptZh": "4. 橱柜里的四个苹果在哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第4段，描述的是上图还是下图？",
                 "image": null,
                 "options": [
                   "Picture 1",
@@ -5186,12 +5188,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "数得真准！图 1 橱柜里有四个苹果。",
                 "audioStart": 47.5,
-                "audioEnd": 58.7
+                "audioEnd": 58.7,
+                "reviewEn": "4. Four apples in the cupboard."
               },
               {
                 "id": "u3-ext1a-5",
-                "promptEn": "5. Two bananas in the bag.",
-                "promptZh": "5. 袋子里的两根香蕉在哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第5段，描述的是上图还是下图？",
                 "image": null,
                 "options": [
                   "Picture 1",
@@ -5201,12 +5204,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "答对了！图 1 袋子里有两根香蕉。",
                 "audioStart": 60.5,
-                "audioEnd": 71.3
+                "audioEnd": 71.3,
+                "reviewEn": "5. Two bananas in the bag."
               },
               {
                 "id": "u3-ext1a-6",
-                "promptEn": "6. Five oranges on the table.",
-                "promptZh": "6. 桌子上的五个橙子在哪幅图？",
+                "promptEn": "",
+                "promptZh": "听第6段，描述的是上图还是下图？",
                 "image": null,
                 "options": [
                   "Picture 1",
@@ -5216,7 +5220,8 @@
                 "correctIndex": 1,
                 "feedbackZh": "太仔细啦！图 2 桌上有五个橙子。",
                 "audioStart": 73.25,
-                "audioEnd": 84.3
+                "audioEnd": 84.3,
+                "reviewEn": "6. Five oranges on the table."
               }
             ]
           },
@@ -5780,21 +5785,6 @@
                 "audioEnd": null
               }
             ]
-          },
-          {
-            "id": "u03-l10-c12",
-            "type": "officialActivity",
-            "titleEn": "Unit 3 End-of-Unit Self-Evaluation (AB p.37 Act 2)",
-            "titleZh": "我的学习感受",
-            "lilyGuideZh": "回想一下刚才学的词和句子，选一个最像你现在心情的表情。",
-            "activityMode": "selfEval",
-            "referenceImage": "pages/ab-37.jpg",
-            "evalImages": [
-              "cards/cameron-eval-1.jpg",
-              "cards/cameron-eval-2.jpg",
-              "cards/cameron-eval-3.jpg",
-              "cards/cameron-eval-4.jpg"
-            ]
           }
         ]
       },
@@ -6120,7 +6110,7 @@
             "type": "officialActivity",
             "titleEn": "Listen and Tick or Cross (AB p.38 Act 2)",
             "titleZh": "练习册 2 · 听音判断图画对不对（6 题）",
-            "lilyGuideZh": "看练习册第 38 页下方的大图，听录音 AB 3.10 判断这 6 句话对不对（✓ 对 / ✗ 错）！",
+            "lilyGuideZh": "看图听录音，判断录音里的六句话对不对。",
             "activityMode": "tickOrCross",
             "referenceImage": "pages/ab-38.jpg",
             "activityAudio": "audio/ab-3.10.mp3",
@@ -6143,8 +6133,8 @@
               },
               {
                 "id": "u3-ab38b-2",
-                "promptEn": "2. The teacher's in the playground.",
-                "promptZh": "2. 老师在操场上吗？",
+                "promptEn": "",
+                "promptZh": "听第2句，和大图相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6154,12 +6144,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "看对了！老师就在操场里（✓）。",
                 "audioStart": 8.45,
-                "audioEnd": 13.9
+                "audioEnd": 13.9,
+                "reviewEn": "2. The teacher's in the playground."
               },
               {
                 "id": "u3-ab38b-3",
-                "promptEn": "3. The bananas are under the grapes.",
-                "promptZh": "3. 香蕉在葡萄下面吗？",
+                "promptEn": "",
+                "promptZh": "听第3句，和大图相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6169,12 +6160,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "仔细看对啦！位置不符，所以是 ✗。",
                 "audioStart": 16.8,
-                "audioEnd": 22.95
+                "audioEnd": 22.95,
+                "reviewEn": "3. The bananas are under the grapes."
               },
               {
                 "id": "u3-ab38b-4",
-                "promptEn": "4. There are four birds.",
-                "promptZh": "4. 天上有四只小鸟吗？",
+                "promptEn": "",
+                "promptZh": "听第4句，和大图相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6184,12 +6176,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "数得真准！不是四只鸟，所以是 ✗。",
                 "audioStart": 25.85,
-                "audioEnd": 30.5
+                "audioEnd": 30.5,
+                "reviewEn": "4. There are four birds."
               },
               {
                 "id": "u3-ab38b-5",
-                "promptEn": "5. There's an orange cat.",
-                "promptZh": "5. 有一只橙色小猫吗？",
+                "promptEn": "",
+                "promptZh": "听第5句，和大图相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6199,12 +6192,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "记性真好！刚才涂成了黄色小猫，所以是 ✗。",
                 "audioStart": 33.4,
-                "audioEnd": 38.25
+                "audioEnd": 38.25,
+                "reviewEn": "5. There's an orange cat."
               },
               {
                 "id": "u3-ab38b-6",
-                "promptEn": "6. There are five children.",
-                "promptZh": "6. 图里有五个小朋友吗？",
+                "promptEn": "",
+                "promptZh": "听第6句，和大图相符吗？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6214,7 +6208,8 @@
                 "correctIndex": 0,
                 "feedbackZh": "数对啦！操场和四周正好五个小朋友（✓）。",
                 "audioStart": 41.2,
-                "audioEnd": 46.0
+                "audioEnd": 46.0,
+                "reviewEn": "6. There are five children."
               }
             ]
           }
@@ -6322,16 +6317,24 @@
             "type": "rolePlayMission",
             "titleEn": "Ask and Answer · Name & Age (PB p.39 Act 2)",
             "titleZh": "口语问答 · 你叫什么名字？几岁了？（PB 3.23）",
-            "lilyGuideZh": "播放 3.23 听示范问答，用英语大大方方介绍自己的名字和年龄！",
+            "lilyGuideZh": "听问题，用英语说出自己的名字和年龄。",
             "previewImages": [
               "pages/pb-39.jpg"
             ],
             "missionAudio": "audio/pb-3.23.mp3",
-            "speakingPromptsEn": [
-              "What's your name?",
-              "My name's Lily.",
-              "How old are you?",
-              "I'm six."
+            "replyTurns": [
+              {
+                "questionEn": "What's your name?",
+                "sampleEn": "My name's Sam.",
+                "audioStart": 2.36,
+                "audioEnd": 4.31
+              },
+              {
+                "questionEn": "How old are you?",
+                "sampleEn": "I'm six.",
+                "audioStart": 7.9,
+                "audioEnd": 10.09
+              }
             ]
           },
           {
@@ -6395,8 +6398,8 @@
               },
               {
                 "id": "u3-rev1a-2",
-                "promptEn": "2. Are there two boys in the classroom?",
-                "promptZh": "2. 第 2 句描述对不对？",
+                "promptEn": "",
+                "promptZh": "听第2个问题，答案是肯定还是否定？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6406,12 +6409,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "听准了！教室里有两个男孩（✓）。",
                 "audioStart": 20.8,
-                "audioEnd": 27.35
+                "audioEnd": 27.35,
+                "reviewEn": "2. Are there two boys in the classroom?"
               },
               {
                 "id": "u3-rev1a-3",
-                "promptEn": "3. Is the teacher a man?",
-                "promptZh": "3. 第 3 句描述对不对？",
+                "promptEn": "",
+                "promptZh": "听第3个问题，答案是肯定还是否定？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6421,12 +6425,13 @@
                 "correctIndex": 1,
                 "feedbackZh": "看对了！老师是一位女士不是男士，所以是 ✗。",
                 "audioStart": 28.2,
-                "audioEnd": 33.6
+                "audioEnd": 33.6,
+                "reviewEn": "3. Is the teacher a man?"
               },
               {
                 "id": "u3-rev1a-4",
-                "promptEn": "4. Is there a bag on the bookcase?",
-                "promptZh": "4. 第 4 句描述对不对？",
+                "promptEn": "",
+                "promptZh": "听第4个问题，答案是肯定还是否定？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6436,12 +6441,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "没错！书架上有一个书包（✓）。",
                 "audioStart": 34.7,
-                "audioEnd": 41.35
+                "audioEnd": 41.35,
+                "reviewEn": "4. Is there a bag on the bookcase?"
               },
               {
                 "id": "u3-rev1a-5",
-                "promptEn": "5. Are there three cats on the board?",
-                "promptZh": "5. 第 5 句描述对不对？",
+                "promptEn": "",
+                "promptZh": "听第5个问题，答案是肯定还是否定？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6451,12 +6457,13 @@
                 "correctIndex": 0,
                 "feedbackZh": "数对啦！黑板上有三只猫（✓）。",
                 "audioStart": 41.95,
-                "audioEnd": 48.75
+                "audioEnd": 48.75,
+                "reviewEn": "5. Are there three cats on the board?"
               },
               {
                 "id": "u3-rev1a-6",
-                "promptEn": "6. Are there three boats on the cupboard?",
-                "promptZh": "6. 第 6 句描述对不对？",
+                "promptEn": "",
+                "promptZh": "听第6个问题，答案是肯定还是否定？",
                 "image": null,
                 "options": [
                   "✓",
@@ -6466,7 +6473,8 @@
                 "correctIndex": 1,
                 "feedbackZh": "火眼金睛！小船在橱柜里且不是三条，所以是 ✗。",
                 "audioStart": 49.7,
-                "audioEnd": 56.95
+                "audioEnd": 56.95,
+                "reviewEn": "6. Are there three boats on the cupboard?"
               }
             ]
           },
@@ -6580,7 +6588,7 @@
             "type": "officialActivity",
             "titleEn": "Review Test 1–3 · Find and Write Numbers (Rev p.2)",
             "titleZh": "阶段测验 3 · 看大图配编号（6 题）",
-            "lilyGuideZh": "看复习测验第 2 页上方的 a–f 小图，在下方带 1–6 编号的大图里找出它们各自对应的编号！",
+            "lilyGuideZh": "看左边的六幅小图，在右边的场景里找出相应的编号。",
             "activityMode": "chooseNumber",
             "referenceImage": "pages/rev-02.jpg",
             "activityAudio": null,

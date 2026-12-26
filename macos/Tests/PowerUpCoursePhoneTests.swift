@@ -91,6 +91,11 @@ private func makePhonePowerUpFixture(at root: URL) throws {
                     PowerUpCard(
                         id: "talk", type: "rolePlayMission", titleEn: "Talk", titleZh: "口语", lilyGuideZh: "读一读。",
                         speakingPromptsEn: ["Hi!", "Bye!"]
+                    ),
+                    PowerUpCard(
+                        id: "answer", type: "rolePlayMission", titleEn: "Answer", titleZh: "回答", lilyGuideZh: "听问题。",
+                        replyTurns: [.init(questionEn: "How old are you?", sampleEn: "I'm six.", audioStart: 0.5, audioEnd: 2)],
+                        missionAudio: "audio/pb-1.01.mp3"
                     )
                 ]
             )
@@ -252,6 +257,26 @@ private func makePhonePowerUpFixture(at root: URL) throws {
             try require(courseAudio.currentFile == "item:age", "missing question after navigation")
             app.toggleCall(); await settle()
             try require(app.inCall && !courseAudio.isPlaying, "call did not interrupt question")
+
+            // PUC-044 / PUC-045. A question, sample or pending personal reply must not cross a call.
+            engine.selectCard(7)
+            engine.toggleReplyAudio(sample: true)
+            try require(!courseAudio.isPlaying && !enSpeaker.isSpeaking, "reply example played during call")
+            app.toggleCall(); await settle()
+            try require(!courseAudio.isPlaying && !enSpeaker.isSpeaking, "delayed question after hangup")
+            engine.toggleReplyAudio()
+            try require(courseAudio.currentFile == "question:answer-reply-0", "reply did not play its question")
+            var finish: ((Data) -> Void)?
+            engine.startLocalRecording = { finish = $0 }
+            let turn = engine.activeMissionPrompt!
+            engine.toggleSpeakingRecording(expectedText: turn.text, trackingID: turn.id)
+            await settle()
+            try require(finish != nil && engine.recording && !courseAudio.isPlaying, "missing response capture")
+            app.toggleCall(); await settle()
+            finish?(RealtimeNarrator.wave(Data(repeating: 1, count: 2048)))
+            await settle()
+            try require(app.inCall && !engine.recording && engine.recordedAudioData == nil &&
+                        !engine.isSpokenCompleted(turn.id), "stale reply was kept after dialing")
         }),
     ]
 }

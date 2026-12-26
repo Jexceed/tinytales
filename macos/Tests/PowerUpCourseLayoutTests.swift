@@ -27,6 +27,12 @@ import SwiftUI
         model.cloudAvailable = true // Include the optional conversation button without connecting.
         let engine = model.courseEngine
         engine.quietMode = true
+        func option(_ flag: String) -> Int? {
+            let args = CommandLine.arguments
+            guard let i = args.firstIndex(of: flag), args.indices.contains(i + 1) else { return nil }
+            return Int(args[i + 1])
+        }
+        if let level = option("--level"), !engine.selectLevel(level) { throw PartnerError.message("Unknown level") }
         engine.startLocalRecording = { ready in ready(RealtimeNarrator.wave(Data(repeating: 0, count: 2048))) }
         let screen = PowerUpUnitStageView(model: model, engine: engine)
         let windows = [CGSize(width: 1000, height: 600), CGSize(width: 1440, height: 600),
@@ -37,10 +43,12 @@ import SwiftUI
             throw PartnerError.message("No imported course")
         }
         for summary in manifest.availableUnits {
+            if let requested = option("--unit"), summary.unitNumber != requested { continue }
             guard engine.openUnit(summary), let unit = engine.activeUnit else { throw PartnerError.message(summary.id) }
             for (i, lesson) in unit.lessons.enumerated() {
                 engine.selectLesson(i)
                 for (j, card) in lesson.cards.enumerated() {
+                    if CommandLine.arguments.contains("--mission-pages") && card.missionPage == nil { continue }
                     engine.selectCard(j)
                     cards += 1
                     func measure(_ state: String) {
@@ -61,17 +69,23 @@ import SwiftUI
                             }
                         }
                     }
-                    func recorded(_ text: String, _ key: String) async throws {
+                    func recorded(_ text: String, _ key: String, freeReply: Bool = false) async throws {
                         engine.toggleSpeakingRecording(expectedText: text, trackingID: key)
                         for _ in 0..<200 where engine.recording || engine.evaluatingSpeech {
                             try await Task.sleep(nanoseconds: 1_000_000)
                         }
-                        guard engine.speechResult != nil, engine.recordedAudioData != nil else {
+                        guard (engine.speechResult == nil) == freeReply, engine.recordedAudioData != nil else {
                             throw PartnerError.message("No simulated recording: \(key)")
                         }
                         measure("recorded-\(key)")
                     }
                     measure("initial")
+                    for k in (card.studyParts ?? []).indices {
+                        engine.selectSubItem(k)
+                        guard let track = engine.studyRecordID else { throw PartnerError.message(card.id) }
+                        measure("task-\(k)")
+                        try await recorded("", track, freeReply: true)
+                    }
                     if let spot = card.hotspots?.max(by: { $0.effectiveSpokenEn.count < $1.effectiveSpokenEn.count }) {
                         engine.activeHotspot = spot
                         measure("focused")
@@ -89,14 +103,22 @@ import SwiftUI
                             measure("revisit-\(k)")
                         }
                     }
+                    if card.pictureOnlySide != nil {
+                        for pair in card.pairs ?? [] {
+                            engine.tapMatchLeft(pair.id)
+                            _ = engine.tapMatchRight(pair.id)
+                        }
+                        measure("revealed-pairs")
+                    }
                     if card.activityMode == "multiPick" {
                         _ = engine.submitMultiPick()
                         measure("feedback")
                     }
-                    for (k, line) in (card.speakingPromptsEn ?? []).enumerated() {
+                    for k in 0..<card.oralCount {
                         engine.selectSubItem(k)
+                        guard let prompt = engine.activeMissionPrompt else { throw PartnerError.message(card.id) }
                         measure("prompt-\(k)")
-                        try await recorded(line, "\(card.id)-p\(k)")
+                        try await recorded(prompt.text, prompt.id, freeReply: prompt.reply != nil)
                     }
                     for (k, item) in (card.readItems ?? []).enumerated() {
                         engine.selectSubItem(k)

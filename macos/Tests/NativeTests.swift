@@ -101,10 +101,13 @@ func spriteAtlasFixture() throws -> URL {
         let artworkDirectory=FileManager.default.temporaryDirectory.appendingPathComponent("tinytales-test-artwork-"+UUID().uuidString)
         ArtworkArchive.directory=artworkDirectory
         defer {try? FileManager.default.removeItem(at:artworkDirectory)}
-        if let index = CommandLine.arguments.firstIndex(of: "--check-power-up") {
+        if let index = CommandLine.arguments.firstIndex(where: { ["--check-power-up", "--check-power-up-levels"].contains($0) }) {
             let root = CommandLine.arguments.dropFirst(index + 1).first.map { URL(fileURLWithPath: $0) }
                 ?? PowerUpLibrary.defaultDirectory
-            do { try checkPowerUpCourse(at: root) }
+            do {
+                if CommandLine.arguments[index] == "--check-power-up-levels" { try checkPowerUpLevels(at: root) }
+                else { try checkPowerUpCourse(at: root) }
+            }
             catch { print(error.localizedDescription); exit(1) }
             return
         }
